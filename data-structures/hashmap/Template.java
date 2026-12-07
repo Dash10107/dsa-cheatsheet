@@ -47,7 +47,7 @@ public class Template {
     
     // Common hashmap operations
     public static int[] twoSum(int[] nums, int target) {
-        Map<Integer, Integer> map = new HashMap<>();
+        Map<Integer, Integer> map = new java.util.HashMap<>();
         for (int i = 0; i < nums.length; i++) {
             int complement = target - nums[i];
             if (map.containsKey(complement)) {
@@ -59,7 +59,7 @@ public class Template {
     }
     
     public static List<List<String>> groupAnagrams(String[] strs) {
-        Map<String, List<String>> map = new HashMap<>();
+        Map<String, List<String>> map = new java.util.HashMap<>();
         for (String s : strs) {
             char[] arr = s.toCharArray();
             Arrays.sort(arr);

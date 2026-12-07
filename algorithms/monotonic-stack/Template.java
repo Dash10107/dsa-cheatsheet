@@ -281,7 +281,7 @@ public class Template {
             for (int i = 0; i < row.length; i++) {
                 heights[i] = row[i] == '1' ? heights[i] + 1 : 0;
             }
-            maxArea = Math.max(maxArea, largestRectangleArea(heights));
+            maxArea = Math.max(maxArea, MonotonicOperations.largestRectangleArea(heights));
         }
         return maxArea;
     }

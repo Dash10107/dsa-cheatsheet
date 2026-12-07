@@ -165,8 +165,8 @@ public class Template {
             return result;
         }
         
-        // Subarray sum with target
-        public static int[] subarraySum(int[] nums, int target) {
+        // Subarray sum with target (returns [start, end] indices)
+        public static int[] subarraySumIndices(int[] nums, int target) {
             Map<Integer, Integer> prefixIndex = new HashMap<>();
             prefixIndex.put(0, -1);
             

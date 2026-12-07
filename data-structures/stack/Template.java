@@ -68,7 +68,7 @@ public class Template {
     
     // Common stack operations
     public static boolean isValidParentheses(String s) {
-        Stack<Character> stack = new Stack<>();
+        java.util.Stack<Character> stack = new java.util.Stack<>();
         Map<Character, Character> map = new HashMap<>();
         map.put(')', '(');
         map.put('}', '{');
@@ -86,7 +86,7 @@ public class Template {
     public static int[] nextGreaterElement(int[] nums) {
         int n = nums.length;
         int[] res = new int[n];
-        Stack<Integer> stack = new Stack<>();
+        java.util.Stack<Integer> stack = new java.util.Stack<>();
         for (int i = n - 1; i >= 0; i--) {
             while (!stack.isEmpty() && stack.peek() <= nums[i]) stack.pop();
             res[i] = stack.isEmpty() ? -1 : stack.peek();
@@ -96,7 +96,7 @@ public class Template {
     }
 
     public static int largestRectangleArea(int[] heights) {
-        Stack<Integer> stack = new Stack<>();
+        java.util.Stack<Integer> stack = new java.util.Stack<>();
         int maxArea = 0;
         int n = heights.length;
         for (int i = 0; i <= n; i++) {
@@ -114,7 +114,7 @@ public class Template {
     public static int[] dailyTemperatures(int[] temperatures) {
         int n = temperatures.length;
         int[] res = new int[n];
-        Stack<Integer> stack = new Stack<>();
+        java.util.Stack<Integer> stack = new java.util.Stack<>();
         for (int i = 0; i < n; i++) {
             while (!stack.isEmpty() && temperatures[i] > temperatures[stack.peek()]) {
                 int idx = stack.pop();
@@ -126,7 +126,7 @@ public class Template {
     }
 
     public static String removeDuplicates(String s) {
-        Stack<Character> stack = new Stack<>();
+        java.util.Stack<Character> stack = new java.util.Stack<>();
         for (char c : s.toCharArray()) {
             if (!stack.isEmpty() && stack.peek() == c) {
                 stack.pop();
@@ -140,7 +140,7 @@ public class Template {
     }
 
     public static int evaluatePostfix(String expression) {
-        Stack<Integer> stack = new Stack<>();
+        java.util.Stack<Integer> stack = new java.util.Stack<>();
         String[] tokens = expression.split(" ");
         for (String token : tokens) {
             if (token.equals("+") || token.equals("-") || token.equals("*") || token.equals("/")) {
@@ -160,7 +160,7 @@ public class Template {
     }
 
     public static int[] asteroidCollision(int[] asteroids) {
-        Stack<Integer> stack = new Stack<>();
+        java.util.Stack<Integer> stack = new java.util.Stack<>();
         for (int a : asteroids) {
             while (!stack.isEmpty() && a < 0 && stack.peek() > 0) {
                 if (stack.peek() < -a) stack.pop();
