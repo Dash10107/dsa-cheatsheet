@@ -27,3 +27,7 @@ venv/
 
 # Competitive Programming Helper
 .cph/
+
+# Generated MkDocs documentation build
+site/
+site_docs/
