@@ -1,0 +1,590 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/Dash10107/dsa-cheatsheet",
+  "templates": [
+    {
+      "id": "cp-starter",
+      "name": "Competitive Programming Fast I/O Starter",
+      "category": "starter",
+      "prefix": "dsa-cp",
+      "short_prefix": "cp",
+      "tags": [
+        "contest",
+        "codeforces",
+        "fastio",
+        "starter",
+        "template",
+        "pbds"
+      ],
+      "description": "Contest fast I/O starter (Python anti-hack + @bootstrap / C++20 splitmix64 + PBDS)",
+      "files": {
+        "py": "cp-kit/templates/starter_fast_io.py",
+        "cpp": "cp-kit/templates/starter_cpp20.cpp"
+      }
+    },
+    {
+      "id": "sorted-list",
+      "name": "SortedList / OrderedMultiset",
+      "category": "data-structure",
+      "prefix": "dsa-sl",
+      "short_prefix": "sl",
+      "tags": [
+        "sortedlist",
+        "multiset",
+        "pbds",
+        "order-statistic",
+        "bisect",
+        "kth"
+      ],
+      "description": "Pure-Python sqrt-bucketed SortedList (for Codeforces) & C++20 OrderedMultiset",
+      "files": {
+        "py": "data-structures/sorted-list/template.py",
+        "cpp": "data-structures/sorted-list/template.cpp"
+      }
+    },
+    {
+      "id": "coord-compress",
+      "name": "Coordinate Compression",
+      "category": "math",
+      "prefix": "dsa-compress",
+      "short_prefix": "compress",
+      "tags": [
+        "coordinate",
+        "compression",
+        "rank",
+        "bisect",
+        "offline"
+      ],
+      "description": "Map arbitrary values (+/-10^18) into dense 0..U-1 ranks for BIT/SegTree",
+      "files": {
+        "py": "utils/coord_compress.py",
+        "cpp": "utils/coord_compress.cpp"
+      }
+    },
+    {
+      "id": "dsu",
+      "name": "Disjoint Set Union (DSU)",
+      "category": "data-structure",
+      "prefix": "dsa-dsu",
+      "short_prefix": "dsu",
+      "tags": [
+        "union-find",
+        "connectivity",
+        "components",
+        "kruskal"
+      ],
+      "description": "Union-Find with path compression & O(1) component size",
+      "files": {
+        "py": "data-structures/disjoint-set/template.py",
+        "cpp": "data-structures/disjoint-set/template.cpp",
+        "java": "data-structures/disjoint-set/Template.java"
+      }
+    },
+    {
+      "id": "dsu-advanced",
+      "name": "Weighted & Rollback DSU",
+      "category": "data-structure",
+      "prefix": "dsa-dsu-adv",
+      "short_prefix": "wdsu",
+      "tags": [
+        "weighted-dsu",
+        "potential",
+        "parity",
+        "rollback",
+        "dynamic-connectivity"
+      ],
+      "description": "Weighted (Potential) DSU for difference/parity checks + undoable RollbackDSU",
+      "files": {
+        "py": "data-structures/disjoint-set/advanced_dsu.py",
+        "cpp": "data-structures/disjoint-set/advanced_dsu.cpp"
+      }
+    },
+    {
+      "id": "trie",
+      "name": "Prefix Trie & Binary XOR Trie",
+      "category": "data-structure",
+      "prefix": "dsa-trie",
+      "short_prefix": "trie",
+      "tags": [
+        "prefix-tree",
+        "xor",
+        "bitwise",
+        "max-xor",
+        "lazy-delete"
+      ],
+      "description": "Multiplicity Prefix Trie + flat-array Binary XOR Trie with deletion",
+      "files": {
+        "py": "data-structures/trie/template.py",
+        "cpp": "data-structures/trie/template.cpp"
+      }
+    },
+    {
+      "id": "sparse-table",
+      "name": "Sparse Table (O(1) RMQ/GCD)",
+      "category": "data-structure",
+      "prefix": "dsa-sparse",
+      "short_prefix": "sparse",
+      "tags": [
+        "rmq",
+        "gcd",
+        "range-min",
+        "range-max",
+        "static",
+        "idempotent"
+      ],
+      "description": "O(1) static range min/max/gcd/AND/OR with transposed cache-friendly layout",
+      "files": {
+        "py": "data-structures/sparse-table/template.py",
+        "cpp": "data-structures/sparse-table/template.cpp"
+      }
+    },
+    {
+      "id": "fenwick",
+      "name": "Fenwick Tree (BIT & RangeFenwick)",
+      "category": "data-structure",
+      "prefix": "dsa-bit",
+      "short_prefix": "bit",
+      "tags": [
+        "fenwick",
+        "bit",
+        "range-sum",
+        "range-add",
+        "xor",
+        "kth",
+        "inversions"
+      ],
+      "description": "0-indexed FenwickTree (O(n) build + lower_bound), Dual-BIT RangeFenwick & XorFenwick",
+      "files": {
+        "py": "data-structures/fenwick-tree/template.py",
+        "cpp": "data-structures/fenwick-tree/template.cpp"
+      }
+    },
+    {
+      "id": "segtree",
+      "name": "Segment Tree (Iterative Monoid & Lazy)",
+      "category": "data-structure",
+      "prefix": "dsa-seg",
+      "short_prefix": "seg",
+      "tags": [
+        "segment-tree",
+        "lazy",
+        "range-assign",
+        "range-add",
+        "monoid",
+        "rmq"
+      ],
+      "description": "Bottom-up non-commutative IterativeSegmentTree + range_add/range_assign LazySegmentTree",
+      "files": {
+        "py": "data-structures/segment-tree/template.py",
+        "cpp": "data-structures/segment-tree/template.cpp"
+      }
+    },
+    {
+      "id": "graphs",
+      "name": "Graph Algorithms (Dijkstra, 0-1 BFS, Bellman-Ford, MST, SCC, Bridges)",
+      "category": "algorithm",
+      "prefix": "dsa-graph",
+      "short_prefix": "dijkstra",
+      "tags": [
+        "dijkstra",
+        "bfs",
+        "bellman-ford",
+        "negative-cycle",
+        "floyd",
+        "topo",
+        "mst",
+        "kruskal",
+        "scc",
+        "tarjan",
+        "bridges"
+      ],
+      "description": "Dijkstra, 0-1 BFS, Bellman-Ford negative cycle, Floyd, Kahn Topo, Kruskal MST, Tarjan SCC & Bridges",
+      "files": {
+        "py": "algorithms/graphs/template.py",
+        "cpp": "algorithms/graphs/template.cpp"
+      }
+    },
+    {
+      "id": "trees",
+      "name": "Tree Algorithms (Binary Lifting LCA, Euler Tour, Rerooting, Small-to-Large)",
+      "category": "algorithm",
+      "prefix": "dsa-lca",
+      "short_prefix": "lca",
+      "tags": [
+        "lca",
+        "binary-lifting",
+        "euler-tour",
+        "diameter",
+        "rerooting",
+        "small-to-large",
+        "dsu-on-tree"
+      ],
+      "description": "100% iterative Transposed Binary Lifting LCA, Euler Tour, Diameter, Rerooting DP, Small-to-Large",
+      "files": {
+        "py": "algorithms/trees/template.py",
+        "cpp": "algorithms/trees/template.cpp"
+      }
+    },
+    {
+      "id": "strings",
+      "name": "String Algorithms (KMP, Z-Func, Double Rolling Hash, Manacher)",
+      "category": "algorithm",
+      "prefix": "dsa-kmp",
+      "short_prefix": "kmp",
+      "tags": [
+        "kmp",
+        "z-algorithm",
+        "rolling-hash",
+        "anti-hack",
+        "manacher",
+        "palindrome"
+      ],
+      "description": "KMP prefix function, Z-Algorithm, Anti-Hack Double Rolling Hash, and Manacher's O(N) palindromes",
+      "files": {
+        "py": "algorithms/string-algorithms/template.py",
+        "cpp": "algorithms/string-algorithms/template.cpp"
+      }
+    },
+    {
+      "id": "sqrt",
+      "name": "Sqrt Decomposition, Step-Size Bucketing & Mo's Algorithm",
+      "category": "algorithm",
+      "prefix": "dsa-mo",
+      "short_prefix": "mo",
+      "tags": [
+        "sqrt",
+        "mo",
+        "bucketing",
+        "offline",
+        "distinct",
+        "strided"
+      ],
+      "description": "SqrtBlockArray, Step-Size Bucketing (LC 3655), and Serpentine Mo's Algorithm",
+      "files": {
+        "py": "algorithms/sqrt-decomposition/template.py",
+        "cpp": "algorithms/sqrt-decomposition/template.cpp"
+      }
+    },
+    {
+      "id": "flow-2sat",
+      "name": "Dinic's Max Flow / Min Cut & 2-SAT",
+      "category": "algorithm",
+      "prefix": "dsa-dinic",
+      "short_prefix": "dinic",
+      "tags": [
+        "flow",
+        "max-flow",
+        "min-cut",
+        "bipartite-matching",
+        "2sat",
+        "sat"
+      ],
+      "description": "Dinic's Max Flow & Min Cut (current-arc opt) + Iterative-SCC 2-SAT solver",
+      "files": {
+        "py": "algorithms/flow-and-2sat/template.py",
+        "cpp": "algorithms/flow-and-2sat/template.cpp"
+      }
+    },
+    {
+      "id": "dp-advanced",
+      "name": "Advanced DP (LIS, Knapsack, Bitmask, Digit, Interval)",
+      "category": "algorithm",
+      "prefix": "dsa-dp-adv",
+      "short_prefix": "dpadv",
+      "tags": [
+        "lis",
+        "knapsack",
+        "bitmask",
+        "tsp",
+        "digit-dp",
+        "interval-dp"
+      ],
+      "description": "O(N log N) LIS reconstruction, 0/1/Unbounded/Bounded Knapsack, Bitmask, Digit & Interval DP",
+      "files": {
+        "py": "algorithms/dp/advanced_dp.py",
+        "cpp": "algorithms/dp/advanced_dp.cpp"
+      }
+    },
+    {
+      "id": "bs-advanced",
+      "name": "Binary Search on Answer, Real BS & Ternary Search",
+      "category": "algorithm",
+      "prefix": "dsa-bs-ans",
+      "short_prefix": "bsans",
+      "tags": [
+        "binary-search",
+        "predicate",
+        "first-true",
+        "last-true",
+        "float",
+        "ternary"
+      ],
+      "description": "first_true/last_true BS on answer, fixed-iteration Real BS, and Ternary Search",
+      "files": {
+        "py": "algorithms/binary-search/advanced_bs.py",
+        "cpp": "algorithms/binary-search/advanced_bs.cpp"
+      }
+    },
+    {
+      "id": "window-median",
+      "name": "Sliding Window Median, L1 Cost & MEX",
+      "category": "algorithm",
+      "prefix": "dsa-win-med",
+      "short_prefix": "winmed",
+      "tags": [
+        "sliding-window",
+        "median",
+        "cost",
+        "mex",
+        "dual-heap"
+      ],
+      "description": "O(N log K) Dual-Heap Sliding Window Median & L1 Cost + Sliding Window MEX",
+      "files": {
+        "py": "algorithms/sliding-window/advanced_window.py",
+        "cpp": "algorithms/sliding-window/advanced_window.cpp"
+      }
+    },
+    {
+      "id": "number-theory",
+      "name": "Number Theory (Linear Sieve/SPF, ModComb, CRT)",
+      "category": "math",
+      "prefix": "dsa-math",
+      "short_prefix": "nt",
+      "tags": [
+        "sieve",
+        "spf",
+        "primes",
+        "ncr",
+        "modcomb",
+        "factorial",
+        "crt",
+        "gcd"
+      ],
+      "description": "Linear Sieve + SPF factorization, O(1) ModComb (nCr/Catalan), and non-coprime CRT",
+      "files": {
+        "py": "utils/number_theory.py",
+        "cpp": "utils/math_kit.cpp"
+      }
+    },
+    {
+      "id": "matrix-expo",
+      "name": "Matrix Exponentiation & Linear Recurrence",
+      "category": "math",
+      "prefix": "dsa-matpow",
+      "short_prefix": "matpow",
+      "tags": [
+        "matrix",
+        "exponentiation",
+        "fibonacci",
+        "recurrence"
+      ],
+      "description": "O(K^3 log N) modular matrix multiplication, matrix power & linear recurrence",
+      "files": {
+        "py": "utils/matrix_expo.py"
+      }
+    },
+    {
+      "id": "geometry",
+      "name": "2D Geometry & Convex Hull",
+      "category": "math",
+      "prefix": "dsa-geo",
+      "short_prefix": "geo",
+      "tags": [
+        "geometry",
+        "cross",
+        "convex-hull",
+        "intersection",
+        "polygon"
+      ],
+      "description": "Exact-integer 2D cross/dot/orient, segment intersection, Shoelace area & Convex Hull",
+      "files": {
+        "py": "utils/geometry.py"
+      }
+    },
+    {
+      "id": "sliding-window",
+      "name": "Sliding Window Core Patterns",
+      "category": "algorithm",
+      "prefix": "dsa-sw",
+      "short_prefix": "sw",
+      "tags": [
+        "sliding-window",
+        "subarray",
+        "substring"
+      ],
+      "description": "Fixed-size & variable-size sliding window templates",
+      "files": {
+        "py": "algorithms/sliding-window/template.py",
+        "cpp": "algorithms/sliding-window/template.cpp",
+        "java": "algorithms/sliding-window/Template.java"
+      }
+    },
+    {
+      "id": "two-pointers",
+      "name": "Two Pointers",
+      "category": "algorithm",
+      "prefix": "dsa-tp",
+      "short_prefix": "tp",
+      "tags": [
+        "two-pointers",
+        "sorted",
+        "pairs"
+      ],
+      "description": "Opposite-ends & same-direction two pointers templates",
+      "files": {
+        "py": "algorithms/two-pointers/template.py",
+        "cpp": "algorithms/two-pointers/template.cpp",
+        "java": "algorithms/two-pointers/Template.java"
+      }
+    },
+    {
+      "id": "binary-search",
+      "name": "Binary Search Core",
+      "category": "algorithm",
+      "prefix": "dsa-bs",
+      "short_prefix": "bs",
+      "tags": [
+        "binary-search",
+        "lower-bound",
+        "upper-bound"
+      ],
+      "description": "Standard binary search, first/last occurrence, and rotated array search",
+      "files": {
+        "py": "algorithms/binary-search/template.py",
+        "cpp": "algorithms/binary-search/template.cpp",
+        "java": "algorithms/binary-search/Template.java"
+      }
+    },
+    {
+      "id": "prefix-sum",
+      "name": "Prefix Sum (1D & 2D)",
+      "category": "algorithm",
+      "prefix": "dsa-pref",
+      "short_prefix": "pref",
+      "tags": [
+        "prefix-sum",
+        "2d-prefix",
+        "subarray-sum"
+      ],
+      "description": "1D/2D prefix sums and subarray-sum-equals-K templates",
+      "files": {
+        "py": "algorithms/prefix-sum/template.py",
+        "cpp": "algorithms/prefix-sum/template.cpp",
+        "java": "algorithms/prefix-sum/Template.java"
+      }
+    },
+    {
+      "id": "monotonic-stack",
+      "name": "Monotonic Stack",
+      "category": "algorithm",
+      "prefix": "dsa-mstack",
+      "short_prefix": "mstack",
+      "tags": [
+        "monotonic-stack",
+        "nge",
+        "histogram"
+      ],
+      "description": "Next greater/smaller element & histogram area templates",
+      "files": {
+        "py": "algorithms/monotonic-stack/template.py",
+        "cpp": "algorithms/monotonic-stack/template.cpp",
+        "java": "algorithms/monotonic-stack/Template.java"
+      }
+    },
+    {
+      "id": "monotonic-queue",
+      "name": "Monotonic Queue (Deque)",
+      "category": "algorithm",
+      "prefix": "dsa-mqueue",
+      "short_prefix": "mqueue",
+      "tags": [
+        "monotonic-queue",
+        "deque",
+        "sliding-max"
+      ],
+      "description": "Monotonic deque for O(N) sliding window min/max",
+      "files": {
+        "py": "algorithms/monotonic-queue/template.py",
+        "cpp": "algorithms/monotonic-queue/template.cpp",
+        "java": "algorithms/monotonic-queue/Template.java"
+      }
+    },
+    {
+      "id": "dfs-bfs",
+      "name": "DFS & BFS Traversals",
+      "category": "algorithm",
+      "prefix": "dsa-dfsbfs",
+      "short_prefix": "dfsbfs",
+      "tags": [
+        "dfs",
+        "bfs",
+        "graph",
+        "grid",
+        "traversal"
+      ],
+      "description": "Graph and grid DFS/BFS traversal templates",
+      "files": {
+        "py": "algorithms/dfs-bfs/template.py",
+        "cpp": "algorithms/dfs-bfs/template.cpp",
+        "java": "algorithms/dfs-bfs/Template.java"
+      }
+    },
+    {
+      "id": "dp",
+      "name": "Dynamic Programming Core",
+      "category": "algorithm",
+      "prefix": "dsa-dp",
+      "short_prefix": "dp",
+      "tags": [
+        "dp",
+        "memoization",
+        "tabulation",
+        "lcs",
+        "edit-distance"
+      ],
+      "description": "Core 1D/2D dynamic programming templates",
+      "files": {
+        "py": "algorithms/dp/template.py",
+        "cpp": "algorithms/dp/template.cpp",
+        "java": "algorithms/dp/Template.java"
+      }
+    },
+    {
+      "id": "backtracking",
+      "name": "Backtracking Core",
+      "category": "algorithm",
+      "prefix": "dsa-bt",
+      "short_prefix": "bt",
+      "tags": [
+        "backtracking",
+        "permutations",
+        "subsets",
+        "n-queens"
+      ],
+      "description": "Permutations, combinations, subsets, and constraint-search templates",
+      "files": {
+        "py": "algorithms/backtracking/template.py",
+        "cpp": "algorithms/backtracking/template.cpp",
+        "java": "algorithms/backtracking/Template.java"
+      }
+    },
+    {
+      "id": "heap",
+      "name": "Heap / Priority Queue",
+      "category": "data-structure",
+      "prefix": "dsa-heap",
+      "short_prefix": "heap",
+      "tags": [
+        "heap",
+        "priority-queue",
+        "top-k"
+      ],
+      "description": "Min/max heap and top-K priority queue templates",
+      "files": {
+        "py": "data-structures/heap/template.py",
+        "cpp": "data-structures/heap/template.cpp",
+        "java": "data-structures/heap/Template.java"
+      }
+    }
+  ]
+}
