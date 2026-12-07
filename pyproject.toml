@@ -1,0 +1,63 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "dsa-cheatsheet"
+version = "0.1.0"
+description = "Zero-dependency CLI & VS Code snippet installer for battle-tested DSA & Competitive Programming templates (Python, C++20, Java)."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Daksh Jain" }]
+keywords = [
+    "dsa",
+    "algorithms",
+    "data-structures",
+    "competitive-programming",
+    "codeforces",
+    "leetcode",
+    "cses",
+    "vscode-snippets",
+    "cli",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Education",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Education",
+    "Topic :: Software Development :: Code Generators",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://dash10107.github.io/dsa-cheatsheet/"
+Repository = "https://github.com/Dash10107/dsa-cheatsheet"
+Issues = "https://github.com/Dash10107/dsa-cheatsheet/issues"
+
+[project.scripts]
+dsa = "dsa_cli.cli:main"
+dsa-cheatsheet = "dsa_cli.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["dsa_cli"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"registry.json" = "dsa_cli/_bundle/registry.json"
+"snippets" = "dsa_cli/_bundle/snippets"
+"data-structures" = "dsa_cli/_bundle/data-structures"
+"algorithms" = "dsa_cli/_bundle/algorithms"
+"cp-kit" = "dsa_cli/_bundle/cp-kit"
+"utils" = "dsa_cli/_bundle/utils"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
