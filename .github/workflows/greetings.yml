@@ -1,0 +1,31 @@
+name: Welcome Contributors
+
+on:
+  issues:
+    types: [opened]
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  contents: read
+
+jobs:
+  greeting:
+    name: Greet first-time contributor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/first-interaction@v1
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          issue-message: >-
+            Thanks for opening your first issue on `dsa-cheatsheet`! A maintainer will
+            review it soon. If you'd like to claim a `good first issue` (such as a Java
+            template port), feel free to comment on the ticket.
+          pr-message: >-
+            Thanks for your first pull request to `dsa-cheatsheet`! CI will automatically
+            verify Python, C++20, Java 21, and Markdown links. Please make sure your PR
+            checklist is filled out—a maintainer will review shortly.
