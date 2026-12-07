@@ -126,20 +126,6 @@ public:
 
 // Common tree operations
 bool isSameTree(TreeNode* p, TreeNode* q) {
-    // TODO: Implement same tree check
-    return false;
-}
-
-bool isSymmetric(TreeNode* root) {
-    // TODO: Implement symmetric tree check
-    return false;
-}
-
-TreeNode* invertTree(TreeNode* root) {
-    // TODO: Implement tree inversion
-    return nullptr;
-}
-bool isSameTree(TreeNode* p, TreeNode* q) {
     if (!p && !q) return true;
     if (!p || !q) return false;
     if (p->val != q->val) return false;

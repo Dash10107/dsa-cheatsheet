@@ -170,8 +170,8 @@ public:
         return result;
     }
     
-    // Subarray sum with target
-    vector<int> subarraySum(vector<int>& nums, int target) {
+    // Subarray sum with target (returns [start, end] indices)
+    vector<int> subarraySumIndices(vector<int>& nums, int target) {
         unordered_map<int, int> prefixIndex;
         prefixIndex[0] = -1;
         

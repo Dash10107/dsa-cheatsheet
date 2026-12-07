@@ -1,6 +1,7 @@
 #include <iostream>
 #include <vector>
 #include <algorithm>
+#include <climits>
 using namespace std;
 
 class BinarySearch {
@@ -205,7 +206,6 @@ public:
 };
 
 // Common binary search problems
-double findMedianSortedArrays(vector<int>& nums1, vector<int>& nums2) {
 int findKthSmallest(vector<vector<int>>& matrix, int k) {
     int n = matrix.size();
     int left = matrix[0][0], right = matrix[n - 1][n - 1];
