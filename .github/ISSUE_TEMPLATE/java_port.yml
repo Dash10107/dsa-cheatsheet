@@ -1,0 +1,29 @@
+name: Java template port
+description: Track or volunteer for a Java port of a Python/C++20 template.
+labels: [enhancement, "lang:java", "good first issue", "help wanted"]
+body:
+  - type: input
+    id: topic-dir
+    attributes:
+      label: Topic directory
+      placeholder: "e.g. data-structures/fenwick-tree/"
+    validations:
+      required: true
+  - type: textarea
+    id: reference-files
+    attributes:
+      label: Reference Python / C++20 implementations
+      description: Link the existing template.py and template.cpp files this Java port should match.
+    validations:
+      required: true
+  - type: checkboxes
+    id: requirements
+    attributes:
+      label: Acceptance criteria
+      options:
+        - label: Matches the public API and behavior of `template.py` and `template.cpp`
+          required: true
+        - label: Compiles cleanly with `javac` (`make verify-java`)
+          required: true
+        - label: Includes a runnable `main` smoke-test covering core operations and edge cases
+          required: true

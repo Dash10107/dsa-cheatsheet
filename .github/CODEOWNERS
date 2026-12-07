@@ -1,0 +1,9 @@
+# Default owner for everything in the repository
+* @Dash10107
+
+# Governance, CI, and repository configuration
+/.github/ @Dash10107
+/CONTRIBUTING.md @Dash10107
+/SECURITY.md @Dash10107
+/MAINTAINERS.md @Dash10107
+/LICENSE @Dash10107

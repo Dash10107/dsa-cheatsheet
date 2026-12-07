@@ -1,0 +1,58 @@
+# Repository label definitions synced by .github/workflows/labels.yml.
+
+# Kind
+- name: bug
+  color: d73a4a
+  description: Compilation error, algorithmic bug, or broken link
+- name: enhancement
+  color: a2eeef
+  description: New template, technique, or improvement
+- name: documentation
+  color: 0075ca
+  description: READMEs, problem ladders, guides, or docs site
+- name: good first issue
+  color: 7057ff
+  description: Self-contained task ideal for first-time contributors (e.g. Java ports)
+- name: help wanted
+  color: 008672
+  description: Extra attention or community contribution welcome
+- name: ci
+  color: 5319e7
+  description: GitHub Actions workflows and verification scripts
+- name: dependencies
+  color: 0366d6
+  description: Automated dependency or GitHub Actions updates
+- name: question
+  color: d876e3
+  description: Usage question or clarification
+
+# Language
+- name: "lang:python"
+  color: 3572a5
+  description: Python templates, utilities, or pytest tests
+- name: "lang:cpp"
+  color: f34b7d
+  description: C++20 templates or CP starters
+- name: "lang:java"
+  color: b07219
+  description: Java templates or Java ports
+
+# Area
+- name: "area:data-structures"
+  color: 1d76db
+  description: Templates under data-structures/
+- name: "area:algorithms"
+  color: 1d76db
+  description: Templates under algorithms/
+- name: "area:cp-kit"
+  color: 1d76db
+  description: Competitive programming starters, stress tester, and speed guides
+- name: "area:utils"
+  color: 1d76db
+  description: Math, number theory, combinatorics, and geometry utilities
+- name: "area:roadmaps"
+  color: 1d76db
+  description: Pattern recognition guides and curated problem ladders
+- name: "area:docs"
+  color: 1d76db
+  description: Root README, governance docs, and documentation site
