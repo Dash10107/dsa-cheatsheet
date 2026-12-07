@@ -8,14 +8,18 @@ This module provides common array manipulation functions for DSA and competitive
 def rotate_left(arr, k):
     """Rotate array left by k positions."""
     n = len(arr)
+    if n == 0:
+        return []
     k = k % n
     return arr[k:] + arr[:k]
 
 def rotate_right(arr, k):
     """Rotate array right by k positions."""
     n = len(arr)
+    if n == 0:
+        return []
     k = k % n
-    return arr[-k:] + arr[:-k]
+    return arr[-k:] + arr[:-k] if k else list(arr)
 
 def reverse(arr):
     """Return a reversed copy of the array."""
