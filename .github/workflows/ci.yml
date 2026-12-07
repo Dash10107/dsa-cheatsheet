@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-python:
+    name: Python (syntax & tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify Python templates
+        run: python3 scripts/verify_templates.py --lang python
+      - name: Run pytest (when tests/ exists)
+        run: |
+          if [ -d tests ]; then
+            python3 -m pip install --quiet pytest
+            python3 -m pytest -q
+          fi
+
+  verify-cpp:
+    name: C++20 (compile & run)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile and run C++20 templates
+        run: python3 scripts/verify_templates.py --lang cpp --run
+
+  verify-java:
+    name: Java 21 (compile & run)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Compile and run Java templates
+        run: python3 scripts/verify_templates.py --lang java --run
+
+  verify-links:
+    name: Markdown links
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check internal Markdown links
+        run: python3 scripts/check_links.py
