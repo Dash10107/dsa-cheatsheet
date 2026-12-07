@@ -1,0 +1,455 @@
+#!/usr/bin/env node
+/**
+ * Zero-dependency Node.js CLI for `dsa-cheatsheet` (`npx dsa-cheatsheet <cmd>` / `dsa <cmd>`).
+ * Shares `registry.json`, `snippets/`, and verified templates directly with the Python package.
+ */
+
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT = path.resolve(__dirname, "..");
+
+const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+const REGISTRY = JSON.parse(fs.readFileSync(path.join(ROOT, "registry.json"), "utf8"));
+
+const LANG_ALIASES = {
+  py: "py",
+  python: "py",
+  cpp: "cpp",
+  "c++": "cpp",
+  cc: "cpp",
+  java: "java",
+};
+
+const SNIPPET_FILES = {
+  py: "dsa-cheatsheet-python.code-snippets",
+  cpp: "dsa-cheatsheet-cpp.code-snippets",
+  java: "dsa-cheatsheet-java.code-snippets",
+};
+
+const EDITOR_APPS = {
+  vscode: ["Code", "Code"],
+  insiders: ["Code - Insiders", "Code - Insiders"],
+  cursor: ["Cursor", "Cursor"],
+  windsurf: ["Windsurf", "Windsurf"],
+};
+
+const BEGINNER_PY_STARTER = `import sys
+input = sys.stdin.readline
+
+
+def solve() -> None:
+    n = int(input())
+    arr = list(map(int, input().split()))
+    print(sum(arr))
+
+
+def main() -> None:
+    t = int(input())
+    for _ in range(t):
+        solve()
+
+
+if __name__ == "__main__":
+    main()
+`;
+
+const CHEAT_CARD = `
+Quick-Start VS Code Cheat Card (type prefix + Tab):
+  cpq / dsa-cp-quick   Fast I/O contest starter (cursor lands in solve)
+  sl  / dsa-sl         Pure-Python SortedList / C++20 OrderedMultiset
+  dsu / dsa-dsu        Disjoint Set Union (Union-Find)
+  bit / dsa-bit        Fenwick Tree + Dual-BIT RangeFenwick
+  seg / dsa-seg        Iterative Monoid & Lazy Segment Tree
+  lca / dsa-lca        Transposed Binary Lifting LCA + Euler Tour + Rerooting
+  compress             Coordinate Compression (for large values up to 10^18)
+  fact / dsa-fact      Modular fact + inv_fact + O(1) nCr
+  trie / dsa-trie      Prefix Trie + Binary XOR Trie with deletion
+  dijkstra / dsa-graph Dijkstra, 0-1 BFS, Bellman-Ford, MST, SCC & Bridges
+
+Next step: run \`npx dsa-cheatsheet new round-1 A B C D --lang py\` to scaffold your next contest!
+`;
+
+function normalizeLang(raw) {
+  const key = String(raw || "py").trim().toLowerCase();
+  if (!(key in LANG_ALIASES)) {
+    throw new Error(`Unsupported language '${raw}'. Choose from: py, cpp, java.`);
+  }
+  return LANG_ALIASES[key];
+}
+
+function editorUserDir(editor) {
+  const [macName, otherName] = EDITOR_APPS[editor];
+  const home = os.homedir();
+  if (process.platform === "darwin") {
+    return path.join(home, "Library", "Application Support", macName, "User");
+  }
+  if (process.platform === "win32") {
+    const appdata = process.env.APPDATA || path.join(home, "AppData", "Roaming");
+    return path.join(appdata, otherName, "User");
+  }
+  const xdg = process.env.XDG_CONFIG_HOME || path.join(home, ".config");
+  return path.join(xdg, otherName, "User");
+}
+
+function detectEditors() {
+  const found = [];
+  for (const ed of ["vscode", "cursor", "windsurf", "insiders"]) {
+    const userDir = editorUserDir(ed);
+    if (fs.existsSync(userDir) || fs.existsSync(path.dirname(userDir))) {
+      found.push([ed, path.join(userDir, "snippets")]);
+    }
+  }
+  return found;
+}
+
+function resolveTargets(editor = "auto", customDir = null) {
+  if (customDir) return [["custom", path.resolve(customDir)]];
+  if (editor === "local") return [["local (.vscode)", path.join(process.cwd(), ".vscode")]];
+  if (editor === "auto") {
+    const detected = detectEditors();
+    return detected.length ? detected : [["local (.vscode)", path.join(process.cwd(), ".vscode")]];
+  }
+  if (!(editor in EDITOR_APPS)) {
+    throw new Error(`Unknown editor '${editor}'. Choose from: auto, local, vscode, cursor, windsurf, insiders.`);
+  }
+  return [[editor, path.join(editorUserDir(editor), "snippets")]];
+}
+
+function stripSmokeMain(code, lang) {
+  let text = code.replace(/\r\n/g, "\n").trim();
+  if (lang === "py") {
+    let idx = text.indexOf('\nif __name__ == "__main__":');
+    if (idx === -1) idx = text.indexOf("\nif __name__ == '__main__':");
+    if (idx !== -1) text = text.slice(0, idx).trimEnd();
+  } else if (lang === "cpp") {
+    const m = text.match(/\nint\s+main\s*\([^)]*\)\s*\{/);
+    if (m && m.index !== undefined) text = text.slice(0, m.index).trimEnd();
+  }
+  return text + "\n";
+}
+
+function copyToClipboard(text) {
+  const cmds =
+    process.platform === "darwin"
+      ? [["pbcopy"]]
+      : process.platform === "win32"
+        ? [["clip"]]
+        : [
+            ["wl-copy"],
+            ["xclip", "-selection", "clipboard"],
+            ["xsel", "--clipboard", "--input"],
+          ];
+  for (const [bin, ...args] of cmds) {
+    const res = spawnSync(bin, args, { input: text, encoding: "utf8" });
+    if (!res.error && res.status === 0) return true;
+  }
+  return false;
+}
+
+function formatTable(items) {
+  if (!items.length) return "No matching templates found. Try `dsa list` to see everything.";
+  const lines = [
+    `${"ID".padEnd(16)} ${"PREFIX".padEnd(14)} ${"SHORT".padEnd(10)} ${"LANGS".padEnd(13)} DESCRIPTION`,
+    "-".repeat(92),
+  ];
+  for (const item of items) {
+    const langs = Object.keys(item.files).sort().join(",");
+    const shortP = item.short_prefix || "-";
+    const desc = item.description.length > 52 ? item.description.slice(0, 49) + "..." : item.description;
+    lines.push(
+      `${item.id.padEnd(16)} ${item.prefix.padEnd(14)} ${shortP.padEnd(10)} ${langs.padEnd(13)} ${desc}`
+    );
+  }
+  return lines.join("\n");
+}
+
+function parseFlags(argv) {
+  const positional = [];
+  const flags = {};
+  for (let i = 0; i < argv.length; i++) {
+    const tok = argv[i];
+    if (tok.startsWith("--")) {
+      const eq = tok.indexOf("=");
+      if (eq !== -1) {
+        flags[tok.slice(2, eq)] = tok.slice(eq + 1);
+      } else if (i + 1 < argv.length && !argv[i + 1].startsWith("-")) {
+        const key = tok.slice(2);
+        if (["copy", "full", "fast", "stress", "force", "prefix-only", "help", "version"].includes(key)) {
+          flags[key] = true;
+        } else {
+          flags[key] = argv[++i];
+        }
+      } else {
+        flags[tok.slice(2)] = true;
+      }
+    } else if (tok.startsWith("-") && tok.length === 2) {
+      const map = { l: "lang", c: "copy", o: "output", f: "force", h: "help", V: "version" };
+      const key = map[tok[1]] || tok[1];
+      if (["copy", "force", "help", "version"].includes(key)) {
+        flags[key] = true;
+      } else if (i + 1 < argv.length) {
+        flags[key] = argv[++i];
+      }
+    } else {
+      positional.push(tok);
+    }
+  }
+  return { positional, flags };
+}
+
+function printHelp() {
+  console.log(`dsa-cheatsheet v${PKG.version} — Beginner-friendly DSA & CP CLI + VS Code Snippets
+
+Usage:
+  dsa setup [--editor auto|vscode|cursor|windsurf|local] [--lang all|py|cpp|java] [--dir PATH] [--prefix-only]
+  dsa new <folder> [A B C D ...] [--lang py|cpp|java] [--fast] [--stress] [--force]
+  dsa list [starter|data-structure|algorithm|math]
+  dsa search <keyword...>
+  dsa get <name> [--lang py|cpp|java] [--copy] [-o FILE] [--full]
+  dsa snippets <install|uninstall|path> [--editor ...] [--dir PATH]
+  dsa doctor
+`);
+}
+
+function cmdSetup(flags) {
+  const langs = !flags.lang || flags.lang === "all" ? ["py", "cpp", "java"] : [normalizeLang(flags.lang)];
+  const targets = resolveTargets(flags.editor || "auto", flags.dir || null);
+  const srcDir = path.join(ROOT, "snippets");
+  const installed = [];
+
+  for (const [label, destDir] of targets) {
+    fs.mkdirSync(destDir, { recursive: true });
+    for (const lang of langs) {
+      const fname = SNIPPET_FILES[lang];
+      const src = path.join(srcDir, fname);
+      if (!fs.existsSync(src)) continue;
+      const dst = path.join(destDir, fname);
+      if (flags["prefix-only"]) {
+        const raw = JSON.parse(fs.readFileSync(src, "utf8"));
+        const filtered = {};
+        for (const [k, v] of Object.entries(raw)) {
+          const prefs = Array.isArray(v.prefix) ? v.prefix : [v.prefix];
+          const dsaOnly = prefs.filter((p) => p.startsWith("dsa-"));
+          filtered[k] = { ...v, prefix: dsaOnly.length ? dsaOnly : prefs.slice(0, 1) };
+        }
+        fs.writeFileSync(dst, JSON.stringify(filtered, null, 2) + "\n", "utf8");
+      } else {
+        fs.copyFileSync(src, dst);
+      }
+      installed.push([label, dst]);
+    }
+  }
+
+  console.log("Installed VS Code / Editor snippets:");
+  for (const [label, p] of installed) console.log(`  [ok] (${label}) ${p}`);
+  console.log(CHEAT_CARD.trimEnd());
+  return 0;
+}
+
+function cmdGet(positional, flags) {
+  const query = positional[0];
+  if (!query) {
+    console.error("Usage: dsa get <name> [--lang py|cpp|java] [--copy] [-o file]");
+    return 1;
+  }
+  const q = query.trim().toLowerCase();
+  let item = REGISTRY.templates.find(
+    (t) =>
+      t.id.toLowerCase() === q ||
+      t.prefix.toLowerCase() === q ||
+      (t.short_prefix || "").toLowerCase() === q
+  );
+  if (!item) {
+    const partial = REGISTRY.templates.filter(
+      (t) =>
+        t.id.toLowerCase().includes(q) ||
+        t.prefix.toLowerCase().includes(q) ||
+        (t.short_prefix || "").toLowerCase().includes(q)
+    );
+    if (partial.length === 1) item = partial[0];
+  }
+  if (!item) {
+    console.error(`Template '${query}' not found. Run \`dsa list\` to browse available templates.`);
+    return 1;
+  }
+  const lang = normalizeLang(flags.lang || "py");
+  if (!item.files[lang]) {
+    console.error(
+      `Template '${item.id}' does not have a '${lang}' version yet (available: ${Object.keys(item.files).join(", ")}).`
+    );
+    return 1;
+  }
+  const raw = fs.readFileSync(path.join(ROOT, item.files[lang]), "utf8");
+  const code = flags.full || item.category === "starter" ? raw : stripSmokeMain(raw, lang);
+
+  if (flags.output) {
+    const outPath = path.resolve(flags.output);
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.writeFileSync(outPath, code, "utf8");
+    console.log(`Wrote ${item.id} (${lang}) -> ${outPath}`);
+    return 0;
+  }
+  if (flags.copy) {
+    if (copyToClipboard(code)) {
+      console.log(`Copied ${item.id} (${lang}) to clipboard!`);
+      return 0;
+    }
+    console.error("Clipboard tool not found; printing to stdout instead.\n");
+  }
+  process.stdout.write(code);
+  return 0;
+}
+
+function cmdNew(positional, flags) {
+  const folder = positional[0];
+  if (!folder) {
+    console.error("Usage: dsa new <folder> [A B C D] [--lang py|cpp|java]");
+    return 1;
+  }
+  const lang = normalizeLang(flags.lang || "py");
+  const probs = positional.length > 1 ? positional.slice(1) : ["A", "B", "C", "D"];
+  const dir = path.resolve(folder);
+  fs.mkdirSync(dir, { recursive: true });
+
+  const ext = { py: ".py", cpp: ".cpp", java: ".java" }[lang];
+  const starter =
+    lang === "py"
+      ? flags.fast
+        ? fs.readFileSync(path.join(ROOT, "cp-kit/templates/starter_fast_io.py"), "utf8")
+        : BEGINNER_PY_STARTER
+      : lang === "cpp"
+        ? fs.readFileSync(path.join(ROOT, "cp-kit/templates/starter_cpp20.cpp"), "utf8")
+        : "";
+
+  const created = [];
+  for (const prob of probs) {
+    const target = path.join(dir, `${prob}${ext}`);
+    if (fs.existsSync(target) && !flags.force) continue;
+    const content =
+      lang === "java"
+        ? `import java.io.*;\nimport java.util.*;\n\npublic class ${prob} {\n    public static void main(String[] args) throws Exception {\n        Scanner sc = new Scanner(System.in);\n        if (sc.hasNextInt()) System.out.println(sc.nextInt());\n    }\n}\n`
+        : starter;
+    fs.writeFileSync(target, content, "utf8");
+    created.push(path.relative(process.cwd(), target));
+  }
+  const inp = path.join(dir, "input.txt");
+  if (!fs.existsSync(inp) || flags.force) {
+    fs.writeFileSync(inp, "1\n3\n1 2 3\n", "utf8");
+    created.push(path.relative(process.cwd(), inp));
+  }
+  if (flags.stress) {
+    const dst = path.join(dir, "stress_test.py");
+    if (!fs.existsSync(dst) || flags.force) {
+      fs.copyFileSync(path.join(ROOT, "cp-kit/debugging/stress_test.py"), dst);
+      created.push(path.relative(process.cwd(), dst));
+    }
+  }
+  console.log(`Scaffolded contest workspace in ${folder}/:`);
+  for (const p of created) console.log(`  + ${p}`);
+  return 0;
+}
+
+function cmdDoctor() {
+  console.log(`dsa-cheatsheet v${PKG.version} (Node ${process.version}) environment check\n`);
+  const whichCmd = process.platform === "win32" ? "where" : "which";
+  for (const exe of ["python3", "pypy3", "g++", "javac", "node"]) {
+    const res = spawnSync(whichCmd, [exe], { encoding: "utf8" });
+    const status = res.status === 0 ? `OK (${res.stdout.trim().split(/\r?\n/)[0]})` : "not found";
+    console.log(`  ${exe.padEnd(10)} ${status}`);
+  }
+  console.log("\nDetected editors & installed snippet packs:");
+  const detected = detectEditors();
+  if (!detected.length) {
+    console.log("  None detected globally. Run `npx dsa-cheatsheet setup --editor local` for `.vscode/`.");
+  } else {
+    for (const [label, dir] of detected) {
+      const present = Object.entries(SNIPPET_FILES)
+        .filter(([, fn]) => fs.existsSync(path.join(dir, fn)))
+        .map(([lang]) => lang);
+      console.log(`  ${label.padEnd(10)} ${dir} [${present.length ? present.join(", ") : "not installed yet"}]`);
+    }
+  }
+  return 0;
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  if (!args.length || args[0] === "-h" || args[0] === "--help") {
+    printHelp();
+    return 0;
+  }
+  if (args[0] === "-V" || args[0] === "--version") {
+    console.log(`dsa-cheatsheet ${PKG.version}`);
+    return 0;
+  }
+
+  const cmd = args[0];
+  const { positional, flags } = parseFlags(args.slice(1));
+  if (flags.help) {
+    printHelp();
+    return 0;
+  }
+
+  try {
+    if (cmd === "setup") return cmdSetup(flags);
+    if (cmd === "list") {
+      const cat = positional[0]?.toLowerCase();
+      const items = cat ? REGISTRY.templates.filter((t) => t.category === cat) : REGISTRY.templates;
+      console.log(formatTable(items));
+      return 0;
+    }
+    if (cmd === "search") {
+      const q = positional.join(" ").toLowerCase();
+      const items = REGISTRY.templates.filter((t) =>
+        [t.id, t.name, t.prefix, t.short_prefix || "", t.description, ...(t.tags || [])]
+          .join(" ")
+          .toLowerCase()
+          .includes(q)
+      );
+      console.log(formatTable(items));
+      return 0;
+    }
+    if (cmd === "get") return cmdGet(positional, flags);
+    if (cmd === "new") return cmdNew(positional, flags);
+    if (cmd === "snippets") {
+      const action = positional[0];
+      if (action === "install") return cmdSetup(flags);
+      if (action === "uninstall") {
+        const targets = resolveTargets(flags.editor || "auto", flags.dir || null);
+        let removed = 0;
+        for (const [, dir] of targets) {
+          for (const fn of Object.values(SNIPPET_FILES)) {
+            const p = path.join(dir, fn);
+            if (fs.existsSync(p)) {
+              fs.unlinkSync(p);
+              console.log(`  [removed] ${p}`);
+              removed++;
+            }
+          }
+        }
+        if (!removed) console.log("No dsa-cheatsheet snippet files found to remove.");
+        return 0;
+      }
+      if (action === "path") {
+        for (const [label, dir] of detectEditors()) console.log(`  ${label.padEnd(10)} -> ${dir}`);
+        return 0;
+      }
+      console.error("Usage: dsa snippets <install|uninstall|path>");
+      return 1;
+    }
+    if (cmd === "doctor") return cmdDoctor();
+    console.error(`Unknown command '${cmd}'. Run \`dsa --help\` for usage.`);
+    return 1;
+  } catch (err) {
+    console.error(err.message || String(err));
+    return 1;
+  }
+}
+
+process.exit(main());

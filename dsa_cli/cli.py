@@ -1,0 +1,346 @@
+"""
+Command-line interface for `dsa-cheatsheet` (`dsa` / `dsa-cheatsheet`).
+
+Designed for beginners, First-Year Engineers (FEs), and competitive programmers:
+- `dsa setup`       One-command VS Code / Cursor / Windsurf snippet setup + quick cheat card
+- `dsa new`         Scaffold a contest folder (A.py, B.py, C.py, D.py, input.txt)
+- `dsa list`        Browse all available templates and VS Code prefixes
+- `dsa search`      Search templates by keyword or tag (e.g., `dsa search xor`)
+- `dsa get`         Print, copy (`--copy`), or write (`-o`) any template
+- `dsa snippets`    Install, uninstall, or inspect VS Code snippet paths
+- `dsa stress`      Run the bundled differential stress tester
+- `dsa doctor`      Check compilers, Python, editors, and snippet installation status
+"""
+
+from __future__ import annotations
+
+import argparse
+import platform
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from dsa_cli import __version__
+from dsa_cli.catalog import (
+    find_template,
+    get_asset_root,
+    normalize_lang,
+    read_template_code,
+    search_templates,
+)
+from dsa_cli.scaffold import scaffold_contest
+from dsa_cli.snippets import (
+    SNIPPET_FILENAMES,
+    detect_editors,
+    install_snippets,
+    uninstall_snippets,
+)
+
+CHEAT_CARD = """
+Quick-Start VS Code Cheat Card (type prefix + Tab):
+  cpq / dsa-cp-quick   Fast I/O contest starter (cursor lands in solve)
+  sl  / dsa-sl         Pure-Python SortedList / C++20 OrderedMultiset
+  dsu / dsa-dsu        Disjoint Set Union (Union-Find)
+  bit / dsa-bit        Fenwick Tree + Dual-BIT RangeFenwick
+  seg / dsa-seg        Iterative Monoid & Lazy Segment Tree
+  lca / dsa-lca        Transposed Binary Lifting LCA + Euler Tour + Rerooting
+  compress             Coordinate Compression (for large values up to 10^18)
+  fact / dsa-fact      Modular fact + inv_fact + O(1) nCr
+  trie / dsa-trie      Prefix Trie + Binary XOR Trie with deletion
+  dijkstra / dsa-graph Dijkstra, 0-1 BFS, Bellman-Ford, MST, SCC & Bridges
+
+Next step: run `dsa new round-1 A B C D --lang py` to scaffold your next contest!
+"""
+
+
+def copy_to_clipboard(text: str) -> bool:
+    """Copy text to system clipboard using OS-native utilities (zero dependencies)."""
+    system = platform.system()
+    candidates: list[list[str]] = []
+    if system == "Darwin":
+        candidates = [["pbcopy"]]
+    elif system == "Windows":
+        candidates = [["clip"]]
+    else:
+        candidates = [["wl-copy"], ["xclip", "-selection", "clipboard"], ["xsel", "--clipboard", "--input"]]
+
+    for cmd in candidates:
+        if shutil.which(cmd[0]):
+            proc = subprocess.run(cmd, input=text, text=True, capture_output=True)
+            if proc.returncode == 0:
+                return True
+    return False
+
+
+def format_table(items: list[dict]) -> str:
+    if not items:
+        return "No matching templates found. Try `dsa list` to see everything."
+    lines = [f"{'ID':<16} {'PREFIX':<14} {'SHORT':<10} {'LANGS':<13} DESCRIPTION"]
+    lines.append("-" * 92)
+    for item in items:
+        langs = ",".join(sorted(item["files"].keys()))
+        short = item.get("short_prefix", "-") or "-"
+        desc = item["description"]
+        if len(desc) > 52:
+            desc = desc[:49] + "..."
+        lines.append(f"{item['id']:<16} {item['prefix']:<14} {short:<10} {langs:<13} {desc}")
+    return "\n".join(lines)
+
+
+def cmd_setup(args: argparse.Namespace) -> int:
+    langs = None if args.lang == "all" else [args.lang]
+    installed = install_snippets(
+        langs=langs,
+        editor=args.editor,
+        target_dir=Path(args.dir) if args.dir else None,
+        prefix_only=args.prefix_only,
+    )
+    if not installed:
+        print("No snippet files were installed.", file=sys.stderr)
+        return 1
+
+    print("Installed VS Code / Editor snippets:")
+    for label, path in installed:
+        print(f"  [ok] ({label}) {path}")
+    print(CHEAT_CARD.rstrip())
+    return 0
+
+
+def cmd_list(args: argparse.Namespace) -> int:
+    items = search_templates(category=args.category)
+    print(format_table(items))
+    print(f"\nTotal: {len(items)} templates. Run `dsa get <id> --lang py --copy` to grab any template.")
+    return 0
+
+
+def cmd_search(args: argparse.Namespace) -> int:
+    query = " ".join(args.query)
+    items = search_templates(query=query)
+    print(format_table(items))
+    return 0
+
+
+def cmd_get(args: argparse.Namespace) -> int:
+    item = find_template(args.name)
+    if item is None:
+        suggestions = search_templates(query=args.name)
+        print(f"Template '{args.name}' not found.", file=sys.stderr)
+        if suggestions:
+            print("Did you mean:", ", ".join(s["id"] for s in suggestions[:5]), file=sys.stderr)
+        return 1
+
+    try:
+        code = read_template_code(item, lang=args.lang, full=args.full)
+    except (KeyError, ValueError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+
+    if args.output:
+        out_path = Path(args.output)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(code, encoding="utf-8")
+        print(f"Wrote {item['id']} ({normalize_lang(args.lang)}) -> {out_path}")
+        return 0
+
+    if args.copy:
+        if copy_to_clipboard(code):
+            print(f"Copied {item['id']} ({normalize_lang(args.lang)}) to clipboard!")
+            return 0
+        print("Clipboard tool not found; printing to stdout instead.\n", file=sys.stderr)
+
+    sys.stdout.write(code)
+    return 0
+
+
+def cmd_new(args: argparse.Namespace) -> int:
+    created = scaffold_contest(
+        contest_dir=Path(args.folder),
+        problems=args.problems or None,
+        lang=args.lang,
+        fast_py=args.fast,
+        include_stress=args.stress,
+        force=args.force,
+    )
+    if not created:
+        print(f"No new files created in {args.folder} (use --force to overwrite existing files).")
+        return 0
+    print(f"Scaffolded contest workspace in {args.folder}/:")
+    for path in created:
+        print(f"  + {path}")
+    return 0
+
+
+def cmd_snippets(args: argparse.Namespace) -> int:
+    if args.action == "install":
+        return cmd_setup(args)
+    if args.action == "uninstall":
+        removed = uninstall_snippets(
+            editor=args.editor, target_dir=Path(args.dir) if args.dir else None
+        )
+        if not removed:
+            print("No dsa-cheatsheet snippet files found to remove.")
+            return 0
+        for p in removed:
+            print(f"  [removed] {p}")
+        return 0
+    if args.action == "path":
+        detected = detect_editors()
+        if not detected:
+            print("No global VS Code/Cursor/Windsurf folder detected (fallback: ./.vscode).")
+            return 0
+        for label, p in detected:
+            print(f"  {label:<10} -> {p}")
+        return 0
+    return 1
+
+
+def cmd_stress(args: argparse.Namespace) -> int:
+    script = get_asset_root() / "cp-kit" / "debugging" / "stress_test.py"
+    cmd = [
+        sys.executable,
+        str(script),
+        "--gen",
+        args.gen,
+        "--sol",
+        args.sol,
+        "--brute",
+        args.brute,
+        "--runs",
+        str(args.runs),
+        "--timeout",
+        str(args.timeout),
+        "--save",
+        args.save,
+    ]
+    return subprocess.run(cmd).returncode
+
+
+def cmd_doctor(_args: argparse.Namespace) -> int:
+    print(f"dsa-cheatsheet v{__version__} environment check\n")
+    tools = [
+        ("python3", "Python 3 (for Python templates & stress tester)"),
+        ("pypy3", "PyPy 3 (optional: faster local CP testing)"),
+        ("g++", "C++ compiler (for C++20 templates)"),
+        ("javac", "Java compiler (for Java templates)"),
+        ("node", "Node.js (optional: for `npx dsa-cheatsheet`)"),
+    ]
+    for exe, label in tools:
+        found = shutil.which(exe)
+        status = f"OK ({found})" if found else "not found"
+        print(f"  {exe:<10} {status:<45} {label}")
+
+    print("\nDetected editors & installed snippet packs:")
+    detected = detect_editors()
+    if not detected:
+        print("  None detected globally. Run `dsa setup --editor local` for workspace `.vscode/` snippets.")
+    else:
+        for label, snip_dir in detected:
+            installed = [lang for lang, fn in SNIPPET_FILENAMES.items() if (snip_dir / fn).exists()]
+            info = ", ".join(installed) if installed else "not installed yet -> run `dsa setup`"
+            print(f"  {label:<10} {snip_dir} [{info}]")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="dsa",
+        description="Beginner-friendly CLI & VS Code snippet manager for DSA & Competitive Programming.",
+    )
+    parser.add_argument("-V", "--version", action="version", version=f"dsa-cheatsheet {__version__}")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    # setup
+    p_setup = sub.add_parser("setup", help="One-command VS Code / Cursor / Windsurf snippet setup")
+    p_setup.add_argument(
+        "--editor",
+        default="auto",
+        choices=("auto", "vscode", "cursor", "windsurf", "insiders", "local"),
+        help="Target editor (default: auto-detect all installed editors)",
+    )
+    p_setup.add_argument(
+        "--lang",
+        default="all",
+        choices=("all", "py", "cpp", "java"),
+        help="Language snippet pack to install (default: all)",
+    )
+    p_setup.add_argument("--dir", help="Install snippets into an explicit directory path")
+    p_setup.add_argument(
+        "--prefix-only",
+        action="store_true",
+        help="Install only `dsa-*` triggers (disable short aliases like `cp`, `sl`, `dsu`)",
+    )
+    p_setup.set_defaults(func=cmd_setup)
+
+    # list
+    p_list = sub.add_parser("list", help="List all available templates and VS Code prefixes")
+    p_list.add_argument(
+        "category",
+        nargs="?",
+        choices=("starter", "data-structure", "algorithm", "math"),
+        help="Optional category filter",
+    )
+    p_list.set_defaults(func=cmd_list)
+
+    # search
+    p_search = sub.add_parser("search", help="Search templates by keyword or tag")
+    p_search.add_argument("query", nargs="+", help="Search keywords (e.g. xor, median, lca)")
+    p_search.set_defaults(func=cmd_search)
+
+    # get
+    p_get = sub.add_parser("get", help="Print, copy, or save any template")
+    p_get.add_argument("name", help="Template ID, prefix, or short alias (e.g. fenwick, bit, sl, lca)")
+    p_get.add_argument("-l", "--lang", default="py", help="Language: py, cpp, java (default: py)")
+    p_get.add_argument("-c", "--copy", action="store_true", help="Copy directly to clipboard")
+    p_get.add_argument("-o", "--output", help="Write template to a file path")
+    p_get.add_argument("--full", action="store_true", help="Include smoke-test main() block")
+    p_get.set_defaults(func=cmd_get)
+
+    # new
+    p_new = sub.add_parser("new", help="Scaffold a contest folder (e.g. `dsa new round-999 A B C D`)")
+    p_new.add_argument("folder", help="Contest directory name to create")
+    p_new.add_argument("problems", nargs="*", help="Problem names (default: A B C D)")
+    p_new.add_argument("-l", "--lang", default="py", help="Language: py, cpp, java (default: py)")
+    p_new.add_argument("--fast", action="store_true", help="Use full bulk fast-IO + @bootstrap Python starter")
+    p_new.add_argument("--stress", action="store_true", help="Also copy stress_test.py into the folder")
+    p_new.add_argument("-f", "--force", action="store_true", help="Overwrite existing files")
+    p_new.set_defaults(func=cmd_new)
+
+    # snippets
+    p_snip = sub.add_parser("snippets", help="Install, uninstall, or show editor snippet paths")
+    p_snip.add_argument("action", choices=("install", "uninstall", "path"))
+    p_snip.add_argument(
+        "--editor",
+        default="auto",
+        choices=("auto", "vscode", "cursor", "windsurf", "insiders", "local"),
+    )
+    p_snip.add_argument("--lang", default="all", choices=("all", "py", "cpp", "java"))
+    p_snip.add_argument("--dir", help="Explicit target directory")
+    p_snip.add_argument("--prefix-only", action="store_true")
+    p_snip.set_defaults(func=cmd_snippets)
+
+    # stress
+    p_stress = sub.add_parser("stress", help="Run the bundled differential stress tester")
+    p_stress.add_argument("--gen", required=True, help="Generator command")
+    p_stress.add_argument("--sol", required=True, help="Solution command")
+    p_stress.add_argument("--brute", required=True, help="Brute-force command")
+    p_stress.add_argument("--runs", type=int, default=200)
+    p_stress.add_argument("--timeout", type=float, default=5.0)
+    p_stress.add_argument("--save", default="failing_case.txt")
+    p_stress.set_defaults(func=cmd_stress)
+
+    # doctor
+    p_doc = sub.add_parser("doctor", help="Check compilers, editors, and snippet setup")
+    p_doc.set_defaults(func=cmd_doctor)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

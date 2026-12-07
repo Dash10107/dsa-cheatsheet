@@ -1,0 +1,46 @@
+{
+  "name": "dsa-cheatsheet",
+  "version": "0.1.0",
+  "description": "Zero-dependency CLI & VS Code snippet installer for battle-tested DSA & Competitive Programming templates (Python, C++20, Java).",
+  "type": "module",
+  "license": "MIT",
+  "author": "Daksh Jain <https://github.com/Dash10107>",
+  "homepage": "https://dash10107.github.io/dsa-cheatsheet/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Dash10107/dsa-cheatsheet.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Dash10107/dsa-cheatsheet/issues"
+  },
+  "keywords": [
+    "dsa",
+    "algorithms",
+    "data-structures",
+    "competitive-programming",
+    "codeforces",
+    "leetcode",
+    "cses",
+    "vscode-snippets",
+    "cli",
+    "templates"
+  ],
+  "bin": {
+    "dsa": "./bin/dsa.mjs",
+    "dsa-cheatsheet": "./bin/dsa.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin/",
+    "registry.json",
+    "snippets/",
+    "data-structures/",
+    "algorithms/",
+    "cp-kit/",
+    "utils/",
+    "README.md",
+    "LICENSE"
+  ]
+}
