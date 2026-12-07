@@ -25,14 +25,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Verify Python templates
         run: python3 scripts/verify_templates.py --lang python
-      - name: Run pytest (when tests/ exists)
+      - name: Verify registry.json & VS Code snippets are in sync
+        run: python3 scripts/build_registry.py --check
+      - name: Run pytest (Python + Node CLI + template suites)
         run: |
-          if [ -d tests ]; then
-            python3 -m pip install --quiet pytest
-            python3 -m pytest -q
-          fi
+          python3 -m pip install --quiet pytest
+          python3 -m pytest -q
 
   verify-cpp:
     name: C++20 (compile & run)

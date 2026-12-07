@@ -9,7 +9,57 @@
 [![Languages](https://img.shields.io/badge/Languages-Python%20%7C%20C%2B%2B20%20%7C%20Java-blue.svg)](#table-of-contents)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
 
-[Docs Site](https://dash10107.github.io/dsa-cheatsheet/) · [Data Structures](#data-structures) · [Algorithms](#algorithms--patterns) · [CP Battle Kit](#competitive-programming-battle-kit) · [Study Roadmaps](#study-roadmaps) · [Utilities](#utilities) · [Constraints Guide](#constraints-to-complexity-guide) · [Contributing](./CONTRIBUTING.md)
+[Docs Site](https://dash10107.github.io/dsa-cheatsheet/) · [10-Second CLI & VS Code Setup](#-10-second-setup-cli--vs-code-snippets) · [Data Structures](#data-structures) · [Algorithms](#algorithms--patterns) · [CP Battle Kit](#competitive-programming-battle-kit) · [Study Roadmaps](#study-roadmaps) · [Utilities](#utilities) · [Contributing](./CONTRIBUTING.md)
+
+---
+
+## ⚡ 10-Second Setup (CLI + VS Code Snippets)
+
+Built for **beginners, first-year engineers (FEs), and contest regulars** — zero external dependencies, works on **macOS, Windows, and Linux** in **VS Code, Cursor, and Windsurf**.
+
+### Option 1 — Run via Python (`pip` / `uvx`)
+
+```bash
+# Install directly from GitHub (or `pip install dsa-cheatsheet` once published to PyPI)
+pip install "git+https://github.com/Dash10107/dsa-cheatsheet.git"
+
+# 1. Auto-install VS Code / Cursor / Windsurf snippets (never overwrites your personal snippets!)
+dsa setup
+
+# 2. Scaffold a contest folder (A.py, B.py, C.py, D.py + input.txt + optional stress tester)
+dsa new round-999 A B C D --lang py --stress
+
+# 3. Grab or copy any template straight to your clipboard
+dsa search xor
+dsa get bit --lang cpp --copy
+dsa doctor
+```
+
+### Option 2 — Run via Node (`npx`)
+
+```bash
+# Run straight from GitHub (or `npx dsa-cheatsheet setup` once published to npm)
+npx github:Dash10107/dsa-cheatsheet setup
+npx github:Dash10107/dsa-cheatsheet new round-999 A B C D --lang cpp
+npx github:Dash10107/dsa-cheatsheet get sl --lang py --copy
+```
+
+### Top VS Code Abbreviations (type prefix + `Tab`)
+
+| Trigger (`dsa-*` or short) | Inserts |
+| :--- | :--- |
+| `cpq` / `dsa-cp-quick` | Fast I/O contest starter (cursor lands inside `solve()`) |
+| `sl` / `dsa-sl` | Pure-Python `SortedList` (works on Codeforces!) / C++20 `OrderedMultiset` |
+| `compress` / `dsa-compress` | Coordinate Compression for BIT/SegTree on values up to $\pm 10^{18}$ |
+| `dsu` / `dsa-dsu` | Disjoint Set Union (path compression + $O(1)$ size) |
+| `bit` / `dsa-bit` | 0-indexed `FenwickTree` + Dual-BIT `RangeFenwick` + `XorFenwick` |
+| `seg` / `dsa-seg` | Bottom-up Monoid `IterativeSegmentTree` + `LazySegmentTree` |
+| `lca` / `dsa-lca` | Transposed Binary Lifting LCA + Euler Tour + Rerooting + Small-to-Large |
+| `fact` / `dsa-fact` | Modular `fact` + `inv_fact` + $O(1)$ `nCr` |
+| `trie` / `dsa-trie` | Prefix Trie + flat-array Binary XOR Trie with deletion |
+| `dijkstra` / `dsa-graph` | Dijkstra, 0-1 BFS, Bellman-Ford negative cycle, MST, SCC & Bridges |
+
+> Want only `dsa-*` triggers (zero short-prefix overlap)? Run `dsa setup --prefix-only`. Remove cleanly anytime with `dsa snippets uninstall`.
 
 ---
 
@@ -33,6 +83,7 @@
 | [Sparse Table](./data-structures/sparse-table/) | $O(1)$ static RMQ / GCD / bitwise AND-OR, $O(\log N)$ associative | [Py](./data-structures/sparse-table/template.py) · [C++](./data-structures/sparse-table/template.cpp) · [Java (open)](https://github.com/Dash10107/dsa-cheatsheet/issues/13) |
 | [Fenwick Tree (BIT)](./data-structures/fenwick-tree/) | Point BIT + `lower_bound`, Dual-BIT `RangeFenwick`, `XorFenwick` | [Py](./data-structures/fenwick-tree/template.py) · [C++](./data-structures/fenwick-tree/template.cpp) · [Java (open)](https://github.com/Dash10107/dsa-cheatsheet/issues/14) |
 | [Segment Tree & Lazy Prop](./data-structures/segment-tree/) | Bottom-up non-commutative Monoid SegTree + `range_add`/`range_assign` Lazy SegTree | [Py](./data-structures/segment-tree/template.py) · [C++](./data-structures/segment-tree/template.cpp) · [Java (open)](https://github.com/Dash10107/dsa-cheatsheet/issues/15) |
+| [SortedList / OrderedMultiset](./data-structures/sorted-list/) | Pure-Python sqrt-bucketed `SortedList` (for Codeforces) + C++20 PBDS `OrderedMultiset` | [Py](./data-structures/sorted-list/template.py) · [C++](./data-structures/sorted-list/template.cpp) |
 
 ### Algorithms & Patterns
 
@@ -63,7 +114,7 @@
   - [Python / PyPy3 Fast I/O Starter](./cp-kit/templates/starter_fast_io.py) (`safe_key` anti-hack XOR, `@bootstrap` deep-recursion trampoline)
   - [C++20 Starter](./cp-kit/templates/starter_cpp20.cpp) (`splitmix64` `CustomHash`, guarded GNU PBDS `ordered_set`, `-DLOCAL` debug)
   - [Automated Differential Stress Tester](./cp-kit/debugging/stress_test.py) (`--gen`, `--sol`, `--brute`)
-  - [Python-in-CP Speed Guide](./cp-kit/cheatsheets/python-cp-speed-guide.md) & [Bitmask Tricks](./cp-kit/cheatsheets/bitmask-tricks.md)
+  - [Python-in-CP Speed Guide](./cp-kit/cheatsheets/python-cp-speed-guide.md), [C++ Pitfalls & Memory Budget Guide](./cp-kit/cheatsheets/cpp-pitfalls-and-memory.md), & [Bitmask Tricks](./cp-kit/cheatsheets/bitmask-tricks.md)
 
 ### Study Roadmaps
 
@@ -77,7 +128,7 @@
 - [Utilities Overview](./utils/)
   - **Number Theory & Combinatorics:** [`number_theory.py`](./utils/number_theory.py) (`SieveSPF`, `ModComb`, non-coprime `crt_general`), [`combinatorics.py`](./utils/combinatorics.py), [`fast_mod_exp.py`](./utils/fast_mod_exp.py), [`gcd_lcm.py`](./utils/gcd_lcm.py)
   - **Linear Algebra & Geometry:** [`matrix_expo.py`](./utils/matrix_expo.py) (`mat_pow`, `linear_recurrence_nth`), [`geometry.py`](./utils/geometry.py) (exact integer intersections & Andrew's Convex Hull), [`math_kit.cpp`](./utils/math_kit.cpp)
-  - **Core Helpers:** [`array_utils.py`](./utils/array_utils.py), [`bit_utils.py`](./utils/bit_utils.py)
+  - **Core Helpers:** [`coord_compress.py`](./utils/coord_compress.py) / [`coord_compress.cpp`](./utils/coord_compress.cpp), [`array_utils.py`](./utils/array_utils.py), [`bit_utils.py`](./utils/bit_utils.py)
 
 ---
 
