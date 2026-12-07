@@ -49,6 +49,7 @@ jobs:
     timeout-minutes: 10
     environment: pypi
     permissions:
+      contents: read
       id-token: write
     steps:
       - uses: actions/checkout@v4
@@ -73,6 +74,7 @@ jobs:
     timeout-minutes: 10
     environment: npm
     permissions:
+      contents: read
       id-token: write
     steps:
       - uses: actions/checkout@v4
@@ -85,7 +87,11 @@ jobs:
       - name: Stage package README for npmjs.com (absolute links, no raw LaTeX)
         run: cp PACKAGE_README.md README.md
       - name: Publish to npm
-        if: ${{ env.NODE_AUTH_TOKEN != '' }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish --provenance --access public
+        run: |
+          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
+            echo "::error::NPM_TOKEN secret is not configured."
+            exit 1
+          fi
+          npm publish --provenance --access public
