@@ -1,27 +1,53 @@
-# Linked List
+# Linked List Data Structure
 
-### 📖 When to Use
-For dynamic data structures with efficient insertion/deletion.
+> **Templates:** [Python (`template.py`)](./template.py) · [C++20 (`template.cpp`)](./template.cpp) · [Java (`Template.java`)](./Template.java)
 
-### ⏱ Complexity
-- Time: O(1) insert/delete, O(N) access/search
-- Space: O(N)
+A Linked List chains dynamically allocated nodes via `next` (and optionally `prev`) pointers, enabling $O(1)$ splice/delete once a node pointer is known—most famously paired with a HashMap in **LRU / LFU Cache** designs.
 
----
+## Core Patterns & Recognition Signals
 
-## 🔥 LeetCode Problems
+| Pattern | When to Use | Time / Space |
+| :--- | :--- | :--- |
+| **Dummy (Sentinel) Head** | Any problem that may delete, insert, or reorder the original head | $O(N)$ / $O(1)$ |
+| **Fast & Slow Pointers (Floyd's Tortoise & Hare)** | Find middle node, detect cycle, find cycle entry node, check palindrome | $O(N)$ / $O(1)$ |
+| **In-Place Reversal (`prev, curr, nxt`)** | Reverse full list, reverse sublist `[l, r]`, reverse in $k$-groups | $O(N)$ / $O(1)$ |
+| **Doubly Linked List + HashMap** | $O(1)$ LRU Cache, LFU Cache, Browser History, Text Editor cursor | $O(1)$ per op |
+| **Min-Heap Merge** | Merge $K$ sorted linked lists | $O(N \log K)$ / $O(K)$ |
+
+## Complexity Cheat Table
+
+| Operation | Singly Linked List | Doubly Linked List |
+| :--- | :--- | :--- |
+| Access $k$-th element | $O(N)$ | $O(N)$ |
+| Insert / Delete at Head | $O(1)$ | $O(1)$ |
+| Delete Given Node Pointer | $O(N)$ (need `prev`) | **$O(1)$** |
+| Reverse Entire List | $O(N)$ time, $O(1)$ space | $O(N)$ time, $O(1)$ space |
+
+## Common Pitfalls & Edge Cases
+
+- **Always use a dummy node (`dummy = ListNode(0, head)`):** Eliminates 90% of null-pointer bugs when the head itself changes (merge, remove $n$-th from end, partition, reverse $k$-group).
+- **Save `nxt = curr.next` before rewiring `curr.next = prev`:** Overwriting `curr.next` first leaks the remainder of the list.
+- **Even-length middle choice:**
+  - `fast = head` stops `slow` at the **second** middle (good for palindrome second-half start).
+  - `fast = head.next` stops `slow` at the **first** middle (required when splitting a list for Merge Sort so a 2-node list actually splits into `1 + 1` instead of looping forever!).
+- **C++ memory safety:** Never dereference `fast->next->next` without checking `while (fast && fast->next)`.
+
+## Curated Problem Ladder
 
 ### Easy
-- [Reverse Linked List](https://leetcode.com/problems/reverse-linked-list/)
-- [Merge Two Sorted Lists](https://leetcode.com/problems/merge-two-sorted-lists/)
+- [21. Merge Two Sorted Lists](https://leetcode.com/problems/merge-two-sorted-lists/)
+- [141. Linked List Cycle](https://leetcode.com/problems/linked-list-cycle/)
+- [206. Reverse Linked List](https://leetcode.com/problems/reverse-linked-list/)
 
 ### Medium
-- [Add Two Numbers](https://leetcode.com/problems/add-two-numbers/)
-- [Remove Nth Node From End of List](https://leetcode.com/problems/remove-nth-node-from-end-of-list/)
-- [Linked List Cycle](https://leetcode.com/problems/linked-list-cycle/)
+- [2. Add Two Numbers](https://leetcode.com/problems/add-two-numbers/)
+- [19. Remove Nth Node From End of List](https://leetcode.com/problems/remove-nth-node-from-end-of-list/)
+- [142. Linked List Cycle II](https://leetcode.com/problems/linked-list-cycle-ii/) (Floyd's entry point)
+- [143. Reorder List](https://leetcode.com/problems/reorder-list/) (middle + reverse + interleave)
+- [146. LRU Cache](https://leetcode.com/problems/lru-cache/) (Doubly Linked List + HashMap)
+- [148. Sort List](https://leetcode.com/problems/sort-list/) (Merge Sort on Linked List)
 
 ### Hard
-- [Merge k Sorted Lists](https://leetcode.com/problems/merge-k-sorted-lists/)
-- [Reverse Nodes in k-Group](https://leetcode.com/problems/reverse-nodes-in-k-group/)
-
-💬 **Discussion**: [LeetCode Linked List Guide](https://leetcode.com/discuss/general-discussion/657507/)
+- [23. Merge k Sorted Lists](https://leetcode.com/problems/merge-k-sorted-lists/)
+- [25. Reverse Nodes in k-Group](https://leetcode.com/problems/reverse-nodes-in-k-group/)
+- [460. LFU Cache](https://leetcode.com/problems/lfu-cache/)

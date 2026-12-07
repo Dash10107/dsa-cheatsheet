@@ -1,75 +1,55 @@
 # Arrays Data Structure
 
-Arrays are a fundamental data structure that stores elements of the same type in contiguous memory locations, allowing for efficient random access.
+> **Templates:** [Python (`template.py`)](./template.py) · [Python Full Impl (`implementation.py`)](./implementation.py) · [C++20 (`template.cpp`)](./template.cpp) · [Java (`Template.java`)](./Template.java)
 
-## 🎯 Key Characteristics
+Arrays store elements in contiguous memory, giving $O(1)$ random access and superior CPU cache locality. Almost every linear-time interview and competitive programming pattern builds directly on top of arrays.
 
-- **Fixed Size**: Size is determined at creation
-- **Homogeneous**: All elements must be of the same type
-- **Random Access**: O(1) access time by index
-- **Contiguous Memory**: Elements stored in adjacent memory locations
+## When to Use & Pattern Triggers
 
-## 📊 Time & Space Complexity
+| Problem Signal | Technique | Target Complexity |
+| :--- | :--- | :--- |
+| Static range sums / subarray sum equals $K$ (with negatives) | [Prefix Sum](../../algorithms/prefix-sum/) + HashMap | $O(N)$ |
+| Contiguous subarray with monotonic condition (positives / distinct count) | [Sliding Window](../../algorithms/sliding-window/) | $O(N)$ |
+| Sorted pair/triplet search, partitioning, in-place dedup | [Two Pointers](../../algorithms/two-pointers/) | $O(N)$ |
+| Range add updates followed by final array reconstruction | Difference Array (`diff[l] += v; diff[r + 1] -= v`) | $O(1)$ update, $O(N)$ build |
+| Maximum subarray sum | Kadane's Algorithm | $O(N)$ time, $O(1)$ space |
+| Values in `[1..N]` requiring $O(1)$ extra space | Cyclic Sort / Index-Sign Marking | $O(N)$ time, $O(1)$ space |
 
-| Operation | Time Complexity | Space Complexity |
-|-----------|----------------|------------------|
-| Access | O(1) | O(1) |
-| Search | O(n) | O(1) |
-| Insertion | O(n) | O(1) |
-| Deletion | O(n) | O(1) |
-| Resize | O(n) | O(n) |
+## Complexity Cheat Table
 
-## 🔧 Common Operations
+| Operation | Static Array | Dynamic Array (`list` / `std::vector` / `ArrayList`) |
+| :--- | :--- | :--- |
+| Index Access (`arr[i]`) | $O(1)$ | $O(1)$ |
+| Append at End | — | $O(1)$ amortized |
+| Insert / Delete at Index $i$ | $O(N)$ | $O(N)$ |
+| Linear Search | $O(N)$ | $O(N)$ |
+| Binary Search (sorted) | $O(\log N)$ | $O(\log N)$ |
 
-### Basic Operations
-- **Access**: `arr[index]`
-- **Update**: `arr[index] = value`
-- **Length**: `len(arr)`
+## Common Pitfalls & Edge Cases
 
-### Array Manipulation
-- **Reverse**: Reverse elements in-place
-- **Rotate**: Rotate array by k positions
-- **Sort**: Sort array elements
-- **Search**: Find element or position
+- **Empty or single-element arrays:** Always guard `n == 0` before indexing `arr[0]` or taking `k % n` (e.g., array rotation).
+- **32-bit integer overflow in C++/Java:** Prefix sums or products over $N = 10^5$ elements with $|a_i| \le 10^9$ exceed `int` (`2.1e9`) — always accumulate in `long long` / `long`.
+- **Hidden $O(N^2)$ copies in Python:** Slicing `arr[l:r]` or doing `arr.pop(0)` / `arr.insert(0, x)` inside a loop is $O(N)$ per step! Pass index bounds `(l, r)` or use `collections.deque`.
+- **Difference array off-by-one:** Allocate `diff` of size `n + 1` so `diff[r + 1] -= val` is safe when `r == n - 1`.
 
-### Advanced Operations
-- **Two Pointers**: Process array with two indices
-- **Sliding Window**: Process subarrays efficiently
-- **Prefix Sum**: Precompute sums for range queries
+## Curated Problem Ladder
 
-## 🎯 Common Problems
+### Easy
+- [1. Two Sum](https://leetcode.com/problems/two-sum/)
+- [121. Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/)
+- [217. Contains Duplicate](https://leetcode.com/problems/contains-duplicate/)
+- [283. Move Zeroes](https://leetcode.com/problems/move-zeroes/)
 
+### Medium
+- [53. Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) (Kadane's)
+- [56. Merge Intervals](https://leetcode.com/problems/merge-intervals/)
+- [128. Longest Consecutive Sequence](https://leetcode.com/problems/longest-consecutive-sequence/)
+- [189. Rotate Array](https://leetcode.com/problems/rotate-array/) (3-reversal in-place)
+- [238. Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/)
+- [560. Subarray Sum Equals K](https://leetcode.com/problems/subarray-sum-equals-k/)
 
-### LeetCode Problems
-
-- [Two Sum](https://leetcode.com/problems/two-sum/)
-- [Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/)
-- [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/)
-- [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/)
-- [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/)
-- [Merge Intervals](https://leetcode.com/problems/merge-intervals/)
-- [Rotate Array](https://leetcode.com/problems/rotate-array/)
-- [Find the Duplicate Number](https://leetcode.com/problems/find-the-duplicate-number/)
-- [Spiral Matrix](https://leetcode.com/problems/spiral-matrix/)
-- [Set Matrix Zeroes](https://leetcode.com/problems/set-matrix-zeroes/)
-- [Longest Consecutive Sequence](https://leetcode.com/problems/longest-consecutive-sequence/)
-- [Subarray Sum Equals K](https://leetcode.com/problems/subarray-sum-equals-k/)
-- [Minimum Size Subarray Sum](https://leetcode.com/problems/minimum-size-subarray-sum/)
-- [Move Zeroes](https://leetcode.com/problems/move-zeroes/)
-- [Find All Numbers Disappeared in an Array](https://leetcode.com/problems/find-all-numbers-disappeared-in-an-array/)
-
-## 💡 Key Insights
-
-- Use indices for random access
-- Consider space-time tradeoffs
-- Leverage sorting for optimization
-- Use two pointers for efficiency
-- Consider in-place operations
-
-## 🚀 Practice Tips
-
-1. Master basic operations first
-2. Practice with different array sizes
-3. Learn common patterns (two pointers, sliding window)
-4. Understand when to sort vs. when not to
-5. Practice in-place modifications
+### Hard & Competitive Programming
+- [41. First Missing Positive](https://leetcode.com/problems/first-missing-positive/) (Cyclic sort in $O(1)$ space)
+- [42. Trapping Rain Water](https://leetcode.com/problems/trapping-rain-water/)
+- [CSES — Maximum Subarray Sum](https://cses.fi/problemset/task/1643)
+- [CSES — Subarray Sums II](https://cses.fi/problemset/task/1661)
