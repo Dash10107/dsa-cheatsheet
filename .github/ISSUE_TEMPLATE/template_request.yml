@@ -1,0 +1,37 @@
+name: Template / topic request
+description: Propose a new reusable data structure, algorithm, CP technique, or problem ladder.
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Target directory
+      options:
+        - data-structures/
+        - algorithms/
+        - cp-kit/
+        - utils/
+        - roadmaps/
+    validations:
+      required: true
+  - type: input
+    id: topic
+    attributes:
+      label: Topic name
+      placeholder: "e.g. Heavy-Light Decomposition (HLD) or Dinic Max Flow"
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Why should this be in dsa-cheatsheet?
+      description: Explain where this pattern shows up (interviews, Codeforces, CSES) and what makes it reusable.
+    validations:
+      required: true
+  - type: textarea
+    id: problems
+    attributes:
+      label: Representative practice problems
+      description: List 2-5 LeetCode, CSES, or Codeforces problems that directly use this template.
+    validations:
+      required: false

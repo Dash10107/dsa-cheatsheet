@@ -1,0 +1,43 @@
+name: Bug report
+description: Report a compile error, algorithmic edge-case bug, wrong complexity, or broken link.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! For security issues, please follow
+        [SECURITY.md](https://github.com/Dash10107/dsa-cheatsheet/blob/main/SECURITY.md) instead.
+  - type: dropdown
+    id: language
+    attributes:
+      label: Affected language / area
+      options:
+        - Python
+        - C++
+        - Java
+        - Documentation / Links
+        - CI / Scripts
+    validations:
+      required: true
+  - type: input
+    id: file-path
+    attributes:
+      label: File path
+      placeholder: "e.g. data-structures/disjoint-set/template.cpp"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What is wrong?
+      description: Describe the bug, edge case, or incorrect complexity claim.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal counterexample / compiler error
+      description: Input or compiler command that reproduces the failure.
+      render: text
+    validations:
+      required: true
