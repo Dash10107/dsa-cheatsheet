@@ -1,0 +1,121 @@
+# CLI & VS Code Snippets Guide
+
+`dsa-cheatsheet` ships a **zero-dependency CLI** (in both **Python** and **Node.js**) plus **VS Code / Cursor / Windsurf snippet packs** built specifically for beginners, first-year engineers (FEs), and contest regulars.
+
+Both CLIs share the exact same verified `registry.json`, `snippets/`, and code templates — so every command behaves identically whether you use Python or Node.
+
+---
+
+## 1. Install in 10 Seconds
+
+=== "Python (`pip` / `uvx`)"
+
+    ```bash
+    # Install from PyPI (or from GitHub before the first PyPI release)
+    pip install dsa-cheatsheet
+    # Or directly from GitHub:
+    pip install "git+https://github.com/Dash10107/dsa-cheatsheet.git"
+
+    # Zero-install one-liner with uv:
+    uvx --from "git+https://github.com/Dash10107/dsa-cheatsheet.git" dsa setup
+    ```
+
+=== "Node.js (`npx` / `npm`)"
+
+    ```bash
+    # Run directly without global install
+    npx dsa-cheatsheet setup
+    # Or directly from GitHub before the first npm release:
+    npx github:Dash10107/dsa-cheatsheet setup
+
+    # Optional global install (gives you the short `dsa` command everywhere):
+    npm i -g dsa-cheatsheet
+    ```
+
+!!! tip "Verify your setup anytime"
+    Run `dsa doctor` to check Python, `g++`, `javac`, clipboard tools, and detected VS Code / Cursor / Windsurf snippet directories on your machine.
+
+---
+
+## 2. All 9 Commands at a Glance
+
+| Command | Example | What it does |
+| :--- | :--- | :--- |
+| **`dsa setup`** | `dsa setup` | Auto-detects VS Code, Cursor & Windsurf and installs snippet files cleanly without touching your personal snippets. |
+| **`dsa new`** | `dsa new round-999 A B C D --lang py --stress` | Scaffolds a contest folder with fast I/O starter files (`A`–`D`), `input.txt`, and an optional stress tester. |
+| **`dsa run`** | `dsa run round-999/A.cpp` | Compiles C++20 (`-std=c++20 -O2 -Wall -Wextra -DLOCAL`) or Java, feeds `input.txt`, prints runtime in ms, flags TLE, and diffs `expected.txt` if present. |
+| **`dsa list`** | `dsa list --category ds` | Lists all 30 curated templates with their IDs, VS Code triggers, and supported languages. |
+| **`dsa search`** | `dsa search xor` | Fuzzy-searches templates by algorithm name, tag, complexity keyword, or problem type. |
+| **`dsa get`** | `dsa get bit --lang cpp --copy` | Prints, copies to clipboard (`--copy`), or writes (`-o file`) a clean, `main()`-free template ready to paste into a submission. |
+| **`dsa snippets`** | `dsa snippets path` / `uninstall` | Inspects detected editor snippet directories or removes installed snippet files cleanly. |
+| **`dsa stress`** | `dsa stress --gen gen.py --brute brute.py --sol sol.py -n 300` | Runs the bundled differential stress tester to find minimal counterexamples against a brute-force solution. |
+| **`dsa doctor`** | `dsa doctor` | Checks compilers (`python3`, `g++`, `javac`), clipboard utilities, and snippet installation health. |
+
+---
+
+## 3. Your First Contest in 60 Seconds
+
+```bash
+# Step 1: One-time editor snippet install (VS Code, Cursor, Windsurf)
+dsa setup
+
+# Step 2: Scaffold a new contest folder (use --lang cpp or --lang java if preferred)
+dsa new cf-round-1000 A B C D --lang py
+
+# Step 3: Paste sample input into cf-round-1000/input.txt
+#         (Optional: paste expected output into cf-round-1000/expected.txt)
+
+# Step 4: Run, time in ms, and auto-check against expected.txt
+dsa run cf-round-1000/A.py
+```
+
+Example output from `dsa run`:
+
+```text
+6
+[PASS] A.py < input.txt matched expected.txt (18.4 ms)
+```
+
+If your answer differs from `expected.txt`, `dsa run` prints a clear side-by-side diff (`[FAIL]`) and exits non-zero. If your code hangs past `--timeout` (default `3.0` seconds), it stops cleanly with `[TLE]`.
+
+### Useful `dsa run` Flags
+
+- `--input sample2.txt` (or `-i`) — feed a custom input file instead of auto-detected `input.txt`
+- `--expected out2.txt` (or `-e`) — compare stdout against a custom expected output file
+- `--timeout 2.0` (or `-t`) — change the time limit in seconds (default `3.0`)
+
+---
+
+## 4. VS Code / Cursor / Windsurf Snippets
+
+Running `dsa setup` writes isolated sidecar files into your editor's `User/snippets/` folder:
+
+- `dsa-cheatsheet-python.code-snippets`
+- `dsa-cheatsheet-cpp.code-snippets`
+- `dsa-cheatsheet-java.code-snippets`
+
+**Why sidecar files?** Your personal `python.json`, `cpp.json`, or custom `.code-snippets` files are **never modified or overwritten**.
+
+### Useful Setup Options
+
+- `dsa setup --lang py` — install only Python snippets (`py`, `cpp`, `java`, or `all`).
+- `dsa setup --prefix-only` — install only `dsa-*` triggers (`dsa-sl`, `dsa-bit`, `dsa-dsu`, …) if you want zero overlap with your own short abbreviations.
+- `dsa setup --dir ./my-snippets` — write snippet files to a custom directory (e.g., workspace `.vscode/`).
+- `dsa snippets uninstall` — cleanly delete all installed `dsa-cheatsheet-*.code-snippets` files.
+
+See the complete searchable trigger table in the [VS Code Snippets Reference](snippets-reference.md).
+
+---
+
+## 5. Beginner & First-Year Pitfalls Solved Out of the Box
+
+1. **Python has no built-in `std::multiset` / `OrderedSet` on Codeforces:**
+   Type `sl` + `Tab` (or `dsa get sorted-list --lang py`) to insert a pure-Python sqrt-bucketed `SortedList` with $O(\sqrt{N})$ insert/delete/k-th/bisect — zero third-party packages required.
+2. **Python `dict` anti-hash hack & slow I/O TLEs:**
+   `dsa new --lang py` and the `cpq` snippet come with fast `sys.stdin.buffer` I/O and a randomized XOR `hash_key` wrapper.
+3. **C++ `unordered_map` hacks, `int` overflows, and forgotten compiler flags:**
+   `dsa new --lang cpp` includes `CustomHash` (splitmix64), `int64_t` conventions, and `dsa run` compiles with `-std=c++20 -O2 -Wall -Wextra -DLOCAL` automatically.
+4. **Java `Scanner` TLEs:**
+   `dsa new --lang java` scaffolds a `FastScanner` + `PrintWriter` template instead of slow `java.util.Scanner`.
+5. **Large coordinate values up to $\pm 10^{18}$ in BIT / Segment Tree:**
+   Type `compress` + `Tab` (or `dsa get coord-compress`) to map arbitrary values into dense `0..U-1` indices in $O(N \log N)$.

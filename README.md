@@ -29,7 +29,10 @@ dsa setup
 # 2. Scaffold a contest folder (A.py, B.py, C.py, D.py + input.txt + optional stress tester)
 dsa new round-999 A B C D --lang py --stress
 
-# 3. Grab or copy any template straight to your clipboard
+# 3. Compile (C++/Java), run against input.txt, time in ms, and auto-diff expected.txt
+dsa run round-999/A.py
+
+# 4. Grab or copy any template straight to your clipboard
 dsa search xor
 dsa get bit --lang cpp --copy
 dsa doctor
@@ -41,8 +44,11 @@ dsa doctor
 # Run straight from GitHub (or `npx dsa-cheatsheet setup` once published to npm)
 npx github:Dash10107/dsa-cheatsheet setup
 npx github:Dash10107/dsa-cheatsheet new round-999 A B C D --lang cpp
+npx github:Dash10107/dsa-cheatsheet run round-999/A.cpp
 npx github:Dash10107/dsa-cheatsheet get sl --lang py --copy
 ```
+
+> Full 9-command reference & beginner walkthrough: **[CLI & VS Code Guide](./docs/cli.md)** · **[All Snippets Reference](./docs/snippets-reference.md)** · **[PyPI / npm Package README](./PACKAGE_README.md)**
 
 ### Top VS Code Abbreviations (type prefix + `Tab`)
 

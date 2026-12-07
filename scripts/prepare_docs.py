@@ -69,9 +69,22 @@ def main() -> int:
         shutil.rmtree(OUT_ROOT)
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Landing page
+    # Landing page, CLI handbook, snippets reference, and JS assets (MathJax)
     shutil.copy2(ROOT / "docs" / "index.md", DOCS_DIR / "index.md")
     nav: list[tuple[str, object]] = [("Home", "index.md")]
+
+    for extra_doc, nav_title in (
+        ("cli.md", "CLI & VS Code Setup"),
+        ("snippets-reference.md", "VS Code Snippets Reference"),
+    ):
+        src = ROOT / "docs" / extra_doc
+        if src.exists():
+            shutil.copy2(src, DOCS_DIR / extra_doc)
+            nav.append((nav_title, extra_doc))
+
+    js_src = ROOT / "docs" / "javascripts"
+    if js_src.exists():
+        shutil.copytree(js_src, DOCS_DIR / "javascripts", dirs_exist_ok=True)
 
     # Auto-discover Data Structures and Algorithms topic folders
     for section_dir, section_title in (

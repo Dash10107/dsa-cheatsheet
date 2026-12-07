@@ -8,13 +8,21 @@ Install all VS Code / Cursor / Windsurf snippets in one command (zero dependenci
 
 ```bash
 # Python CLI
-pipx run --spec git+https://github.com/Dash10107/dsa-cheatsheet.git dsa setup
+pip install dsa-cheatsheet   # or: pip install "git+https://github.com/Dash10107/dsa-cheatsheet.git"
+dsa setup
 
 # Node.js CLI
 npx dsa-cheatsheet setup
 ```
 
-Then type `cpq`, `sl`, `dsu`, `bit`, `seg`, `lca`, `compress`, or `fact` + `Tab` inside VS Code — or run `dsa new round-1 A B C D --lang py` to scaffold a contest workspace.
+Then type `cpq`, `sl`, `dsu`, `bit`, `seg`, `lca`, `compress`, or `fact` + `Tab` inside VS Code — or scaffold & run your next contest with:
+
+```bash
+dsa new round-1 A B C D --lang py
+dsa run round-1/A.py
+```
+
+Read the full [CLI & VS Code Setup Guide](cli.md) or browse every trigger in the [VS Code Snippets Reference](snippets-reference.md).
 
 ## How to Browse
 
