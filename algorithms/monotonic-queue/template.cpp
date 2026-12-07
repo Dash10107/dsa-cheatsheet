@@ -1,6 +1,9 @@
-#include <iostream>
-#include <vector>
+#include <algorithm>
+#include <climits>
 #include <deque>
+#include <iostream>
+#include <stack>
+#include <vector>
 using namespace std;
 
 class MonotonicQueue {
