@@ -612,6 +612,53 @@ def build_artifacts() -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
     return registry, snippet_files
 
 
+def build_snippets_reference_md(registry: dict[str, Any]) -> str:
+    """Render a searchable Markdown reference of all VS Code triggers & CLI templates."""
+    lines: list[str] = [
+        "# VS Code Snippets & Template Reference",
+        "",
+        "> Auto-generated from `registry.json` and `snippets/` by `scripts/build_registry.py`.",
+        "> Install all snippets in one command with `dsa setup` (or `dsa setup --prefix-only` for `dsa-*` triggers only).",
+        "",
+        "## Quick Ergonomic Contest Snippets",
+        "",
+        "Hand-crafted snippets with interactive cursor tab-stops (`$1`, `$0`) for fast contest typing:",
+        "",
+        "| Language | Snippet | Triggers (`Tab`) | Description |",
+        "| :--- | :--- | :--- | :--- |",
+    ]
+    lang_labels = {"py": "Python", "cpp": "C++20", "java": "Java"}
+    for lang, custom_map in HANDCRAFTED_SNIPPETS.items():
+        for name, spec in custom_map.items():
+            prefixes = spec["prefix"] if isinstance(spec["prefix"], list) else [spec["prefix"]]
+            trig = ", ".join(f"`{p}`" for p in prefixes)
+            desc = str(spec.get("description", "")).replace("|", "\\|")
+            lines.append(f"| {lang_labels.get(lang, lang)} | {name} | {trig} | {desc} |")
+
+    lines.extend(
+        [
+            "",
+            "## Full Template Catalog (CLI + Snippets)",
+            "",
+            "Use any **Template ID** with `dsa get <id> --lang <py|cpp|java> --copy`, or type its **VS Code Trigger** + `Tab`:",
+            "",
+            "| Template ID | VS Code Triggers | Languages | Category | Description |",
+            "| :--- | :--- | :--- | :--- | :--- |",
+        ]
+    )
+    for item in registry["templates"]:
+        triggers = [f"`{item['prefix']}`"]
+        if item.get("short_prefix"):
+            triggers.append(f"`{item['short_prefix']}`")
+        langs = ", ".join(sorted(item["files"].keys()))
+        desc = str(item["description"]).replace("|", "\\|")
+        lines.append(
+            f"| `{item['id']}` | {' / '.join(triggers)} | `{langs}` | `{item['category']}` | {desc} |"
+        )
+    lines.append("")
+    return "\n".join(lines)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build registry.json and VS Code snippet files.")
     parser.add_argument(
@@ -624,6 +671,7 @@ def main() -> int:
     registry, snippet_files = build_artifacts()
     targets: dict[Path, str] = {
         ROOT / "registry.json": json.dumps(registry, indent=2, ensure_ascii=False) + "\n",
+        ROOT / "docs" / "snippets-reference.md": build_snippets_reference_md(registry),
     }
     for filename, data in snippet_files.items():
         targets[ROOT / "snippets" / filename] = json.dumps(data, indent=2, ensure_ascii=False) + "\n"

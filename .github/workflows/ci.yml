@@ -36,6 +36,17 @@ jobs:
         run: |
           python3 -m pip install --quiet pytest
           python3 -m pytest -q
+      - name: Verify PyPI wheel & npm tarball packaging
+        run: |
+          python3 -m pip install --quiet build twine
+          python3 -m build --outdir /tmp/dsa-dist
+          python3 -m twine check /tmp/dsa-dist/*
+          python3 -c "import glob, zipfile; w=glob.glob('/tmp/dsa-dist/*.whl')[0]; z=zipfile.ZipFile(w); bad=[n for n in z.namelist() if '__pycache__' in n or n.endswith('.pyc')]; assert not bad, bad"
+          python3 -m venv /tmp/dsa-venv
+          /tmp/dsa-venv/bin/pip install --quiet /tmp/dsa-dist/*.whl
+          (cd /tmp && /tmp/dsa-venv/bin/dsa list >/dev/null && /tmp/dsa-venv/bin/dsa new /tmp/dsa-ci-smoke A --lang py && /tmp/dsa-venv/bin/dsa run /tmp/dsa-ci-smoke/A.py >/dev/null)
+          npm pack --dry-run 2>&1 | tee /tmp/npm-pack.log
+          ! grep -E "(__pycache__|\.pyc)" /tmp/npm-pack.log
 
   verify-cpp:
     name: C++20 (compile & run)
