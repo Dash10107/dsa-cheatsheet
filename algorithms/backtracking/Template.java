@@ -187,11 +187,11 @@ public class Template {
         List<Integer> path = new ArrayList<>();
         Arrays.sort(nums);
         
-        backtrack(0, nums, target, path, result);
+        backtrackSubsetSum(0, nums, target, path, result);
         return result;
     }
     
-    private static void backtrack(int start, int[] nums, int remaining, List<Integer> path, List<List<Integer>> result) {
+    private static void backtrackSubsetSum(int start, int[] nums, int remaining, List<Integer> path, List<List<Integer>> result) {
         if (remaining == 0) {
             result.add(new ArrayList<>(path));
             return;
@@ -201,7 +201,7 @@ public class Template {
             if (nums[i] > remaining) break;
             
             path.add(nums[i]);
-            backtrack(i + 1, nums, remaining - nums[i], path, result);
+            backtrackSubsetSum(i + 1, nums, remaining - nums[i], path, result);
             path.remove(path.size() - 1);
         }
     }
