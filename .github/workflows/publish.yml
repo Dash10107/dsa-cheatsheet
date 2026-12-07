@@ -59,8 +59,9 @@ jobs:
           python-version: "3.12"
       - name: Build sdist and wheel
         run: |
-          python3 -m pip install --quiet build
+          python3 -m pip install --quiet build twine
           python3 -m build
+          twine check dist/*
       - name: Publish to PyPI (Trusted Publishing)
         uses: pypa/gh-action-pypi-publish@release/v1
 
@@ -81,6 +82,8 @@ jobs:
         with:
           node-version: "22"
           registry-url: "https://registry.npmjs.org"
+      - name: Stage package README for npmjs.com (absolute links, no raw LaTeX)
+        run: cp PACKAGE_README.md README.md
       - name: Publish to npm
         if: ${{ env.NODE_AUTH_TOKEN != '' }}
         env:

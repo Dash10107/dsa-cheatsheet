@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Zero-dependency Node.js CLI for `dsa-cheatsheet` (`npx dsa-cheatsheet <cmd>` / `dsa <cmd>`).
- * Shares `registry.json`, `snippets/`, and verified templates directly with the Python package.
+ * 100% command parity with the Python CLI (`dsa_cli`), sharing `registry.json`, `snippets/`,
+ * and verified templates directly as a single source of truth.
  */
 
 import fs from "node:fs";
@@ -59,6 +60,52 @@ if __name__ == "__main__":
     main()
 `;
 
+function beginnerJavaStarter(className) {
+  return `import java.io.*;
+import java.util.*;
+
+public class ${className} {
+    static class FastScanner {
+        private final InputStream in;
+        private final byte[] buffer = new byte[1 << 16];
+        private int ptr = 0, len = 0;
+
+        FastScanner(InputStream in) { this.in = in; }
+
+        private int readByte() throws IOException {
+            if (ptr >= len) {
+                len = in.read(buffer);
+                ptr = 0;
+                if (len <= 0) return -1;
+            }
+            return buffer[ptr++];
+        }
+
+        int nextInt() throws IOException {
+            int c, sign = 1, val = 0;
+            do { c = readByte(); } while (c <= ' ' && c != -1);
+            if (c == '-') { sign = -1; c = readByte(); }
+            while (c > ' ') { val = val * 10 + (c - '0'); c = readByte(); }
+            return val * sign;
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        FastScanner fs = new FastScanner(System.in);
+        StringBuilder out = new StringBuilder();
+        int t = fs.nextInt();
+        while (t-- > 0) {
+            int n = fs.nextInt();
+            long sum = 0;
+            for (int i = 0; i < n; i++) sum += fs.nextInt();
+            out.append(sum).append('\\n');
+        }
+        System.out.print(out);
+    }
+}
+`;
+}
+
 const CHEAT_CARD = `
 Quick-Start VS Code Cheat Card (type prefix + Tab):
   cpq / dsa-cp-quick   Fast I/O contest starter (cursor lands in solve)
@@ -72,7 +119,7 @@ Quick-Start VS Code Cheat Card (type prefix + Tab):
   trie / dsa-trie      Prefix Trie + Binary XOR Trie with deletion
   dijkstra / dsa-graph Dijkstra, 0-1 BFS, Bellman-Ford, MST, SCC & Bridges
 
-Next step: run \`npx dsa-cheatsheet new round-1 A B C D --lang py\` to scaffold your next contest!
+Next step: run \`npx dsa-cheatsheet new round-1 A B C D --lang py\` and \`npx dsa-cheatsheet run round-1/A.py\`!
 `;
 
 function normalizeLang(raw) {
@@ -81,6 +128,20 @@ function normalizeLang(raw) {
     throw new Error(`Unsupported language '${raw}'. Choose from: py, cpp, java.`);
   }
   return LANG_ALIASES[key];
+}
+
+function normalizeOutput(text) {
+  return String(text || "")
+    .trim()
+    .split(/\r?\n/)
+    .map((l) => l.trimEnd())
+    .join("\n");
+}
+
+function whichExe(bin) {
+  const cmd = process.platform === "win32" ? "where" : "which";
+  const res = spawnSync(cmd, [bin], { encoding: "utf8" });
+  return res.status === 0 ? res.stdout.trim().split(/\r?\n/)[0] : null;
 }
 
 function editorUserDir(editor) {
@@ -172,26 +233,27 @@ function formatTable(items) {
 function parseFlags(argv) {
   const positional = [];
   const flags = {};
+  const boolFlags = new Set(["copy", "full", "fast", "stress", "force", "prefix-only", "pypy", "help", "version"]);
   for (let i = 0; i < argv.length; i++) {
     const tok = argv[i];
     if (tok.startsWith("--")) {
       const eq = tok.indexOf("=");
       if (eq !== -1) {
         flags[tok.slice(2, eq)] = tok.slice(eq + 1);
-      } else if (i + 1 < argv.length && !argv[i + 1].startsWith("-")) {
-        const key = tok.slice(2);
-        if (["copy", "full", "fast", "stress", "force", "prefix-only", "help", "version"].includes(key)) {
-          flags[key] = true;
-        } else {
-          flags[key] = argv[++i];
-        }
       } else {
-        flags[tok.slice(2)] = true;
+        const key = tok.slice(2);
+        if (boolFlags.has(key)) {
+          flags[key] = true;
+        } else if (i + 1 < argv.length) {
+          flags[key] = argv[++i];
+        } else {
+          flags[key] = true;
+        }
       }
     } else if (tok.startsWith("-") && tok.length === 2) {
       const map = { l: "lang", c: "copy", o: "output", f: "force", h: "help", V: "version" };
       const key = map[tok[1]] || tok[1];
-      if (["copy", "force", "help", "version"].includes(key)) {
+      if (boolFlags.has(key)) {
         flags[key] = true;
       } else if (i + 1 < argv.length) {
         flags[key] = argv[++i];
@@ -207,13 +269,21 @@ function printHelp() {
   console.log(`dsa-cheatsheet v${PKG.version} — Beginner-friendly DSA & CP CLI + VS Code Snippets
 
 Usage:
-  dsa setup [--editor auto|vscode|cursor|windsurf|local] [--lang all|py|cpp|java] [--dir PATH] [--prefix-only]
+  dsa setup [--editor auto|vscode|cursor|windsurf|local] [--lang all|py|cpp|java] [--prefix-only]
   dsa new <folder> [A B C D ...] [--lang py|cpp|java] [--fast] [--stress] [--force]
+  dsa run <file> [--in input.txt] [--expected expected.txt] [--pypy] [--timeout 5]
   dsa list [starter|data-structure|algorithm|math]
   dsa search <keyword...>
   dsa get <name> [--lang py|cpp|java] [--copy] [-o FILE] [--full]
   dsa snippets <install|uninstall|path> [--editor ...] [--dir PATH]
+  dsa stress --gen CMD --sol CMD --brute CMD [--runs 200]
   dsa doctor
+
+Quick start for beginners:
+  dsa setup                          Install VS Code / Cursor / Windsurf snippets
+  dsa new round-1 A B C D --lang py  Scaffold contest files + input.txt
+  dsa run round-1/A.py               Compile (if C++/Java), run with input.txt, time in ms
+  dsa get bit --lang cpp --copy      Copy clean Fenwick Tree straight to clipboard
 `);
 }
 
@@ -331,10 +401,7 @@ function cmdNew(positional, flags) {
   for (const prob of probs) {
     const target = path.join(dir, `${prob}${ext}`);
     if (fs.existsSync(target) && !flags.force) continue;
-    const content =
-      lang === "java"
-        ? `import java.io.*;\nimport java.util.*;\n\npublic class ${prob} {\n    public static void main(String[] args) throws Exception {\n        Scanner sc = new Scanner(System.in);\n        if (sc.hasNextInt()) System.out.println(sc.nextInt());\n    }\n}\n`
-        : starter;
+    const content = lang === "java" ? beginnerJavaStarter(prob) : starter;
     fs.writeFileSync(target, content, "utf8");
     created.push(path.relative(process.cwd(), target));
   }
@@ -355,12 +422,135 @@ function cmdNew(positional, flags) {
   return 0;
 }
 
+function cmdRun(positional, flags) {
+  const target = positional[0];
+  if (!target) {
+    console.error("Usage: dsa run <file> [--in input.txt] [--expected expected.txt]");
+    return 1;
+  }
+  const filePath = path.resolve(target);
+  if (!fs.existsSync(filePath)) {
+    console.error(`File not found: ${target}`);
+    return 1;
+  }
+  const ext = path.extname(filePath).toLowerCase();
+  const dir = path.dirname(filePath);
+  const autoIn = path.join(dir, "input.txt");
+  const autoExp = path.join(dir, "expected.txt");
+  const inFile = flags.in ? path.resolve(flags.in) : fs.existsSync(autoIn) ? autoIn : null;
+  const expFile = flags.expected ? path.resolve(flags.expected) : fs.existsSync(autoExp) ? autoExp : null;
+  const stdinData = inFile && fs.existsSync(inFile) ? fs.readFileSync(inFile, "utf8") : undefined;
+  const timeoutMs = Math.max(100, Number(flags.timeout || 5) * 1000);
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "dsa_run_"));
+  try {
+    let bin, runArgs;
+    if (ext === ".py") {
+      bin = flags.pypy && whichExe("pypy3") ? "pypy3" : whichExe("python3") ? "python3" : "python";
+      runArgs = [filePath];
+    } else if ([".cpp", ".cc", ".cxx"].includes(ext)) {
+      const compiler = whichExe("g++") || whichExe("clang++");
+      if (!compiler) {
+        console.error("C++ compiler (g++/clang++) not found. Run `dsa doctor`.");
+        return 1;
+      }
+      const outBin = path.join(tmpDir, process.platform === "win32" ? "sol.exe" : "sol");
+      const comp = spawnSync(
+        compiler,
+        ["-std=c++20", "-O2", "-Wall", "-Wextra", "-DLOCAL", filePath, "-o", outBin],
+        { encoding: "utf8" }
+      );
+      if (comp.status !== 0) {
+        console.error(`[COMPILE ERROR] ${path.basename(filePath)}:\n${comp.stderr}`);
+        return comp.status || 1;
+      }
+      if (comp.stderr?.trim()) console.error(`[warnings]\n${comp.stderr.trim()}`);
+      bin = outBin;
+      runArgs = [];
+    } else if (ext === ".java") {
+      const comp = spawnSync("javac", ["-d", tmpDir, filePath], { encoding: "utf8" });
+      if (comp.status !== 0) {
+        console.error(`[COMPILE ERROR] ${path.basename(filePath)}:\n${comp.stderr}`);
+        return comp.status || 1;
+      }
+      bin = "java";
+      runArgs = ["-cp", tmpDir, path.basename(filePath, ext)];
+    } else {
+      console.error(`Unsupported file extension '${ext}'. Use .py, .cpp, or .java.`);
+      return 1;
+    }
+
+    const t0 = performance.now();
+    const res = spawnSync(bin, runArgs, { input: stdinData, encoding: "utf8", timeout: timeoutMs });
+    const ms = (performance.now() - t0).toFixed(1);
+
+    if (res.error?.code === "ETIMEDOUT") {
+      console.error(`[TLE] ${path.basename(filePath)} exceeded ${(timeoutMs / 1000).toFixed(1)}s timeout.`);
+      return 124;
+    }
+    if (res.stderr) process.stderr.write(res.stderr);
+    if (res.stdout) {
+      process.stdout.write(res.stdout);
+      if (!res.stdout.endsWith("\n")) process.stdout.write("\n");
+    }
+    if (res.status !== 0) {
+      console.error(`[RUNTIME ERROR] ${path.basename(filePath)} exited with code ${res.status} (${ms} ms)`);
+      return res.status || 1;
+    }
+    const srcNote = inFile ? ` < ${path.basename(inFile)}` : "";
+    if (expFile && fs.existsSync(expFile)) {
+      const expected = fs.readFileSync(expFile, "utf8");
+      if (normalizeOutput(res.stdout) === normalizeOutput(expected)) {
+        console.error(`[PASS] ${path.basename(filePath)}${srcNote} matched ${path.basename(expFile)} (${ms} ms)`);
+        return 0;
+      }
+      console.error(`[FAIL] ${path.basename(filePath)}${srcNote} differed from ${path.basename(expFile)} (${ms} ms)`);
+      console.error(`--- expected ---\n${expected.trim()}`);
+      console.error(`--- actual ---\n${String(res.stdout || "").trim()}`);
+      return 1;
+    }
+    console.error(`[OK] ${path.basename(filePath)}${srcNote} finished in ${ms} ms`);
+    return 0;
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+function cmdStress(flags) {
+  if (!flags.gen || !flags.sol || !flags.brute) {
+    console.error("Usage: dsa stress --gen CMD --sol CMD --brute CMD [--runs 200]");
+    return 1;
+  }
+  const py = whichExe("python3") || whichExe("python");
+  if (!py) {
+    console.error("python3 is required to run the bundled stress_test.py harness.");
+    return 1;
+  }
+  const script = path.join(ROOT, "cp-kit/debugging/stress_test.py");
+  const args = [
+    script,
+    "--gen",
+    flags.gen,
+    "--sol",
+    flags.sol,
+    "--brute",
+    flags.brute,
+    "--runs",
+    String(flags.runs || 200),
+    "--timeout",
+    String(flags.timeout || 5.0),
+    "--save",
+    String(flags.save || "failing_case.txt"),
+  ];
+  const res = spawnSync(py, args, { stdio: "inherit" });
+  return res.status ?? 1;
+}
+
 function cmdDoctor() {
   console.log(`dsa-cheatsheet v${PKG.version} (Node ${process.version}) environment check\n`);
-  const whichCmd = process.platform === "win32" ? "where" : "which";
   for (const exe of ["python3", "pypy3", "g++", "javac", "node"]) {
-    const res = spawnSync(whichCmd, [exe], { encoding: "utf8" });
-    const status = res.status === 0 ? `OK (${res.stdout.trim().split(/\r?\n/)[0]})` : "not found";
+    const found = whichExe(exe);
+    const status = found ? `OK (${found})` : "not found";
     console.log(`  ${exe.padEnd(10)} ${status}`);
   }
   console.log("\nDetected editors & installed snippet packs:");
@@ -417,6 +607,8 @@ function main() {
     }
     if (cmd === "get") return cmdGet(positional, flags);
     if (cmd === "new") return cmdNew(positional, flags);
+    if (cmd === "run") return cmdRun(positional, flags);
+    if (cmd === "stress") return cmdStress(flags);
     if (cmd === "snippets") {
       const action = positional[0];
       if (action === "install") return cmdSetup(flags);

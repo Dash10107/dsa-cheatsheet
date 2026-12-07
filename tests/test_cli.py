@@ -61,6 +61,43 @@ def test_python_cli_contest_scaffolding(tmp_path: Path) -> None:
     assert "CustomHash" in (contest_cpp / "A.cpp").read_text(encoding="utf-8")
 
 
+def test_python_cli_bare_help_and_run_with_expected_diff(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Bare `dsa` with no args should print friendly help and exit 0 (not argparse error)
+    assert cli_main([]) == 0
+    assert "Quick start for beginners" in capsys.readouterr().out
+
+    # Scaffold and run Python solution against auto-detected input.txt + expected.txt
+    contest = tmp_path / "r1"
+    assert cli_main(["new", str(contest), "A", "--lang", "py"]) == 0
+    capsys.readouterr()
+    (contest / "expected.txt").write_text("6\n", encoding="utf-8")
+    assert cli_main(["run", str(contest / "A.py")]) == 0
+    captured = capsys.readouterr()
+    assert captured.out.strip() == "6"
+    assert "[PASS]" in captured.err
+
+    # Mismatched expected output returns non-zero with clear FAIL diff
+    (contest / "expected.txt").write_text("999\n", encoding="utf-8")
+    assert cli_main(["run", str(contest / "A.py")]) == 1
+    assert "[FAIL]" in capsys.readouterr().err
+
+    # C++20 compile & run via `dsa run`
+    if shutil.which("g++"):
+        contest_cpp = tmp_path / "rcpp"
+        assert cli_main(["new", str(contest_cpp), "A", "--lang", "cpp"]) == 0
+        (contest_cpp / "expected.txt").write_text("6\n", encoding="utf-8")
+        assert cli_main(["run", str(contest_cpp / "A.cpp")]) == 0
+        assert "[PASS]" in capsys.readouterr().err
+
+
+def test_package_readme_pypi_npm_safe() -> None:
+    txt = (ROOT / "PACKAGE_README.md").read_text(encoding="utf-8")
+    assert "](./" not in txt and "](../" not in txt, "PACKAGE_README.md must use absolute URLs for PyPI/npm"
+    assert "$O(" not in txt, "PACKAGE_README.md must avoid raw LaTeX for PyPI/npm rendering"
+
+
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
 def test_node_cli_parity(tmp_path: Path) -> None:
     bin_path = str(ROOT / "bin" / "dsa.mjs")
@@ -96,3 +133,32 @@ def test_node_cli_parity(tmp_path: Path) -> None:
         check=True,
     )
     assert (contest_dir / "A.py").exists() and (contest_dir / "input.txt").exists()
+
+    (contest_dir / "expected.txt").write_text("6\n", encoding="utf-8")
+    r_run = subprocess.run(
+        ["node", bin_path, "run", str(contest_dir / "A.py")],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert r_run.stdout.strip() == "6" and "[PASS]" in r_run.stderr
+
+    r_stress = subprocess.run(
+        [
+            "node",
+            bin_path,
+            "stress",
+            "--gen",
+            f"{sys.executable} -c 'print(5)'",
+            "--sol",
+            f"{sys.executable} -c 'print(int(input())*2)'",
+            "--brute",
+            f"{sys.executable} -c 'print(int(input())+5)'",
+            "--runs",
+            "3",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "All 3 randomized cases passed" in r_stress.stdout
