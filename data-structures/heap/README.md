@@ -1,29 +1,48 @@
-# Heap / Priority Queue
+# Heap / Priority Queue Data Structure
 
-### 📖 When to Use
-For priority-based problems and finding kth largest/smallest elements.
+> **Templates:** [Python (`template.py`)](./template.py) · [C++20 (`template.cpp`)](./template.cpp) · [Java (`Template.java`)](./Template.java)
 
-### ⏱ Complexity
-- Time: O(log N) insert/delete, O(1) peek
-- Space: O(N)
+A Binary Heap is a complete binary tree maintaining the min-heap or max-heap invariant, providing $O(1)$ access to the extremum and $O(\log N)$ insertion and extraction.
 
----
+## When to Use (Recognition Signals)
 
-## 🔥 LeetCode Problems
+| Problem Signal | Pattern | Time Complexity |
+| :--- | :--- | :--- |
+| *"Top $K$ largest / smallest / most frequent"* | Size-$K$ Min-Heap (for top-$K$ largest) or `heapify` | $O(N \log K)$ |
+| *"Merge $K$ sorted lists / arrays / matrix rows"* | Min-Heap of `(val, list_id, idx)` | $O(N \log K)$ |
+| *"Running median of a stream / sliding window"* | **Two Heaps** (max-heap for lower half + min-heap for upper half) | $O(\log N)$ per insert |
+| *"Greedy scheduling / regret greedy"* (deadlines, refueling, courses, IPO) | Push candidates into heap, pop worst choice when budget overflows | $O(N \log N)$ |
+| *"Shortest path with non-negative weights"* | Dijkstra's Algorithm with stale-entry skip | $O((V + E) \log V)$ |
 
-### Easy
-- [Kth Largest Element in an Array](https://leetcode.com/problems/kth-largest-element-in-an-array/)
-- [Merge Sorted Array](https://leetcode.com/problems/merge-sorted-array/)
+## Complexity Cheat Table
 
-### Medium
-- [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/)
-- [Kth Smallest Element in a Sorted Matrix](https://leetcode.com/problems/kth-smallest-element-in-a-sorted-matrix/)
-- [Find Median from Data Stream](https://leetcode.com/problems/find-median-from-data-stream/)
-- [Sliding Window Maximum](https://leetcode.com/problems/sliding-window-maximum/)
-- [Trapping Rain Water II](https://leetcode.com/problems/trapping-rain-water-ii/)
+| Operation | Time Complexity | Space Complexity |
+| :--- | :--- | :--- |
+| Build from array (`heapq.heapify` / `make_heap`) | **$O(N)$** (Floyd's bottom-up sift-down) | $O(1)$ in-place |
+| Peek min / max (`heap[0]` / `pq.top()`) | $O(1)$ | $O(1)$ |
+| Push / Pop | $O(\log N)$ | $O(1)$ |
+| Lazy deletion (with tombstone `delayed` counter) | $O(\log N)$ amortized | $O(N)$ |
 
-### Hard
-- [Find Median from Data Stream](https://leetcode.com/problems/find-median-from-data-stream/)
-- [Sliding Window Median](https://leetcode.com/problems/sliding-window-median/)
+## Common Pitfalls & Edge Cases
 
-💬 **Discussion**: [LeetCode Heap Guide](https://leetcode.com/discuss/general-discussion/657507/)
+- **Python `heapq` is a MIN-heap only:** Negate numeric values (`-x`) for a max-heap—and remember to negate back on pop!
+- **Tuple tie-breaking crash in Python:** Pushing `(priority, node)` into `heapq` raises `TypeError` when two priorities tie and `node` is not comparable (e.g., `ListNode` or `dict`). Include a unique monotonic tie-breaker: `(priority, counter, node)`.
+- **C++ `priority_queue` is a MAX-heap by default:** Use `priority_queue<T, vector<T>, greater<T>>` for a min-heap (and note the comparator in `priority_queue` is inverted relative to `std::sort`!).
+- **Top-$K$ largest uses a MIN-heap of size $K$:** Pop the smallest element whenever `len(heap) > k` so the $K$ largest survive.
+
+## Curated Problem Ladder
+
+### Easy / Medium
+- [215. Kth Largest Element in an Array](https://leetcode.com/problems/kth-largest-element-in-an-array/) (Medium)
+- [347. Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) (Medium)
+- [373. Find K Pairs with Smallest Sums](https://leetcode.com/problems/find-k-pairs-with-smallest-sums/) (Medium)
+- [621. Task Scheduler](https://leetcode.com/problems/task-scheduler/) (Medium)
+- [973. K Closest Points to Origin](https://leetcode.com/problems/k-closest-points-to-origin/) (Medium)
+
+### Hard & Competitive Programming
+- [23. Merge k Sorted Lists](https://leetcode.com/problems/merge-k-sorted-lists/) (Hard)
+- [295. Find Median from Data Stream](https://leetcode.com/problems/find-median-from-data-stream/) (Hard — Dual Heaps)
+- [502. IPO](https://leetcode.com/problems/ipo/) (Hard — Two-Stage Greedy Heap)
+- [630. Course Schedule III](https://leetcode.com/problems/course-schedule-iii/) (Hard — Regret Greedy Max-Heap)
+- [871. Minimum Number of Refueling Stops](https://leetcode.com/problems/minimum-number-of-refueling-stops/) (Hard — Regret Greedy)
+- [Codeforces 1526C2 — Potions (Hard Version)](https://codeforces.com/problemset/problem/1526/C2) (1600 — Classic Regret Greedy)
