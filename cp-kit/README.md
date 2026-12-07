@@ -1,0 +1,27 @@
+# Competitive Programming Battle Kit (`cp-kit`)
+
+Practical, copy-paste-ready contest templates, debugging harnesses, and language-specific performance guides distilled from real Codeforces, CSES, and LeetCode Hard contests.
+
+## Contents
+
+| File | Purpose |
+| :--- | :--- |
+| [templates/starter_fast_io.py](./templates/starter_fast_io.py) | Contest-ready Python / PyPy3 starter: bulk fast I/O, anti-hack XOR key wrapper, `@bootstrap` recursion trampoline |
+| [templates/starter_cpp20.cpp](./templates/starter_cpp20.cpp) | Contest-ready C++20 starter: fast I/O, `splitmix64` `CustomHash`, guarded GNU PBDS `ordered_set`, `-DLOCAL` debug macro |
+| [debugging/stress_test.py](./debugging/stress_test.py) | Automated stress tester comparing an optimized solution against a brute-force reference on random tests |
+| [cheatsheets/python-cp-speed-guide.md](./cheatsheets/python-cp-speed-guide.md) | Proven PyPy3 / CPython3 techniques to pass $N = 2 \cdot 10^5$ tight TL problems without switching to C++ |
+| [cheatsheets/bitmask-tricks.md](./cheatsheets/bitmask-tricks.md) | Essential bit operations, $O(3^N)$ submask enumeration, Gosper's hack, and Python vs C++20 `<bit>` reference |
+
+## Quick Usage
+
+### Running the Stress Tester
+
+```bash
+python3 cp-kit/debugging/stress_test.py \
+  --gen "python3 gen.py" \
+  --sol "python3 sol.py" \
+  --brute "python3 brute.py" \
+  --runs 500
+```
+
+If a mismatch is found, the exact failing input, expected output, and actual output are printed and written to `failing_case.txt`.
