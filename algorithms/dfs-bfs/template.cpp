@@ -228,11 +228,6 @@ public:
 };
 
 // Common DFS/BFS problems
-bool hasPath(vector<vector<int>>& graph, int start, int end) {
-    vector<bool> visited(graph.size(), false);
-    return dfsPath(graph, start, end, visited);
-}
-
 bool dfsPath(vector<vector<int>>& graph, int current, int end, vector<bool>& visited) {
     if (current == end) return true;
     visited[current] = true;
@@ -240,6 +235,11 @@ bool dfsPath(vector<vector<int>>& graph, int current, int end, vector<bool>& vis
         if (!visited[neighbor] && dfsPath(graph, neighbor, end, visited)) return true;
     }
     return false;
+}
+
+bool hasPath(vector<vector<int>>& graph, int start, int end) {
+    vector<bool> visited(graph.size(), false);
+    return dfsPath(graph, start, end, visited);
 }
 
 void dfsAllPaths(vector<vector<int>>& graph, int node, int target, vector<int>& path, vector<vector<int>>& result) {

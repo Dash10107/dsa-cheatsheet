@@ -1,5 +1,8 @@
 #include <iostream>
+#include <sstream>
 #include <stack>
+#include <string>
+#include <unordered_map>
 #include <vector>
 using namespace std;
 
@@ -10,7 +13,7 @@ private:
     int capacity;
     
 public:
-    Stack(int cap = 1000) : capacity(cap), top(-1) {
+    Stack(int cap = 1000) : top(-1), capacity(cap) {
         arr = new int[capacity];
     }
     

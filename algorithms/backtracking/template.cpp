@@ -2,6 +2,8 @@
 #include <vector>
 #include <string>
 #include <algorithm>
+#include <functional>
+#include <set>
 using namespace std;
 
 class Backtracking {
