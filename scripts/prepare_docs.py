@@ -6,6 +6,7 @@ the repository's topic folders, embedding tabbed Python / C++20 / Java code bloc
 
 from __future__ import annotations
 
+import re
 import shutil
 from pathlib import Path
 
@@ -64,22 +65,37 @@ def emit_nav_yaml(nav: list[tuple[str, object]]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def rewrite_top_doc_links(text: str) -> str:
+    """Rewrite GitHub-relative `../...` links inside `docs/*.md` to MkDocs targets."""
+    # ../data-structures/arrays/ or ../data-structures/sorted-list/template.py -> data-structures/<topic>.md
+    text = re.sub(
+        r"\(\.\./(data-structures|algorithms)/([a-z0-9-]+)/(?:[^)]*)?\)",
+        r"(\1/\2.md)",
+        text,
+    )
+    # ../roadmaps/... and ../cp-kit/... -> roadmaps/... and cp-kit/...
+    text = re.sub(r"\(\.\./(roadmaps|cp-kit)/([^)]+)\)", r"(\1/\2)", text)
+    return text
+
+
 def main() -> int:
     if OUT_ROOT.exists():
         shutil.rmtree(OUT_ROOT)
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Landing page, CLI handbook, snippets reference, and JS assets (MathJax)
+    # Landing page, Start Here guide, CLI handbook, snippets reference, and JS assets (MathJax)
     shutil.copy2(ROOT / "docs" / "index.md", DOCS_DIR / "index.md")
     nav: list[tuple[str, object]] = [("Home", "index.md")]
 
     for extra_doc, nav_title in (
+        ("start-here.md", "Start Here (Freshers)"),
         ("cli.md", "CLI & VS Code Setup"),
         ("snippets-reference.md", "VS Code Snippets Reference"),
     ):
         src = ROOT / "docs" / extra_doc
         if src.exists():
-            shutil.copy2(src, DOCS_DIR / extra_doc)
+            content = rewrite_top_doc_links(src.read_text(encoding="utf-8", errors="replace"))
+            (DOCS_DIR / extra_doc).write_text(content, encoding="utf-8")
             nav.append((nav_title, extra_doc))
 
     js_src = ROOT / "docs" / "javascripts"
@@ -121,7 +137,10 @@ def main() -> int:
             out_rel = f"{extra_dir}/{rel.as_posix()}"
             out_path = DOCS_DIR / out_rel
             out_path.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(md, out_path)
+            content = md.read_text(encoding="utf-8", errors="replace").replace(
+                "(../docs/start-here.md)", "(../start-here.md)"
+            )
+            out_path.write_text(content, encoding="utf-8")
             label = "Overview" if md.name == "README.md" else title_from_slug(md.stem)
             entries.append((label, out_rel))
         if entries:

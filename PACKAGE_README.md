@@ -1,16 +1,17 @@
 # dsa-cheatsheet
 
-Zero-dependency CLI & VS Code snippet installer for battle-tested **Data Structures, Algorithms, and Competitive Programming templates** in **Python**, **C++20**, and **Java** — built so beginners, first-year engineers, and contest participants can go from zero to live-contest ready in **10 seconds**.
+Zero-dependency CLI & VS Code snippet installer for clean, CI-verified **Data Structures, Algorithms, and Competitive Programming templates** in **Python**, **C++20**, and **Java** — designed so freshers, first-year engineers, and contest regulars can go from zero to contest-ready in **10 seconds**.
 
+- **Fresher Start-Here Guide:** https://dash10107.github.io/dsa-cheatsheet/start-here/
 - **Interactive Handbook Docs:** https://dash10107.github.io/dsa-cheatsheet/
+- **Full CLI & Snippets Docs:** https://dash10107.github.io/dsa-cheatsheet/cli/
 - **GitHub Repository:** https://github.com/Dash10107/dsa-cheatsheet
-- **Report Issues / Request Templates:** https://github.com/Dash10107/dsa-cheatsheet/issues
 
 ---
 
 ## Install (Zero External Dependencies)
 
-### Python (`pip` / `pipx` / `uvx`)
+### Python (`pip` / `uvx`)
 
 ```bash
 pip install dsa-cheatsheet
@@ -22,38 +23,41 @@ uvx dsa-cheatsheet setup
 
 ```bash
 npx dsa-cheatsheet setup
-# or install globally:
+# or install globally to get the short `dsa` command everywhere:
 npm install -g dsa-cheatsheet
 ```
 
 ---
 
-## 30-Second Beginner Walkthrough
+## 3 Commands to Know (30-Second Contest Workflow)
 
 ```bash
-# 1. Install VS Code / Cursor / Windsurf snippets automatically (macOS, Windows, Linux)
+# 1. Install VS Code / Cursor / Windsurf snippets automatically (never touches your personal snippets!)
 dsa setup
 
-# 2. Scaffold a ready-to-code contest folder (A.py..D.py + input.txt)
-dsa new round-999 A B C D --lang py
+# 2. Scaffold a contest folder (A.py..D.py + input.txt; also supports --lang cpp or --lang java)
+dsa new round-1 A B C D --lang py
 
-# 3. Run & time your solution against input.txt (auto-compiles C++20 / Java!)
-dsa run round-999/A.py
-dsa run round-999/A.cpp --expected round-999/expected.txt
-
-# 4. Grab any verified template straight into your clipboard
-dsa get bit --lang cpp --copy
+# 3. Compile (if C++/Java), run against input.txt, time in ms, and auto-diff expected.txt
+dsa run round-1/A.py
 ```
 
 ---
 
-## All CLI Commands
+## Why Freshers & Beginners Love It
 
-Both the Python CLI (`dsa` / `dsa-cheatsheet`) and the Node.js CLI (`npx dsa-cheatsheet` / `dsa`) share the exact same 9 commands:
+- **No manual VS Code JSON editing:** Auto-detects VS Code, Cursor, Windsurf, and Insiders on macOS, Windows, and Linux.
+- **No forgotten compiler flags:** `dsa run A.cpp` compiles with `-std=c++20 -O2 -Wall -Wextra -DLOCAL` automatically.
+- **Instant TLE & WA checks:** Prints elapsed runtime in milliseconds, stops infinite loops (`--timeout`), and diffs `expected.txt` if present.
+- **Fixes classic contest pitfalls:** Ships pure-Python `SortedList` (no `sortedcontainers` needed on Codeforces), `CoordinateCompressor`, `CustomHash` anti-hack protection, and Java `FastScanner`.
+
+---
+
+## All 9 CLI Commands (Identical in Python & Node)
 
 | Command | What It Does | Example |
 | :--- | :--- | :--- |
-| `dsa setup` | Auto-detects VS Code, Cursor, Windsurf, or Insiders (or `--editor local` for `.vscode/`) and installs namespaced snippet packs without touching personal snippets | `dsa setup --lang py` |
+| `dsa setup` | Auto-detects VS Code, Cursor, Windsurf, or Insiders (or `--editor local` for `.vscode/`) and installs sidecar snippet packs without touching personal snippets | `dsa setup --lang py` |
 | `dsa new` | Creates a contest workspace (`A..D` starter files + `input.txt`, optional `--fast` Python bulk I/O or `--stress` tester) | `dsa new cf-999 A B C D --lang cpp --stress` |
 | `dsa run` | Compiles (C++20 `-O2 -DLOCAL` / Java) and runs a solution against sibling `input.txt`, prints elapsed time in ms, and diffs against `expected.txt` if present | `dsa run cf-999/A.cpp` |
 | `dsa list` | Lists all 30 templates with their VS Code prefix, short alias, languages, and description | `dsa list data-structure` |
