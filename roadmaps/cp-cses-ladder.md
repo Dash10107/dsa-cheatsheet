@@ -1,0 +1,37 @@
+# Competitive Programming & CSES Progression Ladder (CF 800 → 2000+)
+
+A structured training roadmap combining **Codeforces EDU**, **CP-31**, and **CSES Problem Set** milestones—focused on the exact techniques that move your contest rating cleanly without grinding random problems.
+
+---
+
+## Stage 1 — Foundations (CF 800–1200)
+**Goal:** Fast, bug-free implementation, greedy intuition, prefix sums, sorting, and basic number theory.
+- **Core Skills:** Fast I/O (`cp-kit`), Prefix Sums, Two Pointers, Greedy exchange arguments, GCD/LCM, Sieve of Eratosthenes.
+- **CSES Milestones:**
+  - Sorting & Searching: Distinct Numbers, Apartments, Ferris Wheel, Concert Tickets, Restaurant Customers, Movie Festival, Stick Lengths.
+- **Practice:** CP-31 800–1100 sheets + regular Div. 3 / Div. 4 virtuals.
+
+## Stage 2 — Search, Graphs & Core DP (CF 1200–1500)
+**Goal:** Turn every monotonic check into Binary Search on Answer, master BFS/DFS/DSU, and solve standard 1D/2D DP cleanly.
+- **Core Skills:**
+  - `first_true` / `last_true` + Fixed-Iteration Real Binary Search (CF EDU Binary Search Steps 1–3: *Packing Rectangles*, *Ropes*, *Very Easy Task*, *Cows in Stalls*, *Get Together*, *Splitting an Array*)
+  - Standard DP (CSES: *Dice Combinations*, *Minimizing Coins*, *Coin Combinations I/II*, *Removing Digits*, *Grid Paths*, *Book Shop*, *Array Description*, *Edit Distance*, *Longest Common Subsequence*, *Increasing Subsequence*)
+  - Graph Traversal & DSU (CF EDU DSU + CSES: *Building Roads*, *Message Route*, *Monsters*, *Course Schedule*)
+
+## Stage 3 — Shortest Paths, Trees & Range Queries (CF 1500–1800)
+**Goal:** Master contest workhorses that decide Div. 2 C/D and Div. 3 E/F.
+- **Core Skills:**
+  - **Graphs:** Dijkstra (*Shortest Routes I*, CF 20C), Floyd-Warshall (*Shortest Routes II*), Bellman-Ford Negative Cycle (*Cycle Finding*), 0-1 BFS, Topological DP (*Game Routes*, *Longest Flight Route*).
+  - **Trees:** Tree Diameter & Distances I/II (Rerooting DP), Transposed Binary Lifting LCA (*Company Queries I/II*, *Distance Queries*), Euler Tour (*Subtree Queries*).
+  - **Range Queries:** Sparse Table (*Static Range Minimum Queries*), Fenwick Tree / Dual-BIT (*Dynamic Range Sum*, *Range Update Queries*), Iterative & Lazy Segment Tree (*Dynamic Range Minimum*, *Range Updates and Sums*).
+  - **Math:** Precomputed `ModComb` (`fact`/`inv_fact`), Linear Sieve + SPF, Matrix Exponentiation.
+
+## Stage 4 — Expert → Candidate Master Toolkit (CF 1800–2100+)
+**Goal:** Handle Div. 2 D/E and LeetCode Hard contest problems confidently.
+- **Core Skills:**
+  - **Advanced Trees:** Small-to-Large Merging (*CSES Distinct Colors*, CF 600E), Euler Tour + XOR BIT + LCA.
+  - **Advanced DP:** Bitmask DP (*CSES Elevator Rides*, *Counting Tilings*), Digit DP (*CSES Counting Numbers*), Interval DP (*Removal Game*, *Rectangle Cutting*), SOS DP.
+  - **Strings:** KMP, Z-Algorithm (*CSES String Matching*, CF 126B), Anti-Hack Double Rolling Hash (CF 271D), Manacher (*CSES Longest Palindrome*).
+  - **Graph Decomposition:** Tarjan SCC (*CSES Planets and Kingdoms*), Bridges & Articulation Points, Functional Graph Cycles (*CSES Planets Cycles*).
+  - **Sqrt Techniques:** Step-Size Bucketing (CF 103D, LC 3655), Mo's Algorithm with serpentine sort (CF 86D, CF 617E).
+  - **Contest Habit:** Always keep a brute-force stress tester (`cp-kit/debugging/stress_test.py`) ready to catch subtle WA edge cases in under 2 minutes!
