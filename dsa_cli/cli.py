@@ -29,6 +29,7 @@ from dsa_cli.catalog import (
     read_template_code,
     search_templates,
 )
+from dsa_cli.runner import run_solution
 from dsa_cli.scaffold import scaffold_contest
 from dsa_cli.snippets import (
     SNIPPET_FILENAMES,
@@ -216,6 +217,16 @@ def cmd_stress(args: argparse.Namespace) -> int:
     return subprocess.run(cmd).returncode
 
 
+def cmd_run(args: argparse.Namespace) -> int:
+    return run_solution(
+        file_path=Path(args.file),
+        input_file=Path(args.input_file) if args.input_file else None,
+        expected_file=Path(args.expected) if args.expected else None,
+        use_pypy=args.pypy,
+        timeout=args.timeout,
+    )
+
+
 def cmd_doctor(_args: argparse.Namespace) -> int:
     print(f"dsa-cheatsheet v{__version__} environment check\n")
     tools = [
@@ -246,9 +257,17 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="dsa",
         description="Beginner-friendly CLI & VS Code snippet manager for DSA & Competitive Programming.",
+        epilog=(
+            "Quick start for beginners:\n"
+            "  dsa setup                              Install VS Code / Cursor / Windsurf snippets\n"
+            "  dsa new round-1 A B C D --lang py      Scaffold contest files + input.txt\n"
+            "  dsa run round-1/A.py                   Compile (if C++/Java), run with input.txt, time in ms\n"
+            "  dsa get bit --lang cpp --copy          Copy clean Fenwick Tree to clipboard\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("-V", "--version", action="version", version=f"dsa-cheatsheet {__version__}")
-    sub = parser.add_subparsers(dest="command", required=True)
+    sub = parser.add_subparsers(dest="command")
 
     # setup
     p_setup = sub.add_parser("setup", help="One-command VS Code / Cursor / Windsurf snippet setup")
@@ -329,6 +348,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_stress.add_argument("--save", default="failing_case.txt")
     p_stress.set_defaults(func=cmd_stress)
 
+    # run
+    p_run = sub.add_parser("run", help="Compile (C++/Java) & run a solution against input.txt with ms timing")
+    p_run.add_argument("file", help="Solution file (.py, .cpp, .java)")
+    p_run.add_argument("--in", dest="input_file", help="Input file (default: sibling input.txt if present)")
+    p_run.add_argument("--expected", help="Expected output file for PASS/FAIL diff (default: sibling expected.txt)")
+    p_run.add_argument("--pypy", action="store_true", help="Prefer pypy3 when running .py files")
+    p_run.add_argument("--timeout", type=float, default=5.0, help="Execution timeout in seconds (default: 5.0)")
+    p_run.set_defaults(func=cmd_run)
+
     # doctor
     p_doc = sub.add_parser("doctor", help="Check compilers, editors, and snippet setup")
     p_doc.set_defaults(func=cmd_doctor)
@@ -339,6 +367,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if not getattr(args, "command", None):
+        parser.print_help()
+        return 0
     return int(args.func(args))
 
 

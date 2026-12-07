@@ -41,6 +41,11 @@
     "cp-kit/",
     "utils/",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "!**/__pycache__/**",
+    "!**/*.pyc",
+    "!**/*.pyo",
+    "!**/*.class",
+    "!**/.DS_Store"
   ]
 }
