@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+title: "dsa-cheatsheet: Battle-Tested DSA & Competitive Programming Templates"
+message: "If you use templates or study roadmaps from this repository, please cite it using the metadata below."
+type: software
+authors:
+  - given-names: Daksh
+    family-names: Jain
+    alias: Dash10107
+repository-code: "https://github.com/Dash10107/dsa-cheatsheet"
+url: "https://github.com/Dash10107/dsa-cheatsheet"
+license: MIT
+keywords:
+  - data-structures
+  - algorithms
+  - competitive-programming
+  - python
+  - cpp
+  - java
+  - leetcode
+  - codeforces
+  - cses
