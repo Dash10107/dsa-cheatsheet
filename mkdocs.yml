@@ -1,0 +1,44 @@
+# Static handbook site built with MkDocs Material and published via .github/workflows/docs.yml.
+# Preview locally:
+#   python3 scripts/prepare_docs.py
+#   mkdocs serve -f site_docs/mkdocs.yml
+site_name: DSA & CP Cheatsheet
+site_description: Battle-tested Data Structures, Algorithms, and Competitive Programming templates in Python, C++20, and Java.
+site_url: https://dash10107.github.io/dsa-cheatsheet/
+repo_url: https://github.com/Dash10107/dsa-cheatsheet
+repo_name: Dash10107/dsa-cheatsheet
+docs_dir: docs
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.instant
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+
+markdown_extensions:
+  - tables
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - toc:
+      permalink: true
