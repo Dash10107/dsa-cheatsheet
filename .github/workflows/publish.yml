@@ -1,0 +1,88 @@
+name: Publish Packages (PyPI & npm)
+
+# Publishes `dsa-cheatsheet` to PyPI (via OIDC Trusted Publishing) and npm
+# when a GitHub Release is published or triggered manually via workflow_dispatch.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      publish_pypi:
+        description: "Publish Python wheel & sdist to PyPI"
+        type: boolean
+        default: true
+      publish_npm:
+        description: "Publish npm package to registry.npmjs.org"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify-before-publish:
+    name: Verify registry & tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify registry & snippets in sync
+        run: python3 scripts/build_registry.py --check
+      - name: Run full test suite
+        run: |
+          python3 -m pip install --quiet pytest
+          python3 -m pytest -q
+
+  publish-pypi:
+    name: Publish to PyPI
+    needs: verify-before-publish
+    if: github.event_name == 'release' || inputs.publish_pypi == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build sdist and wheel
+        run: |
+          python3 -m pip install --quiet build
+          python3 -m build
+      - name: Publish to PyPI (Trusted Publishing)
+        uses: pypa/gh-action-pypi-publish@release/v1
+
+  publish-npm:
+    name: Publish to npm
+    needs: verify-before-publish
+    if: github.event_name == 'release' || inputs.publish_npm == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+      - name: Publish to npm
+        if: ${{ env.NODE_AUTH_TOKEN != '' }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --provenance --access public

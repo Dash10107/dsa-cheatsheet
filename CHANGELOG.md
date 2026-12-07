@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Zero-Dependency Python & npm CLI + VS Code Snippet Installer:** `dsa_cli/` (`pyproject.toml`) and `bin/dsa.mjs` (`package.json`) powered by single-source `registry.json` and `snippets/dsa-cheatsheet-{python,cpp,java}.code-snippets` (`dsa setup`, `dsa new`, `dsa list`, `dsa search`, `dsa get --copy`, `dsa snippets`, `dsa stress`, `dsa doctor`), plus `.github/workflows/publish.yml` for PyPI & npm releases.
+- **Beginner Contest Essentials:** Pure-Python sqrt-bucketed `SortedList` + C++20 `OrderedMultiset` (`data-structures/sorted-list/`), `CoordinateCompressor` (`utils/coord_compress.{py,cpp}`), and `cp-kit/cheatsheets/cpp-pitfalls-and-memory.md`.
 - **Open-Source Governance & Automation:** `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `MAINTAINERS.md`, `ROADMAP.md`, `CHANGELOG.md`, `CITATION.cff`, `THIRD_PARTY_NOTICES.md`, `.editorconfig`, `.gitattributes`, `.gitignore`, `.pre-commit-config.yaml`, `ruff.toml`, `Makefile`, issue/PR templates, `CODEOWNERS`, Dependabot, and GitHub Actions (`ci.yml`, `codeql.yml`, `scorecard.yml`, `pr-title-lint.yml`, `stale.yml`, `greetings.yml`, `labels.yml`, `docs.yml`).
 - **Searchable Docs Site:** Auto-generated MkDocs Material handbook (`mkdocs.yml`, `docs/index.md`, `scripts/prepare_docs.py`) published via GitHub Pages.
 - **CP Battle Kit (`cp-kit/`):** Python/PyPy fast I/O starter (`safe_key`, `@bootstrap`), C++20 starter (`splitmix64`, guarded PBDS), differential `stress_test.py`, Python-in-CP speed guide, and bitmask tricks cheatsheet.
