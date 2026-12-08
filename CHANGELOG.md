@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.1] - 2026-12-08
 
 ### Added
+- VS Code extension (`vscode-extension/`) that installs the snippets from the Visual Studio Marketplace or Open VSX, plus a workflow that packages it on PRs and publishes it on release.
 - Library Checker verification of nine C++ templates in CI (`verify/`, #66).
 - A meta description for every documentation page (#62).
 - Contributor guide sections and a dev container (#60).
