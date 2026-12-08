@@ -16,7 +16,7 @@ New to Data Structures, Algorithms, LeetCode, or Codeforces? **You don't need to
 
 ---
 
-## Step 2 — Set Up Your Editor in 10 Seconds
+## Step 2 — Set up your editor
 
 Install the zero-dependency CLI (`dsa-templates`) — works on **macOS, Windows, and Linux** in **VS Code, Cursor, and Windsurf**:
 

@@ -1,102 +1,143 @@
 # dsa-templates
 
-Official PyPI & npm CLI for **[`Dash10107/dsa-cheatsheet`](https://github.com/Dash10107/dsa-cheatsheet)** — zero-dependency CLI & VS Code snippet installer for clean, CI-verified **Data Structures, Algorithms, and Competitive Programming templates** in **Python**, **C++20**, and **Java**, designed so freshers, first-year engineers, and contest regulars can go from zero to contest-ready in **10 seconds**.
+A command-line tool for data structure and algorithm templates in Python, C++ and Java. It can install the templates as VS Code snippets, copy any template to your clipboard, and create and run contest folders for Codeforces, LeetCode, CSES and AtCoder practice.
 
-- **Fresher Start-Here Guide:** https://dash10107.github.io/dsa-cheatsheet/start-here/
-- **Interactive Handbook Docs:** https://dash10107.github.io/dsa-cheatsheet/
-- **Full CLI & Snippets Docs:** https://dash10107.github.io/dsa-cheatsheet/cli/
-- **GitHub Repository:** https://github.com/Dash10107/dsa-cheatsheet
+[![PyPI](https://img.shields.io/pypi/v/dsa-templates?label=PyPI)](https://pypi.org/project/dsa-templates/)
+[![npm](https://img.shields.io/npm/v/dsa-templates?label=npm)](https://www.npmjs.com/package/dsa-templates)
+[![CI](https://github.com/Dash10107/dsa-cheatsheet/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Dash10107/dsa-cheatsheet/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/Dash10107/dsa-cheatsheet/blob/main/LICENSE)
 
----
+The templates come from [dsa-cheatsheet](https://github.com/Dash10107/dsa-cheatsheet), where every C++ and Java file is compiled in CI and the data structures are tested against brute-force versions. The Python and Node.js versions of the CLI share the same templates and commands.
 
-## Install (Zero External Dependencies)
+**Documentation:** https://dash10107.github.io/dsa-cheatsheet/
+**Source code:** https://github.com/Dash10107/dsa-cheatsheet
 
-### Python (`pip` / `uvx`)
+## Installation
+
+With Python 3.10 or newer:
 
 ```bash
 pip install dsa-templates
-# or run without installing globally:
-uvx dsa-templates setup
 ```
 
-### Node.js (`npx` / `npm`)
+With Node.js 18 or newer:
 
 ```bash
-npx dsa-templates setup
-# or install globally to get the short `dsa` command everywhere:
 npm install -g dsa-templates
 ```
 
----
+You can also run it once without installing, using `npx dsa-templates <command>` or `uvx dsa-templates <command>`. Both install methods provide the commands `dsa` and `dsa-templates`.
 
-## 3 Commands to Know (30-Second Contest Workflow)
+## Quick start
+
+Install the snippets into your editor:
 
 ```bash
-# 1. Install VS Code / Cursor / Windsurf snippets automatically (never touches your personal snippets!)
 dsa setup
-
-# 2. Scaffold a contest folder (A.py..D.py + input.txt; also supports --lang cpp or --lang java)
-dsa new round-1 A B C D --lang py
-
-# 3. Compile (if C++/Java), run against input.txt, time in ms, and auto-diff expected.txt
-dsa run round-1/A.py
 ```
 
----
+This finds VS Code, VS Code Insiders, Cursor and Windsurf on macOS, Linux and Windows, and adds the snippet files to each one. In a Python, C++ or Java file, type a trigger and press `Tab`:
 
-## Why Freshers & Beginners Love It
+```text
+cpq       → contest starter with fast input, cursor inside solve()
+dsu       → disjoint set union (union-find)
+seg       → segment tree, with a lazy propagation version
+sl        → sorted list for Python, ordered multiset for C++
+```
 
-- **No manual VS Code JSON editing:** Auto-detects VS Code, Cursor, Windsurf, and Insiders on macOS, Windows, and Linux.
-- **No forgotten compiler flags:** `dsa run A.cpp` compiles with `-std=c++20 -O2 -Wall -Wextra -DLOCAL` automatically.
-- **Instant TLE & WA checks:** Prints elapsed runtime in milliseconds, stops infinite loops (`--timeout`), and diffs `expected.txt` if present.
-- **Fixes classic contest pitfalls:** Ships pure-Python `SortedList` (no `sortedcontainers` needed on Codeforces), `CoordinateCompressor`, `CustomHash` anti-hack protection, and Java `FastScanner`.
+Create a folder for a contest. You get one file per problem and an `input.txt`:
 
----
+```bash
+dsa new round-1 A B C D --lang py   # or --lang cpp, --lang java
+```
 
-## All 9 CLI Commands (Identical in Python & Node)
+Paste the sample input into `round-1/input.txt` and, if you like, the sample output into `round-1/expected.txt`. Then run:
 
-| Command | What It Does | Example |
+```console
+$ dsa run round-1/A.py
+[PASS] A.py < input.txt matched expected.txt (25.7 ms)
+3
+7
+```
+
+C++ files are compiled with `-std=c++20 -O2 -Wall -Wextra -DLOCAL`, and Java files with `javac`. Runs stop after 5 seconds by default; you can change this with `--timeout`.
+
+To grab a single template without the snippets:
+
+```bash
+dsa search median               # find a template by keyword
+dsa get fenwick --lang cpp --copy  # copy it to the clipboard
+dsa get lca --lang py -o lca.py    # or save it to a file
+```
+
+`dsa get` removes the template's built-in test code by default, so the output is ready to paste into a solution. Add `--full` to keep the tests.
+
+## Commands
+
+| Command | Description |
+| :--- | :--- |
+| `dsa setup` | Install snippets into the editors it finds. `--editor` picks one editor, and `--editor local` writes to the current project's `.vscode/`. `--lang` installs a single language, and `--prefix-only` turns off the short triggers. |
+| `dsa new <folder> [problems...]` | Create a contest folder (problems `A B C D` by default). Options: `--lang py\|cpp\|java`, `--fast` for the bulk-input Python starter, `--stress` to add the stress tester, `--force` to overwrite. |
+| `dsa run <file>` | Compile if needed, run on `input.txt`, show the time taken, and compare with `expected.txt`. Options: `--in`, `--expected`, `--timeout`, and `--pypy` to run Python files with PyPy. |
+| `dsa list [category]` | List all templates. Category is `starter`, `data-structure`, `algorithm` or `math`. |
+| `dsa search <keywords>` | Search templates by name or tag, for example `xor`, `lca` or `median`. |
+| `dsa get <name>` | Print a template. Options: `--lang`, `--copy`, `-o <file>`, `--full`. |
+| `dsa snippets install\|uninstall\|path` | Install or remove snippet files, or show where they are installed. |
+| `dsa stress` | Compare your solution with a brute-force solution on random tests from a generator, and report the first input where they differ. |
+| `dsa doctor` | Check for `python3`, `pypy3`, `g++`, `javac`, `node`, your editors and installed snippets. |
+
+An example stress test:
+
+```bash
+dsa stress --gen "python3 gen.py" --sol "./sol" --brute "python3 brute.py" --runs 500
+```
+
+## Templates
+
+Run `dsa list` to see all 30 templates. Each one can be inserted with a `dsa-` trigger (such as `dsa-seg`) or a short trigger (such as `seg`).
+
+| Short trigger | Template | Languages |
 | :--- | :--- | :--- |
-| `dsa setup` | Auto-detects VS Code, Cursor, Windsurf, or Insiders (or `--editor local` for `.vscode/`) and installs sidecar snippet packs without touching personal snippets | `dsa setup --lang py` |
-| `dsa new` | Creates a contest workspace (`A..D` starter files + `input.txt`, optional `--fast` Python bulk I/O or `--stress` tester) | `dsa new cf-999 A B C D --lang cpp --stress` |
-| `dsa run` | Compiles (C++20 `-O2 -DLOCAL` / Java) and runs a solution against sibling `input.txt`, prints elapsed time in ms, and diffs against `expected.txt` if present | `dsa run cf-999/A.cpp` |
-| `dsa list` | Lists all 30 templates with their VS Code prefix, short alias, languages, and description | `dsa list data-structure` |
-| `dsa search` | Searches templates by keyword, tag, or algorithm name | `dsa search xor` |
-| `dsa get` | Prints, copies (`--copy`), or saves (`-o`) clean paste-ready code (smoke tests stripped by default; pass `--full` to keep them) | `dsa get lca --lang py --copy` |
-| `dsa snippets` | Granular control: `install`, `uninstall` (removes only `dsa-cheatsheet-*` files), or `path` | `dsa snippets uninstall` |
-| `dsa stress` | Runs the bundled differential stress tester comparing `--sol` vs `--brute` on `--gen` random tests | `dsa stress --gen "python3 gen.py" --sol "python3 sol.py" --brute "python3 brute.py"` |
-| `dsa doctor` | Checks `python3`, `pypy3`, `g++`, `javac`, `node`, detected editors, and installed snippet packs | `dsa doctor` |
+| `cp`, `cpq` | Contest starters with fast input (full and minimal) | Python, C++ |
+| `sl` | Sorted list (pure Python, no `sortedcontainers`) / ordered multiset (C++ PBDS) | Python, C++ |
+| `compress` | Coordinate compression | Python, C++ |
+| `fact`, `nt` | Factorials and nCr modulo a prime, sieve, number theory | Python, C++ |
+| `dsu`, `wdsu` | Disjoint set union; weighted and rollback DSU | Python, C++, Java (`dsu`) |
+| `trie` | Prefix trie and binary XOR trie | Python, C++ |
+| `sparse` | Sparse table for O(1) range min/max/GCD queries | Python, C++ |
+| `bit` | Fenwick tree, including range-update and XOR versions | Python, C++ |
+| `seg` | Segment tree and lazy segment tree | Python, C++ |
+| `dijkstra` | Dijkstra, 0-1 BFS, Bellman-Ford, Floyd-Warshall, topological sort, MST, SCC, bridges | Python, C++ |
+| `lca` | LCA with binary lifting, Euler tour, tree diameter, rerooting DP | Python, C++ |
+| `kmp` | KMP, Z-function, rolling hash, Manacher's algorithm | Python, C++ |
+| `mo` | Sqrt decomposition and Mo's algorithm | Python, C++ |
+| `dinic` | Dinic's max flow / min cut and 2-SAT | Python, C++ |
+| `dp`, `dpadv` | Core DP, LIS, knapsack variants, bitmask and digit DP | Python, C++, Java (`dp`) |
+| `bs`, `bsans` | Binary search and binary search on the answer | Python, C++, Java (`bs`) |
+| `sw`, `tp`, `pref` | Sliding window, two pointers, prefix sums | Python, C++, Java |
+| `mstack`, `mqueue` | Monotonic stack and monotonic queue | Python, C++, Java |
+| `dfsbfs`, `bt`, `heap` | DFS/BFS, backtracking, heaps | Python, C++, Java |
 
----
+The full list of triggers is in the [snippet reference](https://dash10107.github.io/dsa-cheatsheet/snippets-reference/). For explanations, complexity tables and practice problems for each topic, see the [documentation site](https://dash10107.github.io/dsa-cheatsheet/).
 
-## VS Code Snippet Cheat Card (Type Prefix + `Tab`)
+## What it changes on your machine
 
-Pass `--prefix-only` to `dsa setup` if you prefer only `dsa-*` triggers with zero short-alias collisions.
+- `dsa setup` and `dsa snippets install` add three files, named `dsa-cheatsheet-python.code-snippets`, `dsa-cheatsheet-cpp.code-snippets` and `dsa-cheatsheet-java.code-snippets`, to your editor's user snippets folder. Your existing snippets are not modified.
+- `dsa snippets uninstall` removes only those three files.
+- `dsa new` and `dsa get -o` write only to the paths you give them. `dsa new` does not overwrite existing files unless you pass `--force`.
+- `dsa run` compiles into a temporary folder and deletes it afterwards.
+- The CLI has no third-party dependencies and makes no network requests.
 
-| Prefix | Short Alias | Inserts | Languages |
-| :--- | :--- | :--- | :--- |
-| `dsa-cp-quick` | `cpq` | Minimal Fast I/O contest starter (cursor lands in `solve`) | Python, C++20 |
-| `dsa-cp` | `cp` | Full Fast I/O starter (Python anti-hack + `@bootstrap` / C++20 `splitmix64` + PBDS) | Python, C++20 |
-| `dsa-sl` | `sl` | Pure-Python sqrt-bucketed `SortedList` (no `sortedcontainers` needed!) / C++20 `OrderedMultiset` | Python, C++20 |
-| `dsa-compress` | `compress` | 0-indexed `CoordinateCompressor` (maps +/-10^18 into dense ranks) | Python, C++20 |
-| `dsa-fact` | `fact` | Precomputed modular `fact`, `inv_fact`, and `O(1)` `nCr` | Python, C++20 |
-| `dsa-dsu` | `dsu` | Disjoint Set Union (Union-Find) with `O(1)` component size | Python, C++20, Java |
-| `dsa-dsu-adv` | `wdsu` | Weighted (Potential) DSU + undoable `RollbackDSU` | Python, C++20 |
-| `dsa-trie` | `trie` | Prefix Trie + flat-array Binary XOR Trie with lazy deletion | Python, C++20 |
-| `dsa-sparse` | `sparse` | `O(1)` Static Range Query Sparse Table (`min`, `max`, `gcd`, `&`, `\|`) | Python, C++20 |
-| `dsa-bit` | `bit` | 0-indexed `FenwickTree` (`lower_bound`), Dual-BIT `RangeFenwick`, `XorFenwick` | Python, C++20 |
-| `dsa-seg` | `seg` | Bottom-up non-commutative `IterativeSegmentTree` + `range_add`/`range_assign` `LazySegmentTree` | Python, C++20 |
-| `dsa-graph` | `dijkstra` | Dijkstra, 0-1 BFS, Bellman-Ford negative cycle, Floyd, Kahn Topo, Kruskal MST, Tarjan SCC & Bridges | Python, C++20 |
-| `dsa-lca` | `lca` | 100% iterative Transposed Binary Lifting LCA, Euler Tour, Diameter, Rerooting DP, Small-to-Large | Python, C++20 |
-| `dsa-kmp` | `kmp` | KMP, Z-Algorithm, Anti-Hack Double Rolling Hash, Manacher's `O(N)` palindromes | Python, C++20 |
-| `dsa-mo` | `mo` | Block Decomposition, Step-Size Bucketing, Serpentine Mo's Algorithm | Python, C++20 |
-| `dsa-dinic` | `dinic` | Dinic's Max Flow / Min Cut (current-arc opt) + Iterative-SCC 2-SAT | Python, C++20 |
+## Requirements
 
-Browse all 30+ templates, complexity tables, pitfalls, and curated Easy -> Hard / CSES ladders on the live handbook site:
-**https://dash10107.github.io/dsa-cheatsheet/**
+- Python 3.10 or newer for the PyPI package, or Node.js 18 or newer for the npm package.
+- `g++` or `clang++` to run C++ solutions, and a JDK (`javac`) to run Java solutions, if you use those languages. `dsa stress` also needs `python3`.
+- Clipboard support uses `pbcopy` on macOS, `clip` on Windows, and `wl-copy`, `xclip` or `xsel` on Linux.
 
----
+## Contributing
+
+Bug reports with a failing input, Java ports of advanced templates, and new tests are all welcome. See the [contributing guide](https://github.com/Dash10107/dsa-cheatsheet/blob/main/CONTRIBUTING.md) and the [open issues](https://github.com/Dash10107/dsa-cheatsheet/issues).
 
 ## License
 
-MIT — see https://github.com/Dash10107/dsa-cheatsheet/blob/main/LICENSE.
+MIT. You can use the templates in contest submissions, projects and courses. Most judges allow code that was public before the contest started, but check the rules of each contest you enter.

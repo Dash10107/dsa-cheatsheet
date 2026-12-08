@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-08
+
+### Changed
+- Rewrote the GitHub README and the PyPI/npm package README in plainer language, with a table of contents, a real `dsa run` example, and a section on using the templates (license, contest rules, and exactly which files the CLI writes).
+- Updated the package description, keywords and project links on PyPI and npm.
+- Toned down headings and the meta description on the documentation site.
+
+### Fixed
+- `docs/cli.md`: the `dsa stress` example used a non-existent `-n` flag (use `--runs`) and unquoted commands, and the `dsa list` example used a non-existent `--category` flag.
+
+## [0.1.0] - 2026-12-08
+
 ### Added
 - **Zero-Dependency Python & npm CLI + VS Code Snippet Installer:** `dsa_cli/` (`pyproject.toml`) and `bin/dsa.mjs` (`package.json`) powered by single-source `registry.json` and `snippets/dsa-cheatsheet-{python,cpp,java}.code-snippets` (`dsa setup`, `dsa new`, `dsa list`, `dsa search`, `dsa get --copy`, `dsa snippets`, `dsa stress`, `dsa doctor`), plus `.github/workflows/publish.yml` for PyPI & npm releases.
 - **Beginner Contest Essentials:** Pure-Python sqrt-bucketed `SortedList` + C++20 `OrderedMultiset` (`data-structures/sorted-list/`), `CoordinateCompressor` (`utils/coord_compress.{py,cpp}`), and `cp-kit/cheatsheets/cpp-pitfalls-and-memory.md`.
@@ -24,3 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Optimized `DisjointSet::getSize()` in C++ from $O(n)$ to $O(\alpha(n))$ using union-by-size.
 - Fixed `ZeroDivisionError` in `utils/array_utils.py` on empty arrays.
 - Fixed all 9 broken `./patterns/*` links in root `README.md` and added `patterns/README.md` redirect pointer.
+
+[Unreleased]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/Dash10107/dsa-cheatsheet/releases/tag/v0.1.0
