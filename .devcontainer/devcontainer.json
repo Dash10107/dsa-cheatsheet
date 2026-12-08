@@ -1,0 +1,20 @@
+{
+  "name": "dsa-cheatsheet",
+  // Python 3.12 on Debian bookworm; the base image already includes g++ and make.
+  "image": "mcr.microsoft.com/devcontainers/python:3.12-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": { "version": "21" },
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" }
+  },
+  "postCreateCommand": "pip install --user pytest ruff && g++ --version && javac -version && python3 -m pytest -q",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-vscode.cpptools",
+        "redhat.java",
+        "charliermarsh.ruff"
+      ]
+    }
+  }
+}
