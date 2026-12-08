@@ -1,0 +1,74 @@
+name: VS Code Extension
+
+# Packages the snippets-only VS Code extension on every relevant PR, and publishes it to the
+# Visual Studio Marketplace and Open VSX (used by Cursor, Windsurf and VSCodium) on release.
+# Publishing needs the VSCE_PAT and OVSX_PAT secrets in the `vscode-marketplace` environment;
+# a registry is skipped if its token is not set. See MAINTAINERS.md ("Releasing").
+on:
+  pull_request:
+    paths:
+      - "vscode-extension/**"
+      - "snippets/**"
+      - "scripts/build_vscode_extension.py"
+      - ".github/workflows/vscode-extension.yml"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package extension
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check snippets are up to date
+        run: python3 scripts/build_registry.py --check
+      - name: Copy snippets and license into the extension
+        run: python3 scripts/build_vscode_extension.py
+      - name: Package VSIX
+        working-directory: vscode-extension
+        run: npx --yes @vscode/vsce@4 package --out dsa-templates.vsix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: vscode-extension/dsa-templates.vsix
+          if-no-files-found: error
+
+  publish:
+    name: Publish extension
+    needs: package
+    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: vscode-marketplace
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Publish to Visual Studio Marketplace
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          if [ -z "$VSCE_PAT" ]; then echo "VSCE_PAT not set; skipping Marketplace."; exit 0; fi
+          npx --yes @vscode/vsce@4 publish --packagePath dsa-templates.vsix
+      - name: Publish to Open VSX
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -z "$OVSX_PAT" ]; then echo "OVSX_PAT not set; skipping Open VSX."; exit 0; fi
+          npx --yes ovsx@1 publish dsa-templates.vsix
