@@ -45,7 +45,7 @@ seg       → segment tree, with a lazy propagation version
 sl        → sorted list for Python, ordered multiset for C++
 ```
 
-Java has a smaller set of snippets (`dsu`, `dp`, `bs`, `sw` and others); the [Templates](#templates) table shows which languages each trigger supports.
+Java has a smaller set of snippets (`dsu`, `dp`, `bs`, `sw` and others); the Templates table below shows which languages each trigger supports.
 
 Create a folder for a contest. You get one file per problem and an `input.txt`:
 
