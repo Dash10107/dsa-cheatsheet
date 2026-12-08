@@ -1,6 +1,6 @@
 # DSA Cheatsheet: Data Structures and Algorithms Templates in Python, C++ and Java
 
-Reusable templates for data structures, algorithms and competitive programming, with notes on when to use each one. Every template is compiled and tested in CI. A small command-line tool lets you copy any template, install them as VS Code snippets, and set up contest folders.
+Reusable templates for data structures, algorithms and competitive programming, with notes on when to use each one. C++ and Java templates are compiled and run in CI, and the advanced data structures are tested against brute-force versions. A small command-line tool lets you copy any template, install them as VS Code snippets, and set up contest folders.
 
 Use it to prepare for coding interviews, practise on LeetCode, Codeforces and CSES, or keep a reference you trust during a contest.
 
@@ -28,9 +28,9 @@ Use it to prepare for coding interviews, practise on LeetCode, Codeforces and CS
 
 ## What's included
 
-- **30+ topics.** These range from arrays and hash maps to segment trees, LCA, Dinic's max flow and 2-SAT. Each topic folder has a `README.md` covering when to use the technique, its time and space complexity, common mistakes, and practice problems.
+- **30+ topics.** These range from arrays and hash maps to segment trees, LCA, Dinic's max flow and 2-SAT. Each topic folder has a `README.md` covering when to use the technique and practice problems, and most also cover complexity and common mistakes.
 - **Templates in three languages.** Python 3, C++20 and Java versions. Some newer advanced topics are still waiting for a Java port.
-- **Tests.** CI compiles every C++ and Java file. Most data structures are checked against brute-force versions with randomised tests.
+- **Tests.** CI compiles and runs every C++ and Java template and syntax-checks the Python ones. The advanced data structures and algorithms also have randomised tests against brute-force versions.
 - **Study roadmaps.** A pattern recognition guide ("if the problem says X, try Y"), an interview ladder, and a Codeforces/CSES ladder.
 - **A contest kit.** Fast I/O starter files, a stress tester, and guides to Python speed and C++ pitfalls.
 - **`dsa-templates`, a CLI on PyPI and npm.** It has no dependencies. It installs the templates as editor snippets and sets up and runs contest folders.
@@ -43,8 +43,8 @@ You don't need the CLI to use this repository; every template can be opened and 
 # With Python 3.10+
 pip install dsa-templates
 
-# Or with Node.js 18+ (no install needed)
-npx dsa-templates setup
+# Or with Node.js 18+
+npm install -g dsa-templates
 ```
 
 Then:
@@ -52,7 +52,7 @@ Then:
 ```bash
 dsa setup                          # add snippets to VS Code, Cursor or Windsurf
 dsa new round-1 A B C D --lang cpp # create A.cpp to D.cpp and an input.txt
-dsa run round-1/A.cpp              # compile, run on input.txt, compare with expected.txt
+dsa run round-1/A.cpp              # compile, run on input.txt (and compare with expected.txt if present)
 dsa get segtree --lang py --copy   # copy a template to the clipboard
 ```
 
@@ -98,7 +98,7 @@ npx github:Dash10107/dsa-cheatsheet setup
 | :--- | :--- | :--- | :--- |
 | [Two pointers](./algorithms/two-pointers/) | $O(N)$ | Pair sums on sorted arrays, partitioning, deduplication | [Py](./algorithms/two-pointers/template.py) · [C++](./algorithms/two-pointers/template.cpp) · [Java](./algorithms/two-pointers/Template.java) |
 | [Prefix sum](./algorithms/prefix-sum/) | $O(1)$ per query | 1D/2D range sums, subarray sum equals K | [Py](./algorithms/prefix-sum/template.py) · [C++](./algorithms/prefix-sum/template.cpp) · [Java](./algorithms/prefix-sum/Template.java) |
-| [Sliding window](./algorithms/sliding-window/) | $O(N)$ | Fixed and variable windows, sliding median, window MEX | [Py](./algorithms/sliding-window/template.py) · [Py advanced](./algorithms/sliding-window/advanced_window.py) · [C++](./algorithms/sliding-window/template.cpp) · [C++ advanced](./algorithms/sliding-window/advanced_window.cpp) · [Java](./algorithms/sliding-window/Template.java) |
+| [Sliding window](./algorithms/sliding-window/) | $O(N)$ / $O(N \log K)$ | Fixed and variable windows, sliding median, window MEX | [Py](./algorithms/sliding-window/template.py) · [Py advanced](./algorithms/sliding-window/advanced_window.py) · [C++](./algorithms/sliding-window/template.cpp) · [C++ advanced](./algorithms/sliding-window/advanced_window.cpp) · [Java](./algorithms/sliding-window/Template.java) |
 | [Binary search](./algorithms/binary-search/) | $O(\log N)$ | Lower/upper bound, binary search on the answer, ternary search | [Py](./algorithms/binary-search/template.py) · [Py advanced](./algorithms/binary-search/advanced_bs.py) · [C++](./algorithms/binary-search/template.cpp) · [C++ advanced](./algorithms/binary-search/advanced_bs.cpp) · [Java](./algorithms/binary-search/Template.java) |
 | [Monotonic stack](./algorithms/monotonic-stack/) | $O(N)$ | Next greater/smaller element, largest rectangle in histogram | [Py](./algorithms/monotonic-stack/template.py) · [C++](./algorithms/monotonic-stack/template.cpp) · [Java](./algorithms/monotonic-stack/Template.java) |
 | [Monotonic queue](./algorithms/monotonic-queue/) | $O(N)$ | Sliding window minimum/maximum, DP optimisation | [Py](./algorithms/monotonic-queue/template.py) · [C++](./algorithms/monotonic-queue/template.cpp) · [Java](./algorithms/monotonic-queue/Template.java) |
@@ -162,10 +162,10 @@ A rough guide, assuming about $10^8$ simple operations per second in C++ and $10
 
 ## Using these templates
 
-- **License.** Everything here is MIT-licensed. You can copy the code into your solutions, projects, notes or courses. Attribution is appreciated but not required for contest submissions.
+- **License.** Everything here is [MIT-licensed](./LICENSE): you can use and modify the code in your solutions, projects, notes or courses. The MIT license asks that copies of substantial portions keep its copyright and permission notice.
 - **Contest rules.** Most judges, including Codeforces, allow code that you wrote, or that was publicly available, before the contest started. Rules differ between platforms and events, so check the rules of the contest you are entering.
 - **Understand the code before you rely on it.** Each topic README explains the idea and its edge cases. Knowing why a template works matters more than having it, especially in interviews, where you will usually be writing it from memory.
-- **What the CLI changes on your machine.** `dsa setup` adds three snippet files named `dsa-cheatsheet-*.code-snippets` to your editor's snippet folder. It never edits your own snippets. `dsa snippets uninstall` removes only those three files. The CLI has no dependencies and makes no network requests.
+- **What the CLI changes on your machine.** `dsa setup` writes three snippet files named `dsa-cheatsheet-*.code-snippets` to your editor's snippet folder, overwriting earlier copies of those files. Your other snippet files are never touched, so keep your own snippets in a differently named file. `dsa snippets uninstall` deletes only those three files. The CLI has no dependencies and makes no network requests.
 
 Found a wrong answer, an overflow or a missing edge case? Please [open an issue](https://github.com/Dash10107/dsa-cheatsheet/issues/new/choose) with a failing input. To report a security issue, see [SECURITY.md](./SECURITY.md).
 

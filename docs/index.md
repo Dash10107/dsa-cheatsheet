@@ -1,6 +1,6 @@
 # DSA & Competitive Programming Cheatsheet
 
-Data structure and algorithm templates in Python, C++ and Java for competitive programming and coding interviews. Each topic page explains when to use the technique, its complexity and common mistakes, and includes tested code you can copy. The source is on [GitHub](https://github.com/Dash10107/dsa-cheatsheet).
+Data structure and algorithm templates in Python, C++ and Java for competitive programming and coding interviews. Each topic page explains when to use the technique, lists practice problems and includes tested code you can copy; most pages also cover complexity and common mistakes. The source is on [GitHub](https://github.com/Dash10107/dsa-cheatsheet).
 
 ## Where to start
 

@@ -36,7 +36,7 @@ Install the snippets into your editor:
 dsa setup
 ```
 
-This finds VS Code, VS Code Insiders, Cursor and Windsurf on macOS, Linux and Windows, and adds the snippet files to each one. In a Python, C++ or Java file, type a trigger and press `Tab`:
+This finds VS Code, VS Code Insiders, Cursor and Windsurf on macOS, Linux and Windows, and adds the snippet files to each one. If it finds no editor, it writes them to `.vscode/` in the current folder instead (use `--editor` to choose). In a Python or C++ file, type a trigger and press `Tab`:
 
 ```text
 cpq       → contest starter with fast input, cursor inside solve()
@@ -44,6 +44,8 @@ dsu       → disjoint set union (union-find)
 seg       → segment tree, with a lazy propagation version
 sl        → sorted list for Python, ordered multiset for C++
 ```
+
+Java has a smaller set of snippets (`dsu`, `dp`, `bs`, `sw` and others); the [Templates](#templates) table shows which languages each trigger supports.
 
 Create a folder for a contest. You get one file per problem and an `input.txt`:
 
@@ -70,7 +72,7 @@ dsa get fenwick --lang cpp --copy  # copy it to the clipboard
 dsa get lca --lang py -o lca.py    # or save it to a file
 ```
 
-`dsa get` removes the template's built-in test code by default, so the output is ready to paste into a solution. Add `--full` to keep the tests.
+For Python and C++, `dsa get` removes the template's built-in test code by default, so the output is ready to paste into a solution; add `--full` to keep it. Java templates are printed whole, including their example `main` method.
 
 ## Commands
 
@@ -122,10 +124,11 @@ The full list of triggers is in the [snippet reference](https://dash10107.github
 
 ## What it changes on your machine
 
-- `dsa setup` and `dsa snippets install` add three files, named `dsa-cheatsheet-python.code-snippets`, `dsa-cheatsheet-cpp.code-snippets` and `dsa-cheatsheet-java.code-snippets`, to your editor's user snippets folder. Your existing snippets are not modified.
-- `dsa snippets uninstall` removes only those three files.
+- `dsa setup` and `dsa snippets install` add three files, named `dsa-cheatsheet-python.code-snippets`, `dsa-cheatsheet-cpp.code-snippets` and `dsa-cheatsheet-java.code-snippets`, to your editor's user snippets folder (or to `./.vscode/` if no editor is found), replacing earlier copies of those three files. Your other snippet files are never touched, so keep your own snippets in a differently named file.
+- `dsa snippets uninstall` deletes only those three files.
 - `dsa new` and `dsa get -o` write only to the paths you give them. `dsa new` does not overwrite existing files unless you pass `--force`.
 - `dsa run` compiles into a temporary folder and deletes it afterwards.
+- When `dsa stress` finds a mismatch, it saves the failing input to `failing_case.txt` in the current folder (overwriting any file with that name); use `--save <path>` to choose another file.
 - The CLI has no third-party dependencies and makes no network requests.
 
 ## Requirements
