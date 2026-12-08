@@ -1,6 +1,6 @@
 # CLI & VS Code Snippets Guide
 
-`dsa-cheatsheet` ships a **zero-dependency CLI** (in both **Python** and **Node.js**) plus **VS Code / Cursor / Windsurf snippet packs** built specifically for beginners, first-year engineers (FEs), and contest regulars.
+`dsa-templates` (from [`Dash10107/dsa-cheatsheet`](https://github.com/Dash10107/dsa-cheatsheet)) ships a **zero-dependency CLI** (in both **Python** and **Node.js**) plus **VS Code / Cursor / Windsurf snippet packs** built specifically for beginners, first-year engineers (FEs), and contest regulars.
 
 Both CLIs share the exact same verified `registry.json`, `snippets/`, and code templates — so every command behaves identically whether you use Python or Node.
 
@@ -11,25 +11,21 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 === "Python (`pip` / `uvx`)"
 
     ```bash
-    # Install from PyPI (or from GitHub before the first PyPI release)
-    pip install dsa-cheatsheet
-    # Or directly from GitHub:
-    pip install "git+https://github.com/Dash10107/dsa-cheatsheet.git"
+    # Install from PyPI
+    pip install dsa-templates
 
-    # Zero-install one-liner with uv:
-    uvx --from "git+https://github.com/Dash10107/dsa-cheatsheet.git" dsa setup
+    # Or run without installing globally using uv:
+    uvx dsa-templates setup
     ```
 
 === "Node.js (`npx` / `npm`)"
 
     ```bash
     # Run directly without global install
-    npx dsa-cheatsheet setup
-    # Or directly from GitHub before the first npm release:
-    npx github:Dash10107/dsa-cheatsheet setup
+    npx dsa-templates setup
 
     # Optional global install (gives you the short `dsa` command everywhere):
-    npm i -g dsa-cheatsheet
+    npm i -g dsa-templates
     ```
 
 !!! tip "Verify your setup anytime"

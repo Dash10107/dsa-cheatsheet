@@ -18,15 +18,15 @@ New to Data Structures, Algorithms, LeetCode, or Codeforces? **You don't need to
 
 ## Step 2 — Set Up Your Editor in 10 Seconds
 
-Install the zero-dependency CLI (`dsa-cheatsheet`) — works on **macOS, Windows, and Linux** in **VS Code, Cursor, and Windsurf**:
+Install the zero-dependency CLI (`dsa-templates`) — works on **macOS, Windows, and Linux** in **VS Code, Cursor, and Windsurf**:
 
 ```bash
 # Python users
-pip install dsa-cheatsheet
+pip install dsa-templates
 dsa setup
 
 # Node.js users (no global install needed)
-npx dsa-cheatsheet setup
+npx dsa-templates setup
 ```
 
 You only need **3 commands** for every contest or practice session:

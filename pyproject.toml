@@ -3,7 +3,7 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [project]
-name = "dsa-cheatsheet"
+name = "dsa-templates"
 version = "0.1.0"
 description = "Zero-dependency CLI & VS Code snippet installer for battle-tested DSA & Competitive Programming templates (Python, C++20, Java)."
 readme = "PACKAGE_README.md"
@@ -45,7 +45,7 @@ Issues = "https://github.com/Dash10107/dsa-cheatsheet/issues"
 
 [project.scripts]
 dsa = "dsa_cli.cli:main"
-dsa-cheatsheet = "dsa_cli.cli:main"
+dsa-templates = "dsa_cli.cli:main"
 
 [tool.hatch.build]
 exclude = [

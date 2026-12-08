@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Zero-dependency Node.js CLI for `dsa-cheatsheet` (`npx dsa-cheatsheet <cmd>` / `dsa <cmd>`).
+ * Zero-dependency Node.js CLI for `dsa-templates` (`npx dsa-templates <cmd>` / `dsa <cmd>`).
  * 100% command parity with the Python CLI (`dsa_cli`), sharing `registry.json`, `snippets/`,
  * and verified templates directly as a single source of truth.
  */
@@ -119,7 +119,7 @@ Quick-Start VS Code Cheat Card (type prefix + Tab):
   trie / dsa-trie      Prefix Trie + Binary XOR Trie with deletion
   dijkstra / dsa-graph Dijkstra, 0-1 BFS, Bellman-Ford, MST, SCC & Bridges
 
-Next step: run \`npx dsa-cheatsheet new round-1 A B C D --lang py\` and \`npx dsa-cheatsheet run round-1/A.py\`!
+Next step: run \`npx dsa-templates new round-1 A B C D --lang py\` and \`npx dsa-templates run round-1/A.py\`!
 `;
 
 function normalizeLang(raw) {
@@ -266,7 +266,7 @@ function parseFlags(argv) {
 }
 
 function printHelp() {
-  console.log(`dsa-cheatsheet v${PKG.version} — Beginner-friendly DSA & CP CLI + VS Code Snippets
+  console.log(`dsa-templates v${PKG.version} — Beginner-friendly DSA & CP CLI + VS Code Snippets
 
 Usage:
   dsa setup [--editor auto|vscode|cursor|windsurf|local] [--lang all|py|cpp|java] [--prefix-only]
@@ -547,7 +547,7 @@ function cmdStress(flags) {
 }
 
 function cmdDoctor() {
-  console.log(`dsa-cheatsheet v${PKG.version} (Node ${process.version}) environment check\n`);
+  console.log(`dsa-templates v${PKG.version} (Node ${process.version}) environment check\n`);
   for (const exe of ["python3", "pypy3", "g++", "javac", "node"]) {
     const found = whichExe(exe);
     const status = found ? `OK (${found})` : "not found";
@@ -556,7 +556,7 @@ function cmdDoctor() {
   console.log("\nDetected editors & installed snippet packs:");
   const detected = detectEditors();
   if (!detected.length) {
-    console.log("  None detected globally. Run `npx dsa-cheatsheet setup --editor local` for `.vscode/`.");
+    console.log("  None detected globally. Run `npx dsa-templates setup --editor local` for `.vscode/`.");
   } else {
     for (const [label, dir] of detected) {
       const present = Object.entries(SNIPPET_FILES)
@@ -575,7 +575,7 @@ function main() {
     return 0;
   }
   if (args[0] === "-V" || args[0] === "--version") {
-    console.log(`dsa-cheatsheet ${PKG.version}`);
+    console.log(`dsa-templates ${PKG.version}`);
     return 0;
   }
 

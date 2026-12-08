@@ -1,6 +1,6 @@
 name: Publish Packages (PyPI & npm)
 
-# Publishes `dsa-cheatsheet` to PyPI and npm via OIDC Trusted Publishing
+# Publishes `dsa-templates` (from Dash10107/dsa-cheatsheet) to PyPI and npm via OIDC Trusted Publishing
 # (no static API tokens required) when a GitHub Release is published or triggered manually.
 on:
   release:
