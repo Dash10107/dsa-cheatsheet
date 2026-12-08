@@ -23,7 +23,7 @@ Have a question before you start? Ask in [Discussions](https://github.com/Dash10
 
 If you have never contributed to an open-source project before, this is the whole process.
 
-1. **Pick an issue.** Issues labelled [`good first issue`](https://github.com/Dash10107/dsa-cheatsheet/labels/good%20first%20issue) are small and say exactly which files to change. Leave a comment saying you are working on it so nobody else picks it up.
+1. **Pick and claim an issue.** Issues labelled [`good first issue`](https://github.com/Dash10107/dsa-cheatsheet/labels/good%20first%20issue) are small and say exactly which files to change. Comment **`/take`** (or ask to be assigned) on an unassigned issue — our bot automatically assigns it to the first person who asks so two people don't duplicate work. If you stop working on it, comment **`/unassign`** to free it up.
 2. **Fork and clone.** Click **Fork** on GitHub, then:
    ```bash
    git clone https://github.com/<your-username>/dsa-cheatsheet.git

@@ -1,0 +1,84 @@
+name: Duplicate pull requests
+
+# When a pull request says it fixes an issue that another open pull request already fixes, or that
+# is assigned to someone else, leave a comment so contributors and maintainers can coordinate.
+on:
+  # pull_request_target provides a token that can comment on pull requests from forks.
+  # This workflow never checks out or runs pull request code; it only reads metadata.
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    types: [opened, reopened, edited]
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+      issues: read
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const refs = (text) =>
+              [
+                ...(text || "").matchAll(
+                  /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)/gi,
+                ),
+              ].map((m) => Number(m[1]));
+            const issues = [...new Set(refs(pr.body))];
+            if (issues.length === 0) return;
+
+            const open = await github.paginate(github.rest.pulls.list, {
+              ...context.repo,
+              state: "open",
+              per_page: 100,
+            });
+
+            const notes = [];
+            for (const n of issues) {
+              const others = open.filter(
+                (p) => p.number !== pr.number && refs(p.body).includes(n),
+              );
+              if (others.length > 0) {
+                notes.push(
+                  `#${n} is also addressed by ${others
+                    .map((p) => `#${p.number} (@${p.user.login})`)
+                    .join(", ")}.`,
+                );
+              }
+              try {
+                const { data: issue } = await github.rest.issues.get({
+                  ...context.repo,
+                  issue_number: n,
+                });
+                const assignees = issue.assignees
+                  .map((a) => a.login)
+                  .filter((a) => a !== pr.user.login);
+                if (assignees.length > 0) {
+                  notes.push(`#${n} is assigned to @${assignees.join(", @")}.`);
+                }
+              } catch {
+                // Ignore references to non-existent issue numbers.
+              }
+            }
+            if (notes.length === 0) return;
+
+            const marker = "<!-- duplicate-pr-check -->";
+            const { data: comments } = await github.rest.issues.listComments({
+              ...context.repo,
+              issue_number: pr.number,
+              per_page: 100,
+            });
+            if (comments.some((c) => (c.body || "").includes(marker))) return;
+
+            await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number: pr.number,
+              body:
+                `${marker}\nHeads-up @${pr.user.login}: ${notes.join(" ")} ` +
+                "Maintainers usually merge the first complete pull request for an issue. " +
+                "To avoid duplicate work next time, comment `/take` on an unassigned issue before starting.",
+            });
