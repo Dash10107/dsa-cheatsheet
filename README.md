@@ -41,7 +41,10 @@ Use it to prepare for coding interviews, practise on LeetCode, Codeforces and CS
 
 ## Install the CLI and editor snippets
 
-You don't need the CLI to use this repository; every template can be opened and copied from GitHub. The CLI saves time if you practise regularly.
+You don't need the CLI to use this repository; every template can be opened and copied from GitHub. The CLI and VS Code extension save time if you practise regularly.
+
+- **VS Code Extension (1-click snippets):** Install [**DSA Templates** on the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=dash10107.dsa-templates), or run `ext install dash10107.dsa-templates` in Quick Open (`Ctrl+P` / `Cmd+P`).
+- **CLI (PyPI / npm — snippets + contest folder scaffolding + `dsa run`):**
 
 ```bash
 # With Python 3.10+

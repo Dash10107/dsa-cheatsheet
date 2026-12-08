@@ -1,10 +1,15 @@
 {
   "name": "dsa-templates",
-  "displayName": "DSA Templates: Competitive Programming Snippets",
-  "description": "Snippets for data structures and algorithms in Python, C++ and Java: segment tree, Fenwick tree, DSU, Dijkstra, LCA, KMP, fast I/O starters and more.",
-  "version": "0.1.1",
+  "displayName": "DSA Templates",
+  "description": "Competitive programming & DSA snippets for Python, C++20 and Java: segment tree, Fenwick tree, DSU, Dijkstra, LCA, KMP, fast I/O starters and more.",
+  "version": "0.1.2",
   "publisher": "dash10107",
   "icon": "icon.png",
+  "galleryBanner": {
+    "color": "#3f51b5",
+    "theme": "dark"
+  },
+  "qna": "marketplace",
   "license": "MIT",
   "homepage": "https://dash10107.github.io/dsa-cheatsheet/",
   "repository": {
@@ -23,16 +28,18 @@
     "Education"
   ],
   "keywords": [
-    "competitive programming",
     "dsa",
+    "python",
+    "cpp",
+    "java",
+    "snippets",
+    "cheatsheet",
+    "templates",
     "algorithms",
     "data structures",
+    "competitive programming",
     "codeforces",
-    "leetcode",
-    "segment tree",
-    "snippets",
-    "cpp",
-    "java"
+    "leetcode"
   ],
   "contributes": {
     "snippets": [

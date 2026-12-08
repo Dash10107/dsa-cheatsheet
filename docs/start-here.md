@@ -18,7 +18,8 @@ New to Data Structures, Algorithms, LeetCode, or Codeforces? **You don't need to
 
 ## Step 2 — Set up your editor
 
-Install the zero-dependency CLI (`dsa-templates`) — works on **macOS, Windows, and Linux** in **VS Code, Cursor, and Windsurf**:
+- **In VS Code (1 click):** Install [**DSA Templates**](https://marketplace.visualstudio.com/items?itemName=dash10107.dsa-templates) from the Extensions sidebar (or press `Ctrl+P` / `Cmd+P` and run `ext install dash10107.dsa-templates`).
+- **Or install the zero-dependency CLI (`dsa-templates`)** — works on **macOS, Windows, and Linux** in **VS Code, Cursor, and Windsurf**, and adds `dsa new` + `dsa run`:
 
 ```bash
 # Python users
