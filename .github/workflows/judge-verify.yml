@@ -1,0 +1,51 @@
+name: Library Checker
+
+# Runs the C++ templates against Library Checker's official test data (generated locally from
+# the pinned yosupo06/library-checker-problems commit in scripts/verify_judge.py). Nothing is
+# submitted to the online judge.
+on:
+  pull_request:
+    paths:
+      - "data-structures/**.cpp"
+      - "algorithms/**.cpp"
+      - "verify/**"
+      - "scripts/verify_judge.py"
+      - ".github/workflows/judge-verify.yml"
+  push:
+    branches: [main]
+    paths:
+      - "data-structures/**.cpp"
+      - "algorithms/**.cpp"
+      - "verify/**"
+      - "scripts/verify_judge.py"
+  schedule:
+    - cron: "0 3 * * 1"  # weekly, Monday 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Library Checker (C++)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install generator dependency
+        run: python3 -m pip install --quiet "colorlog>=4.1.0"
+      - name: Cache Library Checker checkout and generated tests
+        uses: actions/cache@v4
+        with:
+          path: .cache/library-checker-problems
+          key: library-checker-${{ hashFiles('scripts/verify_judge.py', 'verify/**') }}
+          restore-keys: library-checker-
+      - name: Run templates on Library Checker tests
+        run: |
+          ulimit -s unlimited
+          python3 scripts/verify_judge.py
