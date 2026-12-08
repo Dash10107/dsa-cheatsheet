@@ -9,12 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.1] - 2026-12-08
 
+### Added
+- Library Checker verification of nine C++ templates in CI (`verify/`, #66).
+- A meta description for every documentation page (#62).
+- Contributor guide sections and a dev container (#60).
+
 ### Changed
 - Rewrote the GitHub README and the PyPI/npm package README in plainer language, with a table of contents, a real `dsa run` example, and a section on using the templates (license, contest rules, and exactly which files the CLI writes).
 - Updated the package description, keywords and project links on PyPI and npm.
 - Toned down headings and the meta description on the documentation site.
 
 ### Fixed
+- C++ `tarjanScc` and `TwoSAT::solve` used a recursive DFS that overflowed the stack on deep graphs; both are now iterative (#65).
 - `docs/cli.md`: the `dsa stress` example used a non-existent `-n` flag (use `--runs`) and unquoted commands, and the `dsa list` example used a non-existent `--category` flag.
 
 ## [0.1.0] - 2026-12-08
