@@ -6,9 +6,14 @@ the repository's topic folders, embedding tabbed Python / C++20 / Java code bloc
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from page_descriptions import PAGE_DESCRIPTIONS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_ROOT = ROOT / "site_docs"
@@ -19,6 +24,20 @@ LANG_SPECS = (
     ("C++20", "cpp", ".cpp"),
     ("Java", "java", ".java"),
 )
+
+
+def write_page(rel: str, content: str) -> None:
+    """Write a page into the generated docs tree, adding its meta description as front matter."""
+    out_path = DOCS_DIR / rel
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    description = PAGE_DESCRIPTIONS.get(rel)
+    if description is None:
+        print(
+            f"[docs] warning: no meta description for {rel} (add one in scripts/page_descriptions.py)"
+        )
+    else:
+        content = f"---\ndescription: {json.dumps(description)}\n---\n\n{content}"
+    out_path.write_text(content, encoding="utf-8")
 
 
 def title_from_slug(slug: str) -> str:
@@ -35,7 +54,11 @@ def title_from_slug(slug: str) -> str:
 
 def build_topic_page(topic_dir: Path) -> str:
     readme = topic_dir / "README.md"
-    body = readme.read_text(encoding="utf-8", errors="replace").strip() if readme.exists() else f"# {title_from_slug(topic_dir.name)}"
+    body = (
+        readme.read_text(encoding="utf-8", errors="replace").strip()
+        if readme.exists()
+        else f"# {title_from_slug(topic_dir.name)}"
+    )
 
     tabs: list[str] = []
     for label, fence, ext in LANG_SPECS:
@@ -84,7 +107,7 @@ def main() -> int:
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
 
     # Landing page, Start Here guide, CLI handbook, snippets reference, and JS assets (MathJax)
-    shutil.copy2(ROOT / "docs" / "index.md", DOCS_DIR / "index.md")
+    write_page("index.md", (ROOT / "docs" / "index.md").read_text(encoding="utf-8"))
     nav: list[tuple[str, object]] = [("Home", "index.md")]
 
     for extra_doc, nav_title in (
@@ -95,7 +118,7 @@ def main() -> int:
         src = ROOT / "docs" / extra_doc
         if src.exists():
             content = rewrite_top_doc_links(src.read_text(encoding="utf-8", errors="replace"))
-            (DOCS_DIR / extra_doc).write_text(content, encoding="utf-8")
+            write_page(extra_doc, content)
             nav.append((nav_title, extra_doc))
 
     js_src = ROOT / "docs" / "javascripts"
@@ -113,17 +136,14 @@ def main() -> int:
         entries: list[tuple[str, str]] = []
         for topic in sorted(p for p in base.iterdir() if p.is_dir() and not p.name.startswith(".")):
             out_rel = f"{section_dir}/{topic.name}.md"
-            out_path = DOCS_DIR / out_rel
-            out_path.parent.mkdir(parents=True, exist_ok=True)
-            out_path.write_text(build_topic_page(topic), encoding="utf-8")
+            write_page(out_rel, build_topic_page(topic))
             entries.append((title_from_slug(topic.name), out_rel))
         if entries:
             nav.append((section_title, entries))
 
     # Utilities page
     if (ROOT / "utils").exists():
-        utils_out = DOCS_DIR / "utils.md"
-        utils_out.write_text(build_topic_page(ROOT / "utils"), encoding="utf-8")
+        write_page("utils.md", build_topic_page(ROOT / "utils"))
         nav.append(("Utilities", "utils.md"))
 
     # Optional CP Kit and Roadmaps sections (auto-included once merged)
@@ -135,12 +155,10 @@ def main() -> int:
         for md in sorted(base.rglob("*.md")):
             rel = md.relative_to(base)
             out_rel = f"{extra_dir}/{rel.as_posix()}"
-            out_path = DOCS_DIR / out_rel
-            out_path.parent.mkdir(parents=True, exist_ok=True)
             content = md.read_text(encoding="utf-8", errors="replace").replace(
                 "(../docs/start-here.md)", "(../start-here.md)"
             )
-            out_path.write_text(content, encoding="utf-8")
+            write_page(out_rel, content)
             label = "Overview" if md.name == "README.md" else title_from_slug(md.stem)
             entries.append((label, out_rel))
         if entries:

@@ -17,13 +17,49 @@ By participating in this repository you agree to follow our [Code of Conduct](./
 > **Anti-bloat rule:** This repository is a curated, copy-paste-ready reference—not a raw dump of
 > hundreds of problem solutions. Every file must be reusable, self-contained, and verified.
 
+Have a question before you start? Ask in [Discussions](https://github.com/Dash10107/dsa-cheatsheet/discussions); no question is too basic.
+
+## Your First Contribution
+
+If you have never contributed to an open-source project before, this is the whole process.
+
+1. **Pick an issue.** Issues labelled [`good first issue`](https://github.com/Dash10107/dsa-cheatsheet/labels/good%20first%20issue) are small and say exactly which files to change. Leave a comment saying you are working on it so nobody else picks it up.
+2. **Fork and clone.** Click **Fork** on GitHub, then:
+   ```bash
+   git clone https://github.com/<your-username>/dsa-cheatsheet.git
+   cd dsa-cheatsheet
+   git switch -c test/two-pointers   # name the branch after your change
+   ```
+   You can also click **Code → Codespaces → Create codespace** on GitHub to get a ready-made environment in the browser with Python, a C++ compiler and Java already installed.
+3. **Make the change.** For example, for a "add tests" issue, create `tests/test_two_pointers.py`:
+   ```python
+   from tests._loader import load_module
+
+   tp = load_module("algorithms/two-pointers/template.py")
+
+
+   def test_two_sum_sorted() -> None:
+       assert tp.two_sum_sorted([2, 7, 11, 15], 9) == [0, 1]  # 0-based indices
+   ```
+   Read the template first to see exactly what each function returns (here, 0-based indices), then write the test around that.
+4. **Run the checks for what you changed.** You only need the toolchain for the language you touched; CI checks the rest.
+   ```bash
+   python3 -m pytest -q tests/test_two_pointers.py   # Python tests
+   make verify-cpp                                   # if you changed C++
+   make verify-java                                  # if you changed Java
+   make verify-links                                 # if you changed Markdown
+   ```
+5. **Commit and open a pull request.** Use a [Conventional Commit](https://www.conventionalcommits.org/) title such as `test(python): add tests for the two pointers template`, and write `Fixes #<issue number>` in the description. A maintainer will review it; if changes are requested, push more commits to the same branch.
+
 ## Local Setup & Verification
 
-Requirements (depending on which languages you touch):
+Requirements, depending on which languages you touch:
 
-- **Python ≥ 3.10** (`ruff`, `pytest`)
+- **Python ≥ 3.10** (`pytest`; `ruff` for `make lint`)
 - **C++20 compiler** (`g++` or `clang++`)
 - **JDK 17+** (`javac`, `java`)
+
+The repository includes a [dev container](./.devcontainer/devcontainer.json), so GitHub Codespaces or VS Code's *Dev Containers: Reopen in Container* gives you all three without installing anything locally.
 
 Use the `Makefile` shortcuts to check everything locally before opening a pull request:
 
@@ -57,6 +93,34 @@ Every topic folder under `data-structures/<topic>/` or `algorithms/<topic>/` sho
 - **Copy-paste ready:** Self-contained, clean API, zero pseudo-code placeholders.
 - **Compiler-clean:** No syntax errors, no missing includes/imports, no shadowed stdlib collisions.
 - **Verified:** Include unit tests (and randomized brute-force comparison for advanced data structures like Segment Trees, Fenwick Trees, or Sparse Tables) under `tests/`.
+
+## Adding a New Template
+
+A new topic touches a few places, because the same code is shown on GitHub, on the docs site, in the CLI and in the editor snippets. Open a *Template / topic request* issue first so we can agree on scope.
+
+1. **Create the topic folder** following the structure above, e.g. `data-structures/<topic>/` with `README.md`, `template.py` and `template.cpp` (and `Template.java` if you can).
+   - Put a small smoke test at the end of each file: `if __name__ == "__main__":` in Python, `int main()` in C++. The CLI and snippets strip everything from that point on, so keep it last and keep the reusable code above it.
+2. **Add tests** in `tests/test_<topic>.py`, loading the template with `tests._loader.load_module("data-structures/<topic>/template.py")`. For data structures, compare against a brute-force version on random inputs (see `tests/test_fenwick_tree.py`).
+3. **Register it for the CLI and snippets** by adding an entry to `CATALOG` in [`scripts/build_registry.py`](./scripts/build_registry.py):
+   ```python
+   {
+       "id": "my-topic",                # used by `dsa get my-topic`
+       "name": "My Topic",
+       "category": "data-structure",    # starter | data-structure | algorithm | math
+       "prefix": "dsa-mytopic",         # long snippet trigger, must be unique
+       "short_prefix": "mytopic",       # short trigger, must be unique
+       "tags": ["keywords", "for", "dsa", "search"],
+       "description": "One line shown in `dsa list`",
+       "files": {"py": "data-structures/my-topic/template.py", "cpp": "data-structures/my-topic/template.cpp"},
+   },
+   ```
+   Then regenerate the derived files and commit them together with your change:
+   ```bash
+   python3 scripts/build_registry.py   # rewrites registry.json, snippets/ and docs/snippets-reference.md
+   ```
+   CI runs `python3 scripts/build_registry.py --check` and fails if you forget this step.
+4. **Link it from the root [`README.md`](./README.md)** in the matching table. The docs site picks up new topic folders automatically.
+5. **Run `make check`** (or the subset for your languages) and open the PR.
 
 ## Pull Request Workflow
 
