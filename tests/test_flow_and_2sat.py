@@ -68,3 +68,12 @@ def test_two_sat_satisfiable_and_unsatisfiable() -> None:
     unsat.add_xor(1, 2, equal=False)
     unsat.add_xor(0, 2, equal=True)
     assert unsat.solve() is None
+
+
+def test_dinic_long_chain_does_not_hit_the_recursion_limit() -> None:
+    n = 10_000
+    d = mod.Dinic(n)
+    for i in range(n - 1):
+        d.add_edge(i, i + 1, 5)
+    assert d.max_flow(0, n - 1) == 5
+    assert d.min_cut_reachable(0)[0]
