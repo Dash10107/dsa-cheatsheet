@@ -43,6 +43,19 @@ cd vscode-extension && npx --yes @vscode/vsce@4 package
 code --install-extension dsa-templates-*.vsix
 ```
 
+## Tracking Downloads & Traffic
+
+Run `make stats` (or `python3 scripts/fetch_stats.py`) locally to print live numbers across **PyPI**, **npm**, **Visual Studio Marketplace**, and **GitHub** (including 14-day views & clones when `gh` is logged in).
+
+In GitHub, [`.github/workflows/stats.yml`](./.github/workflows/stats.yml) also runs every Monday (and on manual **Run workflow**) to publish a formatted table into the Actions job summary.
+
+Direct dashboards:
+- **PyPI downloads:** [pepy.tech/projects/dsa-templates](https://pepy.tech/projects/dsa-templates) · [pypistats.org/packages/dsa-templates](https://pypistats.org/packages/dsa-templates)
+- **npm downloads:** [npm-stat.com](https://npm-stat.com/charts.html?package=dsa-templates) · [npmjs.com/package/dsa-templates](https://www.npmjs.com/package/dsa-templates)
+- **VS Code Marketplace installs:** [Publisher Hub](https://marketplace.visualstudio.com/manage/publishers/dash10107/extensions/dsa-templates/hub)
+- **GitHub repo traffic:** [Insights → Traffic](https://github.com/Dash10107/dsa-cheatsheet/graphs/traffic)
+- **Docs site search traffic:** [Google Search Console](https://search.google.com/search-console)
+
 ## Becoming a Maintainer
 
 Contributors with a consistent track record of clean, well-tested pull requests (for example maintaining Java ports, C++ templates, or algorithm modules) may be invited to join as area maintainers.

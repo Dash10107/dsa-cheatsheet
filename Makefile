@@ -1,4 +1,4 @@
-.PHONY: help check lint test verify-py verify-cpp verify-java verify-links
+.PHONY: help check lint test verify-py verify-cpp verify-java verify-links stats
 
 PYTHON ?= python3
 
@@ -25,3 +25,6 @@ lint: ## Run ruff lint and format checks (requires ruff)
 
 test: ## Run pytest test suite
 	$(PYTHON) -m pytest -q
+
+stats: ## Show live PyPI, npm, VS Code Marketplace & GitHub stats
+	$(PYTHON) scripts/fetch_stats.py
