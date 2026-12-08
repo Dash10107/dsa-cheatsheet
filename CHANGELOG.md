@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Python Dinic max flow template: `_dfs_push` is now iterative, so long augmenting paths no longer raise `RecursionError` (#67).
+- Implemented the stubbed `merge_sorted_arrays`, `top_k_frequent`, `kth_smallest_in_matrix` and `sliding_window_maximum` in `data-structures/heap/template.py` (they returned `None`), and added `tests/test_heap.py` covering every heap template function (#68).
 
 ## [0.1.1] - 2026-12-08
 
@@ -45,7 +46,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Automated Verification (`tests/`, `scripts/`):** Multi-language template verification (`verify_templates.py`), Markdown link checker (`check_links.py`), and randomized differential `pytest` suite.
 
 ### Fixed
-- Implemented the stubbed `merge_sorted_arrays`, `top_k_frequent`, `kth_smallest_in_matrix` and `sliding_window_maximum` in `data-structures/heap/template.py` (they returned `None`), and added `tests/test_heap.py` covering every heap template function.
 - Resolved all C++20 (Clang & strict Ubuntu GCC) and Java 21 compilation failures across existing templates, and added missing `algorithms/sliding-window/Template.java`.
 - Optimized `DisjointSet::getSize()` in C++ from $O(n)$ to $O(\alpha(n))$ using union-by-size.
 - Fixed `ZeroDivisionError` in `utils/array_utils.py` on empty arrays.

@@ -1,0 +1,145 @@
+name: Claim an issue
+
+# First-come-first-served automatic issue assignment.
+# Contributors can comment `/take` (or `/claim`, `/assign`, or ask to be assigned) on an open,
+# unassigned issue to claim it, and `/unassign` (or `/release`) if they stop working on it.
+on:
+  # Reads only the comment text and updates issue assignees; no code is checked out or executed.
+  issue_comment: # zizmor: ignore[dangerous-triggers]
+    types: [created]
+
+permissions: {}
+
+# Serialize comments on the same issue so simultaneous claims strictly honor first-come-first-served.
+concurrency:
+  group: issue-assign-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  assign:
+    if: >-
+      !github.event.issue.pull_request &&
+      github.event.issue.state == 'open' &&
+      github.event.comment.user.type != 'Bot'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const raw = (context.payload.comment.body || "").trim();
+            const firstLine = raw.split(/\r?\n/)[0].trim().toLowerCase();
+            const lower = raw.toLowerCase();
+            const user = context.payload.comment.user.login;
+            const assoc = context.payload.comment.author_association;
+            const isMaintainer = ["OWNER", "MEMBER", "COLLABORATOR"].includes(assoc);
+
+            const isUnassign = /^\/(unassign|release)\b/.test(firstLine);
+            const isSlashClaim = /^\/(take|claim|assign)\b/.test(firstLine);
+            const isNaturalClaim =
+              !isUnassign &&
+              raw.length <= 200 &&
+              /\b(assign\s+(this\s+)?(issue\s+)?to\s+me|assign\s+me|can\s+i\s+(take|claim|work\s+on)\s+(this|it)|may\s+i\s+(take|claim|work\s+on)\s+(this|it)|i('d|\s+would|\s+want)?\s+(like\s+to\s+|to\s+)?(take|claim|work\s+on)\s+(this|it)|i('m|\s+am)\s+working\s+on\s+(this|it))\b/.test(
+                lower,
+              );
+
+            if (!isUnassign && !isSlashClaim && !isNaturalClaim) {
+              return;
+            }
+
+            // Re-fetch live issue state after concurrency serialization to prevent double assignment.
+            const { data: issue } = await github.rest.issues.get({
+              ...context.repo,
+              issue_number: context.payload.issue.number,
+            });
+            if (issue.state !== "open") return;
+
+            const assignees = issue.assignees.map((a) => a.login);
+
+            if (isUnassign) {
+              if (assignees.length === 0) {
+                return;
+              }
+              if (assignees.includes(user)) {
+                await github.rest.issues.removeAssignees({
+                  ...context.repo,
+                  issue_number: issue.number,
+                  assignees: [user],
+                });
+                await github.rest.issues.createComment({
+                  ...context.repo,
+                  issue_number: issue.number,
+                  body: `Removed @${user} from this issue. It is now open for someone else to claim with \`/take\`.`,
+                });
+              } else if (isMaintainer) {
+                await github.rest.issues.removeAssignees({
+                  ...context.repo,
+                  issue_number: issue.number,
+                  assignees,
+                });
+                await github.rest.issues.createComment({
+                  ...context.repo,
+                  issue_number: issue.number,
+                  body: `Unassigned @${assignees.join(", @")}. This issue is open for someone else to claim with \`/take\`.`,
+                });
+              } else {
+                await github.rest.issues.createComment({
+                  ...context.repo,
+                  issue_number: issue.number,
+                  body: `@${user}, only the current assignee (@${assignees.join(", @")}) or a maintainer can unassign this issue.`,
+                });
+              }
+              return;
+            }
+
+            // Handle claim request (first-come-first-served)
+            let body;
+            if (assignees.includes(user)) {
+              body = `@${user}, this issue is already assigned to you.`;
+            } else if (assignees.length > 0) {
+              body =
+                `@${user}, this issue is already assigned to @${assignees.join(", @")}. ` +
+                "Have a look at other [unassigned open issues](../issues?q=is%3Aissue+is%3Aopen+no%3Aassignee), " +
+                "or ask here if you'd like to collaborate on this one.";
+            } else {
+              // Limit concurrent claims per external contributor so starter issues stay available.
+              const MAX_OPEN_CLAIMS = 2;
+              if (!isMaintainer) {
+                const { data: openAssigned } = await github.rest.issues.listForRepo({
+                  ...context.repo,
+                  state: "open",
+                  assignee: user,
+                  per_page: 10,
+                });
+                const openIssuesOnly = openAssigned.filter((i) => !i.pull_request);
+                if (openIssuesOnly.length >= MAX_OPEN_CLAIMS) {
+                  const refs = openIssuesOnly.map((i) => `#${i.number}`).join(", ");
+                  await github.rest.issues.createComment({
+                    ...context.repo,
+                    issue_number: issue.number,
+                    body:
+                      `@${user}, you already have ${openIssuesOnly.length} open issues assigned (${refs}). ` +
+                      "Please finish or comment `/unassign` on one of them before claiming another so other contributors get a chance!",
+                  });
+                  return;
+                }
+              }
+
+              await github.rest.issues.addAssignees({
+                ...context.repo,
+                issue_number: issue.number,
+                assignees: [user],
+              });
+              body =
+                `Thanks @${user}, this issue is now assigned to you! ` +
+                `Please include \`Fixes #${issue.number}\` in your pull request description when it's ready. ` +
+                "If you stop working on it, comment `/unassign` so someone else can pick it up.";
+            }
+
+            await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number: issue.number,
+              body,
+            });
