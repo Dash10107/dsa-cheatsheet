@@ -1,5 +1,7 @@
 # DSA Cheatsheet: Data Structures and Algorithms Templates in Python, C++ and Java
 
+![DSA Cheatsheet — data structure and algorithm templates in Python, C++ and Java](./docs/images/social-preview.png)
+
 Reusable templates for data structures, algorithms and competitive programming, with notes on when to use each one. C++ and Java templates are compiled and run in CI, and the advanced data structures are tested against brute-force versions. A small command-line tool lets you copy any template, install them as VS Code snippets, and set up contest folders.
 
 Use it to prepare for coding interviews, practise on LeetCode, Codeforces and CSES, or keep a reference you trust during a contest.
@@ -31,6 +33,7 @@ Use it to prepare for coding interviews, practise on LeetCode, Codeforces and CS
 - **30+ topics.** These range from arrays and hash maps to segment trees, LCA, Dinic's max flow and 2-SAT. Each topic folder has a `README.md` covering when to use the technique and practice problems, and most also cover complexity and common mistakes.
 - **Templates in three languages.** Python 3, C++20 and Java versions. Some newer advanced topics are still waiting for a Java port.
 - **Tests.** CI compiles and runs every C++ and Java template and syntax-checks the Python ones. The advanced data structures and algorithms also have randomised tests against brute-force versions.
+- **Library Checker verification.** Nine C++ templates are checked against official [Library Checker test data](./verify/README.md) in CI.
 - **Study roadmaps.** A pattern recognition guide ("if the problem says X, try Y"), an interview ladder, and a Codeforces/CSES ladder.
 - **A contest kit.** Fast I/O starter files, a stress tester, and guides to Python speed and C++ pitfalls.
 - **`dsa-templates`, a CLI on PyPI and npm.** It has no dependencies. It installs the templates as editor snippets and sets up and runs contest folders.
@@ -57,6 +60,10 @@ dsa get segtree --lang py --copy   # copy a template to the clipboard
 ```
 
 In your editor, type a trigger such as `dsu`, `seg`, `sl` or `cpq` and press `Tab` to insert that template. The [CLI guide](./docs/cli.md) lists every command, and the [snippet reference](./docs/snippets-reference.md) lists every trigger.
+
+![Illustrated demo: insert a Python starter, scaffold a contest folder, and run a solution](./docs/images/demo.gif)
+
+*Illustrative demo; output values and timing are examples.*
 
 <details>
 <summary>Install the latest version from GitHub instead</summary>

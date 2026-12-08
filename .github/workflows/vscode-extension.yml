@@ -2,8 +2,8 @@ name: VS Code Extension
 
 # Packages the snippets-only VS Code extension on every relevant PR, and publishes it to the
 # Visual Studio Marketplace and Open VSX (used by Cursor, Windsurf and VSCodium) on release.
-# Publishing needs the VSCE_PAT and OVSX_PAT secrets in the `vscode-marketplace` environment;
-# a registry is skipped if its token is not set. See MAINTAINERS.md ("Releasing").
+# Marketplace uses a Trusted Publishing policy and VSCE_TRUSTED_PUBLISHING=true in the
+# `vscode-marketplace` environment. Open VSX uses its OVSX_PAT secret. See MAINTAINERS.md.
 on:
   pull_request:
     paths:
@@ -53,6 +53,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: vscode-marketplace
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -61,11 +64,11 @@ jobs:
         with:
           node-version: "22"
       - name: Publish to Visual Studio Marketplace
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: |
-          if [ -z "$VSCE_PAT" ]; then echo "VSCE_PAT not set; skipping Marketplace."; exit 0; fi
-          npx --yes @vscode/vsce@4 publish --packagePath dsa-templates.vsix
+        if: vars.VSCE_TRUSTED_PUBLISHING == 'true'
+        run: npx --yes @vscode/vsce@4 publish --oidc --packagePath dsa-templates.vsix
+      - name: Marketplace setup pending
+        if: vars.VSCE_TRUSTED_PUBLISHING != 'true'
+        run: echo "Marketplace publishing is disabled. Follow the Trusted Publishing setup in MAINTAINERS.md."
       - name: Publish to Open VSX
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}

@@ -23,10 +23,17 @@ Review requests are routed automatically via [`.github/CODEOWNERS`](./.github/CO
 
 The extension is published as `dash10107.dsa-templates`. Before the first release:
 
-1. Create the `dash10107` publisher at <https://marketplace.visualstudio.com/manage> (if that ID is taken, change `publisher` in `vscode-extension/package.json`).
-2. Create an Azure DevOps personal access token with the **Marketplace → Manage** scope and *All accessible organizations*.
-3. Create an account at <https://open-vsx.org>, sign the publisher agreement, create an access token, and run `npx ovsx create-namespace dash10107 -p <token>` once.
-4. In GitHub, create the environment `vscode-marketplace` (Settings → Environments) and add the secrets `VSCE_PAT` and `OVSX_PAT`. A registry is skipped, not failed, if its token is missing.
+1. Sign in with your Microsoft account at <https://marketplace.visualstudio.com/manage>, click **Create publisher**, and use **ID: `dash10107`** and **Name: `Daksh Jain`**. If the ID is taken, choose an available one and update `publisher` in `vscode-extension/package.json` to match.
+2. Open that publisher's **Trusted Publishing** tab and create a policy with repository owner `Dash10107`, repository `dsa-cheatsheet`, workflow `vscode-extension.yml`, and environment `vscode-marketplace`. Use the exact capitalization of your GitHub owner name.
+3. In GitHub **Settings → Environments**, create `vscode-marketplace`. Add an **environment variable**, `VSCE_TRUSTED_PUBLISHING`, with value `true` once the policy is configured. The workflow uses OIDC; no `VSCE_PAT` secret is needed. Microsoft retired global Azure DevOps PATs on December 1, 2026; see the [official publishing guide](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#publish-with-github-actions-and-trusted-publishing).
+4. For Open VSX, sign in at <https://open-vsx.org>, accept its publisher agreement, create a namespace matching `publisher` in `vscode-extension/package.json` (`dash10107` by default) and an access token, and save that token as the **environment secret** `OVSX_PAT`. This is a separate registry and remains optional.
+5. After the release branch is merged, open **Actions → VS Code Extension → Run workflow**, select `main`, and run it. Marketplace publishing is skipped until the variable is enabled; Open VSX publishing is skipped until its token is set.
+
+### Google Search Console and social preview
+
+The URL-prefix property is `https://dash10107.github.io/dsa-cheatsheet/`. Its Google verification file lives at `docs/google5a908ca1747aaac4.html`; `scripts/prepare_docs.py` copies it unchanged to the generated site root. After the Docs workflow deploys, open <https://dash10107.github.io/dsa-cheatsheet/google5a908ca1747aaac4.html>, then click **Verify** in Search Console. Submit `sitemap.xml` for this property. Keep the verification file in place after verification.
+
+The README and docs home page embed the banner and illustrative demo from `docs/images/`. To set GitHub's repository link preview too, upload `docs/images/social-preview.png` under **Settings → General → Social preview**. GitHub's social preview setting is separate from README images.
 
 To build and try the extension locally:
 

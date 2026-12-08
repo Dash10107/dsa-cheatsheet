@@ -4,6 +4,7 @@
   "description": "Snippets for data structures and algorithms in Python, C++ and Java: segment tree, Fenwick tree, DSU, Dijkstra, LCA, KMP, fast I/O starters and more.",
   "version": "0.1.1",
   "publisher": "dash10107",
+  "icon": "icon.png",
   "license": "MIT",
   "homepage": "https://dash10107.github.io/dsa-cheatsheet/",
   "repository": {

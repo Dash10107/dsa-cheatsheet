@@ -1,5 +1,7 @@
 # DSA & Competitive Programming Cheatsheet
 
+![DSA Cheatsheet — templates in Python, C++ and Java](images/social-preview.png)
+
 Data structure and algorithm templates in Python, C++ and Java for competitive programming and coding interviews. Each topic page explains when to use the technique, lists practice problems and includes tested code you can copy; most pages also cover complexity and common mistakes. The source is on [GitHub](https://github.com/Dash10107/dsa-cheatsheet).
 
 ## Where to start
@@ -27,6 +29,10 @@ Then scaffold & run your next practice or contest folder in two commands:
 dsa new round-1 A B C D --lang py
 dsa run round-1/A.py
 ```
+
+![Illustrated demo of snippet insertion, contest scaffolding and a sample run](images/demo.gif)
+
+*Illustrative demo; output values and timing are examples.*
 
 ## How to Browse This Handbook
 

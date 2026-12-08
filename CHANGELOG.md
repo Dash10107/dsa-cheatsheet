@@ -11,11 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - VS Code extension (`vscode-extension/`) that installs the snippets from the Visual Studio Marketplace or Open VSX, plus a workflow that packages it on PRs and publishes it on release.
+- README and docs artwork, an illustrative CLI demo, and a packaged extension icon.
+- Google Search Console verification file, preserved with the images during documentation builds.
 - Library Checker verification of nine C++ templates in CI (`verify/`, #66).
 - A meta description for every documentation page (#62).
 - Contributor guide sections and a dev container (#60).
 
 ### Changed
+- Switched Visual Studio Marketplace publishing to OIDC Trusted Publishing, with setup instructions in `MAINTAINERS.md`.
 - Rewrote the GitHub README and the PyPI/npm package README in plainer language, with a table of contents, a real `dsa run` example, and a section on using the templates (license, contest rules, and exactly which files the CLI writes).
 - Updated the package description, keywords and project links on PyPI and npm.
 - Toned down headings and the meta description on the documentation site.
