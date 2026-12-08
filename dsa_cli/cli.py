@@ -1,5 +1,5 @@
 """
-Command-line interface for `dsa-cheatsheet` (`dsa` / `dsa-cheatsheet`).
+Command-line interface for `dsa-templates` (`dsa` / `dsa-templates`).
 
 Designed for beginners, First-Year Engineers (FEs), and competitive programmers:
 - `dsa setup`       One-command VS Code / Cursor / Windsurf snippet setup + quick cheat card
@@ -228,13 +228,13 @@ def cmd_run(args: argparse.Namespace) -> int:
 
 
 def cmd_doctor(_args: argparse.Namespace) -> int:
-    print(f"dsa-cheatsheet v{__version__} environment check\n")
+    print(f"dsa-templates v{__version__} environment check\n")
     tools = [
         ("python3", "Python 3 (for Python templates & stress tester)"),
         ("pypy3", "PyPy 3 (optional: faster local CP testing)"),
         ("g++", "C++ compiler (for C++20 templates)"),
         ("javac", "Java compiler (for Java templates)"),
-        ("node", "Node.js (optional: for `npx dsa-cheatsheet`)"),
+        ("node", "Node.js (optional: for `npx dsa-templates`)"),
     ]
     for exe, label in tools:
         found = shutil.which(exe)
@@ -266,7 +266,7 @@ def build_parser() -> argparse.ArgumentParser:
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("-V", "--version", action="version", version=f"dsa-cheatsheet {__version__}")
+    parser.add_argument("-V", "--version", action="version", version=f"dsa-templates {__version__}")
     sub = parser.add_subparsers(dest="command")
 
     # setup

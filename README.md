@@ -4,8 +4,8 @@
 
 [![CI](https://github.com/Dash10107/dsa-cheatsheet/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Dash10107/dsa-cheatsheet/actions/workflows/ci.yml)
 [![Docs Site](https://img.shields.io/badge/Docs-Handbook%20Site-indigo)](https://dash10107.github.io/dsa-cheatsheet/)
-[![PyPI](https://img.shields.io/pypi/v/dsa-cheatsheet?label=PyPI)](https://pypi.org/project/dsa-cheatsheet/)
-[![npm](https://img.shields.io/npm/v/dsa-cheatsheet?label=npm)](https://www.npmjs.com/package/dsa-cheatsheet)
+[![PyPI](https://img.shields.io/pypi/v/dsa-templates?label=PyPI)](https://pypi.org/project/dsa-templates/)
+[![npm](https://img.shields.io/npm/v/dsa-templates?label=npm)](https://www.npmjs.com/package/dsa-templates)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Dash10107/dsa-cheatsheet/badge)](https://scorecard.dev/viewer/?uri=github.com/Dash10107/dsa-cheatsheet)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
@@ -29,11 +29,11 @@ Zero external dependencies. Works on **macOS, Windows, and Linux** in **VS Code,
 
 ```bash
 # Option 1 — Python
-pip install dsa-cheatsheet
+pip install dsa-templates
 dsa setup
 
 # Option 2 — Node.js (no global install needed)
-npx dsa-cheatsheet setup
+npx dsa-templates setup
 ```
 
 ### Only 3 Commands to Remember for Every Contest

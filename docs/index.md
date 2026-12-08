@@ -14,11 +14,11 @@ Welcome to the searchable handbook for [`Dash10107/dsa-cheatsheet`](https://gith
 
 ```bash
 # Python
-pip install dsa-cheatsheet
+pip install dsa-templates
 dsa setup
 
 # Node.js (no global install needed)
-npx dsa-cheatsheet setup
+npx dsa-templates setup
 ```
 
 Then scaffold & run your next practice or contest folder in two commands:

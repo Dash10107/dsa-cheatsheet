@@ -1,6 +1,6 @@
-# dsa-cheatsheet
+# dsa-templates
 
-Zero-dependency CLI & VS Code snippet installer for clean, CI-verified **Data Structures, Algorithms, and Competitive Programming templates** in **Python**, **C++20**, and **Java** — designed so freshers, first-year engineers, and contest regulars can go from zero to contest-ready in **10 seconds**.
+Official PyPI & npm CLI for **[`Dash10107/dsa-cheatsheet`](https://github.com/Dash10107/dsa-cheatsheet)** — zero-dependency CLI & VS Code snippet installer for clean, CI-verified **Data Structures, Algorithms, and Competitive Programming templates** in **Python**, **C++20**, and **Java**, designed so freshers, first-year engineers, and contest regulars can go from zero to contest-ready in **10 seconds**.
 
 - **Fresher Start-Here Guide:** https://dash10107.github.io/dsa-cheatsheet/start-here/
 - **Interactive Handbook Docs:** https://dash10107.github.io/dsa-cheatsheet/
@@ -14,17 +14,17 @@ Zero-dependency CLI & VS Code snippet installer for clean, CI-verified **Data St
 ### Python (`pip` / `uvx`)
 
 ```bash
-pip install dsa-cheatsheet
+pip install dsa-templates
 # or run without installing globally:
-uvx dsa-cheatsheet setup
+uvx dsa-templates setup
 ```
 
 ### Node.js (`npx` / `npm`)
 
 ```bash
-npx dsa-cheatsheet setup
+npx dsa-templates setup
 # or install globally to get the short `dsa` command everywhere:
-npm install -g dsa-cheatsheet
+npm install -g dsa-templates
 ```
 
 ---
