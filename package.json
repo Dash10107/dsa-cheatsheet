@@ -8,7 +8,7 @@
   "homepage": "https://dash10107.github.io/dsa-cheatsheet/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Dash10107/dsa-cheatsheet.git"
+    "url": "git+https://github.com/Dash10107/dsa-cheatsheet.git"
   },
   "bugs": {
     "url": "https://github.com/Dash10107/dsa-cheatsheet/issues"
@@ -26,8 +26,8 @@
     "templates"
   ],
   "bin": {
-    "dsa": "./bin/dsa.mjs",
-    "dsa-cheatsheet": "./bin/dsa.mjs"
+    "dsa": "bin/dsa.mjs",
+    "dsa-cheatsheet": "bin/dsa.mjs"
   },
   "engines": {
     "node": ">=18"
