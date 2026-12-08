@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "dsa-templates"
-version = "0.1.1"
+version = "0.1.2"
 description = "Data structure and algorithm templates in Python, C++ and Java, with a CLI and VS Code snippets for competitive programming and coding interviews."
 readme = "PACKAGE_README.md"
 license = { text = "MIT" }

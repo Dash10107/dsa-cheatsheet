@@ -7,8 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-08
+
+### Added
+- Automated first-come-first-served issue assignment (`/take`, `/unassign`) and duplicate PR heads-up workflows (#70).
+- Zero-dependency PyPI, npm, VS Code Marketplace, and GitHub stats script (`make stats`) plus weekly Actions summary dashboard (#71).
+- Randomized unit tests for the Python two-pointers (#64) and heap (#68) templates.
+
+### Changed
+- Improved VS Code Marketplace searchability and listing polish (`DSA Templates` display name, `python` & `cheatsheet` keywords, dark indigo gallery banner, animated demo preview, and 1-click Marketplace install links).
+
 ### Fixed
-- Python Dinic max flow template: `_dfs_push` is now iterative, so long augmenting paths no longer raise `RecursionError` (#67).
+- Python Dinic max flow template: `_dfs_push` is now iterative, so long augmenting paths no longer raise `RecursionError` (#67, #69).
 - Implemented the stubbed `merge_sorted_arrays`, `top_k_frequent`, `kth_smallest_in_matrix` and `sliding_window_maximum` in `data-structures/heap/template.py` (they returned `None`), and added `tests/test_heap.py` covering every heap template function (#68).
 
 ## [0.1.1] - 2026-12-08
