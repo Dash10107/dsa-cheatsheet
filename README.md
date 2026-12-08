@@ -9,6 +9,7 @@ Use it to prepare for coding interviews, practise on LeetCode, Codeforces and CS
 [![CI](https://github.com/Dash10107/dsa-cheatsheet/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Dash10107/dsa-cheatsheet/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/dsa-templates?label=PyPI)](https://pypi.org/project/dsa-templates/)
 [![npm](https://img.shields.io/npm/v/dsa-templates?label=npm)](https://www.npmjs.com/package/dsa-templates)
+[![VS Code Marketplace](https://img.shields.io/badge/VS%20Code-Marketplace-007ACC?logo=visualstudiocode)](https://marketplace.visualstudio.com/items?itemName=dash10107.dsa-templates)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
 **[Documentation site](https://dash10107.github.io/dsa-cheatsheet/)** · [Beginner guide](./docs/start-here.md) · [CLI guide](./docs/cli.md) · [Snippet reference](./docs/snippets-reference.md) · [Contributing](./CONTRIBUTING.md)
