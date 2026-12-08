@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Implemented the stubbed `next_greater_element` in `data-structures/stack/template.py` using a monotonic stack and added unit tests in `tests/test_stack.py` (#73).
+
 ## [0.1.2] - 2026-12-08
 
 ### Added

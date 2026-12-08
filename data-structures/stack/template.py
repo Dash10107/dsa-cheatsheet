@@ -90,4 +90,12 @@ def evaluate_reverse_polish_notation(tokens):
     return stack[0] if stack else 0
 
 def next_greater_element(nums1, nums2):
-    pass
+    next_greater = {}
+    stack = []
+    for num in reversed(nums2):
+        while stack and stack[-1] <= num:
+            stack.pop()
+        next_greater[num] = stack[-1] if stack else -1
+        stack.append(num)
+    return [next_greater.get(num, -1) for num in nums1]
+
