@@ -3,7 +3,7 @@
 #   python3 scripts/prepare_docs.py
 #   mkdocs serve -f site_docs/mkdocs.yml
 site_name: DSA & CP Cheatsheet
-site_description: Battle-tested Data Structures, Algorithms, and Competitive Programming templates in Python, C++20, and Java.
+site_description: Data structure and algorithm templates in Python, C++ and Java for competitive programming and coding interviews, with complexity notes, common pitfalls and practice problems.
 site_url: https://dash10107.github.io/dsa-cheatsheet/
 repo_url: https://github.com/Dash10107/dsa-cheatsheet
 repo_name: Dash10107/dsa-cheatsheet

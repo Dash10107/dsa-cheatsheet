@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "dsa-templates"
-version = "0.1.0"
-description = "Zero-dependency CLI & VS Code snippet installer for battle-tested DSA & Competitive Programming templates (Python, C++20, Java)."
+version = "0.1.1"
+description = "Data structure and algorithm templates in Python, C++ and Java, with a CLI and VS Code snippets for competitive programming and coding interviews."
 readme = "PACKAGE_README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
@@ -14,11 +14,23 @@ keywords = [
     "dsa",
     "algorithms",
     "data-structures",
+    "data-structures-and-algorithms",
     "competitive-programming",
+    "coding-interview",
+    "interview-preparation",
     "codeforces",
     "leetcode",
     "cses",
+    "atcoder",
+    "segment-tree",
+    "fenwick-tree",
+    "union-find",
+    "python",
+    "cpp",
+    "java",
     "vscode-snippets",
+    "snippets",
+    "templates",
     "cli",
 ]
 classifiers = [
@@ -40,8 +52,10 @@ dependencies = []
 
 [project.urls]
 Homepage = "https://dash10107.github.io/dsa-cheatsheet/"
-Repository = "https://github.com/Dash10107/dsa-cheatsheet"
+Documentation = "https://dash10107.github.io/dsa-cheatsheet/cli/"
+Source = "https://github.com/Dash10107/dsa-cheatsheet"
 Issues = "https://github.com/Dash10107/dsa-cheatsheet/issues"
+Changelog = "https://github.com/Dash10107/dsa-cheatsheet/blob/main/CHANGELOG.md"
 
 [project.scripts]
 dsa = "dsa_cli.cli:main"

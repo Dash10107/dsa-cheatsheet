@@ -1,0 +1,77 @@
+name: VS Code Extension
+
+# Packages the snippets-only VS Code extension on every relevant PR, and publishes it to the
+# Visual Studio Marketplace and Open VSX (used by Cursor, Windsurf and VSCodium) on release.
+# Marketplace uses a Trusted Publishing policy and VSCE_TRUSTED_PUBLISHING=true in the
+# `vscode-marketplace` environment. Open VSX uses its OVSX_PAT secret. See MAINTAINERS.md.
+on:
+  pull_request:
+    paths:
+      - "vscode-extension/**"
+      - "snippets/**"
+      - "scripts/build_vscode_extension.py"
+      - ".github/workflows/vscode-extension.yml"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package extension
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check snippets are up to date
+        run: python3 scripts/build_registry.py --check
+      - name: Copy snippets and license into the extension
+        run: python3 scripts/build_vscode_extension.py
+      - name: Package VSIX
+        working-directory: vscode-extension
+        run: npx --yes @vscode/vsce@4 package --out dsa-templates.vsix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: vscode-extension/dsa-templates.vsix
+          if-no-files-found: error
+
+  publish:
+    name: Publish extension
+    needs: package
+    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: vscode-marketplace
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Publish to Visual Studio Marketplace
+        if: vars.VSCE_TRUSTED_PUBLISHING == 'true'
+        run: npx --yes @vscode/vsce@4 publish --oidc --packagePath dsa-templates.vsix
+      - name: Marketplace setup pending
+        if: vars.VSCE_TRUSTED_PUBLISHING != 'true'
+        run: echo "Marketplace publishing is disabled. Follow the Trusted Publishing setup in MAINTAINERS.md."
+      - name: Publish to Open VSX
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -z "$OVSX_PAT" ]; then echo "OVSX_PAT not set; skipping Open VSX."; exit 0; fi
+          npx --yes ovsx@1 publish dsa-templates.vsix

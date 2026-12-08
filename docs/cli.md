@@ -1,12 +1,12 @@
 # CLI & VS Code Snippets Guide
 
-`dsa-templates` (from [`Dash10107/dsa-cheatsheet`](https://github.com/Dash10107/dsa-cheatsheet)) ships a **zero-dependency CLI** (in both **Python** and **Node.js**) plus **VS Code / Cursor / Windsurf snippet packs** built specifically for beginners, first-year engineers (FEs), and contest regulars.
+`dsa-templates` (from [`Dash10107/dsa-cheatsheet`](https://github.com/Dash10107/dsa-cheatsheet)) is a **CLI with no dependencies**, available for both **Python** and **Node.js**. It also installs **snippet packs for VS Code, Cursor and Windsurf**.
 
 Both CLIs share the exact same verified `registry.json`, `snippets/`, and code templates — so every command behaves identically whether you use Python or Node.
 
 ---
 
-## 1. Install in 10 Seconds
+## 1. Install
 
 === "Python (`pip` / `uvx`)"
 
@@ -40,16 +40,16 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 | **`dsa setup`** | `dsa setup` | Auto-detects VS Code, Cursor & Windsurf and installs snippet files cleanly without touching your personal snippets. |
 | **`dsa new`** | `dsa new round-999 A B C D --lang py --stress` | Scaffolds a contest folder with fast I/O starter files (`A`–`D`), `input.txt`, and an optional stress tester. |
 | **`dsa run`** | `dsa run round-999/A.cpp` | Compiles C++20 (`-std=c++20 -O2 -Wall -Wextra -DLOCAL`) or Java, feeds `input.txt`, prints runtime in ms, flags TLE, and diffs `expected.txt` if present. |
-| **`dsa list`** | `dsa list --category ds` | Lists all 30 curated templates with their IDs, VS Code triggers, and supported languages. |
+| **`dsa list`** | `dsa list data-structure` | Lists all 30 curated templates with their IDs, VS Code triggers, and supported languages. |
 | **`dsa search`** | `dsa search xor` | Fuzzy-searches templates by algorithm name, tag, complexity keyword, or problem type. |
 | **`dsa get`** | `dsa get bit --lang cpp --copy` | Prints, copies to clipboard (`--copy`), or writes (`-o file`) a clean, `main()`-free template ready to paste into a submission. |
 | **`dsa snippets`** | `dsa snippets path` / `uninstall` | Inspects detected editor snippet directories or removes installed snippet files cleanly. |
-| **`dsa stress`** | `dsa stress --gen gen.py --brute brute.py --sol sol.py -n 300` | Runs the bundled differential stress tester to find minimal counterexamples against a brute-force solution. |
+| **`dsa stress`** | `dsa stress --gen "python3 gen.py" --sol "python3 sol.py" --brute "python3 brute.py" --runs 300` | Runs the bundled differential stress tester to find minimal counterexamples against a brute-force solution. |
 | **`dsa doctor`** | `dsa doctor` | Checks compilers (`python3`, `g++`, `javac`), clipboard utilities, and snippet installation health. |
 
 ---
 
-## 3. Your First Contest in 60 Seconds
+## 3. Your first contest
 
 ```bash
 # Step 1: One-time editor snippet install (VS Code, Cursor, Windsurf)

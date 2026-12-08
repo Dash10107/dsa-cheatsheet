@@ -111,38 +111,51 @@ public:
 
     void setValue(int x, bool val) { addClause(x, val, x, val); }
 
+    // Tarjan SCC on the implication graph, using an iterative DFS so that long implication
+    // chains (up to 2 * 10^6 literals) cannot overflow the call stack.
     optional<vector<bool>> solve() const {
         int m = 2 * n_;
-        vector<int> disc(m, -1), low(m, 0), comp(m, -1), st;
+        vector<int> disc(m, -1), low(m, 0), comp(m, -1), nextEdge(m, 0), st, callStack;
         vector<bool> onStack(m, false);
         int timer = 0, compCnt = 0;
 
-        auto dfs = [&](auto& self, int u) -> void {
+        auto visit = [&](int u) {
             disc[u] = low[u] = timer++;
             st.push_back(u);
             onStack[u] = true;
-            for (int v : adj_[u]) {
-                if (disc[v] == -1) {
-                    self(self, v);
-                    low[u] = min(low[u], low[v]);
-                } else if (onStack[v]) {
-                    low[u] = min(low[u], disc[v]);
-                }
-            }
-            if (low[u] == disc[u]) {
-                while (true) {
-                    int w = st.back();
-                    st.pop_back();
-                    onStack[w] = false;
-                    comp[w] = compCnt;
-                    if (w == u) break;
-                }
-                ++compCnt;
-            }
+            callStack.push_back(u);
         };
 
-        for (int i = 0; i < m; ++i) {
-            if (disc[i] == -1) dfs(dfs, i);
+        for (int root = 0; root < m; ++root) {
+            if (disc[root] != -1) continue;
+            visit(root);
+            while (!callStack.empty()) {
+                int u = callStack.back();
+                if (nextEdge[u] < static_cast<int>(adj_[u].size())) {
+                    int v = adj_[u][nextEdge[u]++];
+                    if (disc[v] == -1) {
+                        visit(v);
+                    } else if (onStack[v]) {
+                        low[u] = min(low[u], disc[v]);
+                    }
+                    continue;
+                }
+                callStack.pop_back();
+                if (!callStack.empty()) {
+                    int parent = callStack.back();
+                    low[parent] = min(low[parent], low[u]);
+                }
+                if (low[u] == disc[u]) {
+                    while (true) {
+                        int w = st.back();
+                        st.pop_back();
+                        onStack[w] = false;
+                        comp[w] = compCnt;
+                        if (w == u) break;
+                    }
+                    ++compCnt;
+                }
+            }
         }
 
         vector<bool> ans(n_, false);

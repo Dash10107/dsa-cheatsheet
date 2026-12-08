@@ -1,0 +1,4 @@
+# Copied in by scripts/build_vscode_extension.py from the repository root.
+snippets/
+LICENSE
+*.vsix

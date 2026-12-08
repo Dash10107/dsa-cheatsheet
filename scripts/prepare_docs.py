@@ -125,6 +125,18 @@ def main() -> int:
     if js_src.exists():
         shutil.copytree(js_src, DOCS_DIR / "javascripts", dirs_exist_ok=True)
 
+    # Keep verification files byte-for-byte at the published site root.
+    for verification in (ROOT / "docs").glob("google*.html"):
+        shutil.copy2(verification, DOCS_DIR / verification.name)
+
+    images_src = ROOT / "docs" / "images"
+    if images_src.exists():
+        shutil.copytree(
+            images_src,
+            DOCS_DIR / "images",
+            ignore=shutil.ignore_patterns("source"),
+        )
+
     # Auto-discover Data Structures and Algorithms topic folders
     for section_dir, section_title in (
         ("data-structures", "Data Structures"),
