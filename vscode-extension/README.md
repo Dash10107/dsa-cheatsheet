@@ -2,7 +2,7 @@
 
 Snippets for data structures and algorithms in Python, C++ and Java. Type a short trigger such as `seg`, `dsu` or `cpq` and press `Tab` to insert a tested template: segment trees, Fenwick trees, union-find, Dijkstra, LCA, KMP, fast I/O contest starters and more.
 
-The templates come from [dsa-cheatsheet](https://github.com/Dash10107/dsa-cheatsheet). Every C++ and Java template is compiled in CI, and the data structures are tested against brute-force versions. Each topic has a page explaining when to use it, its complexity and common mistakes on the [documentation site](https://dash10107.github.io/dsa-cheatsheet/).
+The templates come from [dsa-cheatsheet](https://github.com/Dash10107/dsa-cheatsheet). Every C++ and Java template is compiled in CI, and the data structures are tested against brute-force versions. The [documentation site](https://dash10107.github.io/dsa-cheatsheet/) has a page for each topic explaining when to use it, with practice problems.
 
 ## Usage
 
