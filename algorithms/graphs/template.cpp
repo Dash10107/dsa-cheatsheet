@@ -134,39 +134,51 @@ long long kruskalMstWeight(int n, vector<tuple<long long, int, int>> edges) {
 }
 
 // Tarjan's Strongly Connected Components (reverse topological order).
+// Iterative DFS, so deep graphs (e.g. a path of 10^6 vertices) cannot overflow the call stack.
 vector<vector<int>> tarjanScc(int n, const vector<vector<int>>& adj) {
-    vector<int> disc(n, -1), low(n, 0), st;
+    vector<int> disc(n, -1), low(n, 0), nextEdge(n, 0), st, callStack;
     vector<bool> onStack(n, false);
     vector<vector<int>> sccs;
     int timer = 0;
 
-    auto dfs = [&](auto& self, int u) -> void {
+    auto visit = [&](int u) {
         disc[u] = low[u] = timer++;
         st.push_back(u);
         onStack[u] = true;
-        for (int v : adj[u]) {
-            if (disc[v] == -1) {
-                self(self, v);
-                low[u] = min(low[u], low[v]);
-            } else if (onStack[v]) {
-                low[u] = min(low[u], disc[v]);
-            }
-        }
-        if (low[u] == disc[u]) {
-            vector<int> comp;
-            while (true) {
-                int w = st.back();
-                st.pop_back();
-                onStack[w] = false;
-                comp.push_back(w);
-                if (w == u) break;
-            }
-            sccs.push_back(std::move(comp));
-        }
+        callStack.push_back(u);
     };
 
-    for (int i = 0; i < n; ++i) {
-        if (disc[i] == -1) dfs(dfs, i);
+    for (int root = 0; root < n; ++root) {
+        if (disc[root] != -1) continue;
+        visit(root);
+        while (!callStack.empty()) {
+            int u = callStack.back();
+            if (nextEdge[u] < static_cast<int>(adj[u].size())) {
+                int v = adj[u][nextEdge[u]++];
+                if (disc[v] == -1) {
+                    visit(v);
+                } else if (onStack[v]) {
+                    low[u] = min(low[u], disc[v]);
+                }
+                continue;
+            }
+            callStack.pop_back();
+            if (!callStack.empty()) {
+                int parent = callStack.back();
+                low[parent] = min(low[parent], low[u]);
+            }
+            if (low[u] == disc[u]) {
+                vector<int> comp;
+                while (true) {
+                    int w = st.back();
+                    st.pop_back();
+                    onStack[w] = false;
+                    comp.push_back(w);
+                    if (w == u) break;
+                }
+                sccs.push_back(std::move(comp));
+            }
+        }
     }
     return sccs;
 }
