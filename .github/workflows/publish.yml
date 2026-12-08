@@ -1,7 +1,7 @@
 name: Publish Packages (PyPI & npm)
 
-# Publishes `dsa-cheatsheet` to PyPI (via OIDC Trusted Publishing) and npm
-# when a GitHub Release is published or triggered manually via workflow_dispatch.
+# Publishes `dsa-cheatsheet` to PyPI and npm via OIDC Trusted Publishing
+# (no static API tokens required) when a GitHub Release is published or triggered manually.
 on:
   release:
     types: [published]
@@ -83,15 +83,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-          registry-url: "https://registry.npmjs.org"
+      - name: Upgrade npm CLI to >=11.5.1 (required for OIDC Trusted Publishing)
+        run: npm install -g npm@latest && npm --version
       - name: Stage package README for npmjs.com (absolute links, no raw LaTeX)
         run: cp PACKAGE_README.md README.md
-      - name: Publish to npm
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
-            echo "::error::NPM_TOKEN secret is not configured."
-            exit 1
-          fi
-          npm publish --provenance --access public
+      - name: Publish to npm (OIDC Trusted Publishing)
+        run: npm publish --provenance --access public
