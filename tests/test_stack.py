@@ -77,6 +77,11 @@ def test_evaluate_reverse_polish_notation() -> None:
     assert stack_mod.evaluate_reverse_polish_notation([]) == 0
 
 
+def test_evaluate_reverse_polish_notation_truncates_toward_zero() -> None:
+    assert stack_mod.evaluate_reverse_polish_notation(["-7", "2", "/"]) == -3
+    assert stack_mod.evaluate_reverse_polish_notation(["7", "-2", "/"]) == -3
+
+
 # --- next_greater_element ----------------------------------------------------
 
 
@@ -129,3 +134,22 @@ def test_next_greater_element_matches_naive_on_random_inputs() -> None:
         n1 = rng.randint(0, n2)
         nums1 = rng.sample(nums2, n1)
         assert stack_mod.next_greater_element(nums1, nums2) == _naive_next_greater(nums1, nums2)
+
+
+def _naive_daily_temperatures(temps: list[int]) -> list[int]:
+    result = []
+    for i in range(len(temps)):
+        wait = 0
+        for j in range(i + 1, len(temps)):  # look at the following days
+            if temps[j] > temps[i]:  # first warmer day
+                wait = j - i
+                break
+        result.append(wait)
+    return result
+
+
+def test_daily_temperatures_matches_naive_on_random_inputs() -> None:
+    rng = random.Random(77)
+    for _ in range(300):
+        temps = [rng.randint(30, 40) for _ in range(rng.randint(0, 20))]
+        assert stack_mod.daily_temperatures(temps) == _naive_daily_temperatures(temps)
