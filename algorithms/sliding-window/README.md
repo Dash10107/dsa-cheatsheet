@@ -1,6 +1,7 @@
 # Sliding Window Pattern
 
 > **Templates:** [Python (`template.py`)](./template.py) · [C++20 (`template.cpp`)](./template.cpp) · [Java (`Template.java`)](./Template.java)
+> **Quick insert:** `dsa get sliding-window --lang py --copy` (`pip install dsa-templates` · `npx dsa-templates`) or type `sw` + `Tab` with the [VS Code extension](https://marketplace.visualstudio.com/items?itemName=dash10107.dsa-templates).
 
 Sliding Window maintains a dynamic contiguous subarray or substring `[left, right]` by expanding `right` and shrinking `left`, turning naive $O(N^2)$ subarray checks into $O(N)$ (or $O(N \log K)$ when combined with a balanced heap/BST).
 

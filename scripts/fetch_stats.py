@@ -173,6 +173,26 @@ def fetch_vscode() -> dict[str, Any]:
     return out
 
 
+def fetch_openvsx() -> dict[str, Any]:
+    namespace, name = VSCODE_EXT.split(".", 1)
+    status, data = _http_json(f"https://open-vsx.org/api/{namespace}/{name}")
+    out: dict[str, Any] = {
+        "extension": VSCODE_EXT,
+        "version": None,
+        "downloads": 0,
+        "status": "ok",
+    }
+    if status == 404:
+        out["status"] = "not published yet"
+        return out
+    if status != 200 or not isinstance(data, dict):
+        out["status"] = f"unavailable (HTTP {status})"
+        return out
+    out["version"] = data.get("version")
+    out["downloads"] = int(data.get("downloadCount", 0))
+    return out
+
+
 def fetch_github() -> dict[str, Any]:
     headers: dict[str, str] = {}
     token = os.environ.get("GITHUB_TOKEN")
@@ -230,6 +250,7 @@ def render_markdown(stats: dict[str, Any]) -> str:
     p = stats["pypi"]
     n = stats["npm"]
     v = stats["vscode"]
+    o = stats["openvsx"]
     g = stats["github"]
     lines = [
         f"# `dsa-templates` & `dsa-cheatsheet` Stats ({stats['fetched_at_utc']})",
@@ -252,6 +273,10 @@ def render_markdown(stats: dict[str, Any]) -> str:
             f"| [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName={VSCODE_EXT}) | "
             f"`{_fmt(v['version'])}` | — | — | — | {_fmt(v['installs'])} installs · "
             f"{_fmt(v['downloads'])} downloads ({_fmt(v['updates'])} updates) | {v['status']} |"
+        ),
+        (
+            f"| [Open VSX](https://open-vsx.org/extension/{VSCODE_EXT.replace('.', '/')}) | "
+            f"`{_fmt(o['version'])}` | — | — | — | {_fmt(o['downloads'])} downloads | {o['status']} |"
         ),
         "",
         "## GitHub Repository",
@@ -282,6 +307,7 @@ def render_text(stats: dict[str, Any]) -> str:
     p = stats["pypi"]
     n = stats["npm"]
     v = stats["vscode"]
+    o = stats["openvsx"]
     g = stats["github"]
     lines = [
         f"=== dsa-templates / dsa-cheatsheet stats ({stats['fetched_at_utc']}) ===",
@@ -292,6 +318,8 @@ def render_text(stats: dict[str, Any]) -> str:
         f"  day: {_fmt(n['last_day'])} | week: {_fmt(n['last_week'])} | month: {_fmt(n['last_month'])} | total (since {LAUNCH_DATE}): {_fmt(n['total_since_launch'])}",
         f"VS Code Marketplace ({VSCODE_EXT} v{_fmt(v['version'])}) [{v['status']}]:",
         f"  installs: {_fmt(v['installs'])} | downloads: {_fmt(v['downloads'])} | updates: {_fmt(v['updates'])} | rating: {_fmt(v['rating'])} ({_fmt(v['rating_count'])} ratings)",
+        f"Open VSX ({VSCODE_EXT} v{_fmt(o['version'])}) [{o['status']}]:",
+        f"  downloads: {_fmt(o['downloads'])}",
         f"GitHub ({GH_REPO}):",
         f"  stars: {_fmt(g['stars'])} | forks: {_fmt(g['forks'])} | open issues/PRs: {_fmt(g['open_issues'])}",
     ]
@@ -320,6 +348,7 @@ def main() -> int:
         "pypi": fetch_pypi(),
         "npm": fetch_npm(),
         "vscode": fetch_vscode(),
+        "openvsx": fetch_openvsx(),
         "github": fetch_github(),
     }
 

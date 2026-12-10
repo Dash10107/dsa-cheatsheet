@@ -52,7 +52,20 @@ def title_from_slug(slug: str) -> str:
     return special.get(slug, slug.replace("-", " ").title())
 
 
-def build_topic_page(topic_dir: Path) -> str:
+def load_registry_by_dir() -> dict[str, list[dict[str, object]]]:
+    """Map relative topic folder paths (e.g. `data-structures/heap`) to registry entries."""
+    reg_path = ROOT / "registry.json"
+    if not reg_path.exists():
+        return {}
+    by_dir: dict[str, list[dict[str, object]]] = {}
+    for item in json.loads(reg_path.read_text(encoding="utf-8")).get("templates", []):
+        dirs = {str(Path(rel).parent.as_posix()) for rel in item.get("files", {}).values()}
+        for d in dirs:
+            by_dir.setdefault(d, []).append(item)
+    return by_dir
+
+
+def build_topic_page(topic_dir: Path, reg_entries: list[dict[str, object]] | None = None) -> str:
     readme = topic_dir / "README.md"
     body = (
         readme.read_text(encoding="utf-8", errors="replace").strip()
@@ -69,8 +82,25 @@ def build_topic_page(topic_dir: Path) -> str:
             indented = "\n".join(f"    {line}" if line else "" for line in code.splitlines())
             tabs.append(f'=== "{tab_title}"\n\n    ```{fence}\n{indented}\n    ```')
 
+    if reg_entries:
+        first = reg_entries[0]
+        tid = first["id"]
+        trig = first.get("short_prefix") or first["prefix"]
+        tip = (
+            '\n\n!!! tip "Insert this template in 1 second"\n'
+            f"    Copy via CLI: `dsa get {tid} --copy` (`pip install dsa-templates` · `npx dsa-templates`) "
+            f"or type `{trig}` + `Tab` with the "
+            "[DSA Templates VS Code extension](https://marketplace.visualstudio.com/items?itemName=dash10107.dsa-templates)."
+        )
+    else:
+        tip = (
+            '\n\n!!! tip "Use these templates faster in VS Code or the terminal"\n'
+            "    Install the [DSA Templates VS Code extension](https://marketplace.visualstudio.com/items?itemName=dash10107.dsa-templates) "
+            "(`ext install dash10107.dsa-templates`) or the zero-dependency CLI (`pip install dsa-templates` · `npx dsa-templates setup`)."
+        )
+
     if tabs:
-        body += "\n\n---\n\n## Verified Code Templates\n\n" + "\n\n".join(tabs) + "\n"
+        body += tip + "\n\n---\n\n## Verified Code Templates\n\n" + "\n\n".join(tabs) + "\n"
     else:
         body += "\n"
     return body
@@ -137,6 +167,8 @@ def main() -> int:
             ignore=shutil.ignore_patterns("source"),
         )
 
+    reg_by_dir = load_registry_by_dir()
+
     # Auto-discover Data Structures and Algorithms topic folders
     for section_dir, section_title in (
         ("data-structures", "Data Structures"),
@@ -148,7 +180,7 @@ def main() -> int:
         entries: list[tuple[str, str]] = []
         for topic in sorted(p for p in base.iterdir() if p.is_dir() and not p.name.startswith(".")):
             out_rel = f"{section_dir}/{topic.name}.md"
-            write_page(out_rel, build_topic_page(topic))
+            write_page(out_rel, build_topic_page(topic, reg_by_dir.get(f"{section_dir}/{topic.name}")))
             entries.append((title_from_slug(topic.name), out_rel))
         if entries:
             nav.append((section_title, entries))

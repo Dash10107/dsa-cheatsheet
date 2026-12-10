@@ -1,6 +1,7 @@
 # Arrays Data Structure
 
 > **Templates:** [Python (`template.py`)](./template.py) · [Python Full Impl (`implementation.py`)](./implementation.py) · [C++20 (`template.cpp`)](./template.cpp) · [Java (`Template.java`)](./Template.java)
+> **Fast setup:** Install [**DSA Templates** for VS Code](https://marketplace.visualstudio.com/items?itemName=dash10107.dsa-templates) (`ext install dash10107.dsa-templates`) or the CLI (`pip install dsa-templates` · `npx dsa-templates setup`).
 
 Arrays store elements in contiguous memory, giving $O(1)$ random access and superior CPU cache locality. Almost every linear-time interview and competitive programming pattern builds directly on top of arrays.
 
