@@ -8,11 +8,13 @@ Use it to prepare for coding interviews, practise on LeetCode, Codeforces and CS
 
 [![CI](https://github.com/Dash10107/dsa-cheatsheet/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Dash10107/dsa-cheatsheet/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/dsa-templates?label=PyPI)](https://pypi.org/project/dsa-templates/)
+[![PyPI Downloads](https://img.shields.io/pypi/dm/dsa-templates?label=PyPI%20downloads)](https://pepy.tech/projects/dsa-templates)
 [![npm](https://img.shields.io/npm/v/dsa-templates?label=npm)](https://www.npmjs.com/package/dsa-templates)
+[![npm Downloads](https://img.shields.io/npm/dm/dsa-templates?label=npm%20downloads)](https://npm-stat.com/charts.html?package=dsa-templates)
 [![VS Code Marketplace](https://img.shields.io/badge/VS%20Code-Marketplace-007ACC?logo=visualstudiocode)](https://marketplace.visualstudio.com/items?itemName=dash10107.dsa-templates)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-**[Documentation site](https://dash10107.github.io/dsa-cheatsheet/)** · [Beginner guide](./docs/start-here.md) · [CLI guide](./docs/cli.md) · [Snippet reference](./docs/snippets-reference.md) · [Contributing](./CONTRIBUTING.md)
+**[Documentation site](https://dash10107.github.io/dsa-cheatsheet/)** · [Beginner guide](./docs/start-here.md) · [CLI guide](./docs/cli.md) · [Snippet reference](./docs/snippets-reference.md) · [Discussions](https://github.com/Dash10107/dsa-cheatsheet/discussions) · [Contributing](./CONTRIBUTING.md)
 
 ---
 
@@ -182,7 +184,7 @@ Found a wrong answer, an overflow or a missing edge case? Please [open an issue]
 
 ## Contributing
 
-Contributions are welcome: bug fixes, Java ports, new tests, clearer explanations, or better practice problems. Java ports of the advanced topics are a good first contribution; see the [`good first issue`](https://github.com/Dash10107/dsa-cheatsheet/labels/good%20first%20issue) label.
+Contributions are welcome: bug fixes, unit tests, clearer explanations, Library Checker verifications, and Java ports. Pick any unassigned [`good first issue`](https://github.com/Dash10107/dsa-cheatsheet/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22+no%3Aassignee) and comment **`/take`** to have the bot assign it to you automatically — or ask a question in [Discussions](https://github.com/Dash10107/dsa-cheatsheet/discussions).
 
 ```bash
 git clone https://github.com/Dash10107/dsa-cheatsheet.git
@@ -191,6 +193,10 @@ make check   # runs Python tests, compiles C++20 and Java, and checks links
 ```
 
 [CONTRIBUTING.md](./CONTRIBUTING.md) describes the expected folder layout and quality checklist. The [roadmap](./ROADMAP.md) lists what's planned.
+
+### Contributors
+
+[![Contributors](https://contrib.rocks/image?repo=Dash10107/dsa-cheatsheet)](https://github.com/Dash10107/dsa-cheatsheet/graphs/contributors)
 
 ## License
 

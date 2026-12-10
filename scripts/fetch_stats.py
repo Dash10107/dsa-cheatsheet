@@ -142,6 +142,7 @@ def fetch_vscode() -> dict[str, Any]:
         "extension": VSCODE_EXT,
         "version": None,
         "installs": 0,
+        "downloads": 0,
         "updates": 0,
         "rating": None,
         "rating_count": 0,
@@ -164,6 +165,7 @@ def fetch_vscode() -> dict[str, Any]:
 
     stats = {s["statisticName"]: s["value"] for s in ext.get("statistics") or []}
     out["installs"] = int(stats.get("install", 0))
+    out["downloads"] = int(stats.get("downloadCount", 0))
     out["updates"] = int(stats.get("updateCount", 0))
     out["rating_count"] = int(stats.get("ratingcount", 0))
     if "weightedRating" in stats and out["rating_count"] > 0:
@@ -248,8 +250,8 @@ def render_markdown(stats: dict[str, Any]) -> str:
         ),
         (
             f"| [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName={VSCODE_EXT}) | "
-            f"`{_fmt(v['version'])}` | — | — | — | {_fmt(v['installs'])} installs "
-            f"({_fmt(v['updates'])} updates) | {v['status']} |"
+            f"`{_fmt(v['version'])}` | — | — | — | {_fmt(v['installs'])} installs · "
+            f"{_fmt(v['downloads'])} downloads ({_fmt(v['updates'])} updates) | {v['status']} |"
         ),
         "",
         "## GitHub Repository",
@@ -289,7 +291,7 @@ def render_text(stats: dict[str, Any]) -> str:
         f"npm ({NPM_PKG} v{_fmt(n['version'])}) [{n['status']}]:",
         f"  day: {_fmt(n['last_day'])} | week: {_fmt(n['last_week'])} | month: {_fmt(n['last_month'])} | total (since {LAUNCH_DATE}): {_fmt(n['total_since_launch'])}",
         f"VS Code Marketplace ({VSCODE_EXT} v{_fmt(v['version'])}) [{v['status']}]:",
-        f"  installs: {_fmt(v['installs'])} | updates: {_fmt(v['updates'])} | rating: {_fmt(v['rating'])} ({_fmt(v['rating_count'])} ratings)",
+        f"  installs: {_fmt(v['installs'])} | downloads: {_fmt(v['downloads'])} | updates: {_fmt(v['updates'])} | rating: {_fmt(v['rating'])} ({_fmt(v['rating_count'])} ratings)",
         f"GitHub ({GH_REPO}):",
         f"  stars: {_fmt(g['stars'])} | forks: {_fmt(g['forks'])} | open issues/PRs: {_fmt(g['open_issues'])}",
     ]
