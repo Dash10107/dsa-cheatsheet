@@ -1,31 +1,66 @@
 name: Welcome Contributors
 
+# Greets first-time external contributors when they open an issue or pull request.
+# Uses SHA-pinned actions/github-script (no legacy Docker container) and skips maintainers/bots.
 on:
   issues:
     types: [opened]
-  pull_request_target:
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
     types: [opened]
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   greeting:
     name: Greet first-time contributor
+    if: >-
+      (github.event_name == 'issues' &&
+        github.event.issue.user.type != 'Bot' &&
+        github.event.issue.author_association != 'OWNER' &&
+        github.event.issue.author_association != 'MEMBER' &&
+        github.event.issue.author_association != 'COLLABORATOR') ||
+      (github.event_name == 'pull_request_target' &&
+        github.event.pull_request.user.type != 'Bot' &&
+        github.event.pull_request.author_association != 'OWNER' &&
+        github.event.pull_request.author_association != 'MEMBER' &&
+        github.event.pull_request.author_association != 'COLLABORATOR')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       issues: write
       pull-requests: write
     steps:
-      - uses: actions/first-interaction@v1
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-          issue-message: >-
-            Thanks for opening your first issue on `dsa-cheatsheet`! A maintainer will
-            review it soon. If you'd like to claim a `good first issue` (such as a Java
-            template port), feel free to comment on the ticket.
-          pr-message: >-
-            Thanks for your first pull request to `dsa-cheatsheet`! CI will automatically
-            verify Python, C++20, Java 21, and Markdown links. Please make sure your PR
-            checklist is filled out—a maintainer will review shortly.
+          script: |
+            const isPR = context.eventName === "pull_request_target";
+            const item = isPR ? context.payload.pull_request : context.payload.issue;
+            const user = item.user.login;
+
+            // Check if this is the contributor's first issue or PR in this repo.
+            const { data: prior } = await github.rest.issues.listForRepo({
+              ...context.repo,
+              creator: user,
+              state: "all",
+              per_page: 5,
+            });
+            const matching = prior.filter((i) =>
+              isPR ? Boolean(i.pull_request) : !i.pull_request,
+            );
+            if (matching.length > 1) {
+              return;
+            }
+
+            const body = isPR
+              ? `Thanks for opening your first pull request to \`dsa-cheatsheet\`, @${user}! ` +
+                "CI will verify Python tests, C++20 compilation, Java 21 compilation, and Markdown links automatically. " +
+                "A maintainer will review shortly — feel free to ask any questions in [Discussions](https://github.com/Dash10107/dsa-cheatsheet/discussions)."
+              : `Thanks for opening your first issue on \`dsa-cheatsheet\`, @${user}! ` +
+                "A maintainer will take a look soon. If you'd like to claim any unassigned `good first issue`, " +
+                "just comment `/take` on it and our bot will assign it to you automatically.";
+
+            await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number: item.number,
+              body,
+            });
