@@ -230,3 +230,53 @@ def test_python_cli_init_non_interactive_and_piped_stdin(
     assert not (snip_dir2 / "dsa-cheatsheet-python.code-snippets").exists()
     assert (ws2 / "practice-1" / "A.py").exists()
     assert "[PASS]" in captured2.err
+
+def test_cli_init_invalid_lang_and_piped_retry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ws = tmp_path / "ws-invalid"
+    ws.mkdir()
+    monkeypatch.chdir(ws)
+
+    assert cli_main(["init", "--non-interactive", "--lang", "rust"]) == 1
+    err1 = capsys.readouterr().err
+    assert "Unsupported language" in err1
+
+    assert cli_main(["init", "--lang", "rust"]) == 1
+    err2 = capsys.readouterr().err
+    assert "Unsupported language" in err2
+
+    # Supported alias works and piped invalid answer retries cleanly
+    monkeypatch.setattr("sys.stdin", io.StringIO("rust\njava\nn\ny\n"))
+    assert cli_main(["init", "--lang", "python"]) == 0
+    out3 = capsys.readouterr().out
+    assert "Please try again." in out3
+    assert (ws / "practice-1" / "A.java").exists()
+    assert not (ws / "practice-1" / "A.py").exists()
+
+    if shutil.which("node") is not None:
+        bin_path = str(ROOT / "bin" / "dsa.mjs")
+        r_bad = subprocess.run(
+            ["node", bin_path, "init", "--non-interactive", "--lang", "rust"],
+            cwd=ws,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        assert r_bad.returncode == 1
+        assert "Unsupported language" in r_bad.stderr
+
+        ws_node = tmp_path / "ws-node-retry"
+        ws_node.mkdir()
+        r_retry = subprocess.run(
+            ["node", bin_path, "init"],
+            cwd=ws_node,
+            input="rust\njava\nn\ny\n",
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=True,
+        )
+        assert "Please try again." in r_retry.stdout
+        assert (ws_node / "practice-1" / "A.java").exists()
+        assert not (ws_node / "practice-1" / "A.py").exists()

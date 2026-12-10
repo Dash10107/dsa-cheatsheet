@@ -278,13 +278,18 @@ def _prompt_yes_no(prompt: str, default: bool = True) -> bool:
 
 
 def cmd_init(args: argparse.Namespace) -> int:
+    try:
+        default_lang = normalize_lang(args.lang or "py")
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+
     if args.non_interactive:
-        lang = normalize_lang(args.lang or "py")
+        lang = default_lang
         install_snips = not args.no_snippets
         create_practice = not args.no_practice
     else:
         print("Welcome to dsa-templates! Let's get you set up in 3 quick steps.\n")
-        default_lang = normalize_lang(args.lang or "py")
         while True:
             raw_lang = _prompt_choice(
                 f"1/3 Preferred language (py / cpp / java) [{default_lang}]: ",

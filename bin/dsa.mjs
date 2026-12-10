@@ -603,13 +603,20 @@ async function cmdInit(flags) {
   let installSnips;
   let createPractice;
 
+  let defaultLang;
+  try {
+    defaultLang = normalizeLang(flags.lang || "py");
+  } catch (err) {
+    console.error(err.message);
+    return 1;
+  }
+
   if (flags["non-interactive"]) {
-    lang = normalizeLang(flags.lang || "py");
+    lang = defaultLang;
     installSnips = !flags["no-snippets"];
     createPractice = !flags["no-practice"];
   } else {
     console.log("Welcome to dsa-templates! Let's get you set up in 3 quick steps.\n");
-    const defaultLang = normalizeLang(flags.lang || "py");
     const prompter = createLinePrompter();
     try {
       while (true) {
@@ -625,10 +632,6 @@ async function cmdInit(flags) {
           break;
         } catch (err) {
           console.log(`${err.message} Please try again.`);
-          if (!process.stdin.isTTY) {
-            lang = defaultLang;
-            break;
-          }
         }
       }
 

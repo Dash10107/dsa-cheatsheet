@@ -30,17 +30,18 @@ dsa init   # or `dsa setup` for snippets only
 npx dsa-templates init   # or `npx dsa-templates setup` for snippets only
 ```
 
-You only need **3 commands** for every contest or practice session:
+You only need **3 commands** for every new contest or practice session:
 
 ```bash
-# 1. Create a practice/contest folder with starter files + input.txt
-dsa new practice-1 A B C --lang py     # use --lang cpp or --lang java if preferred
+# 1. Create a new practice/contest folder with starter files + input.txt
+dsa new round-1 A B C --lang py        # use --lang cpp or --lang java if preferred
 
-# 2. Paste sample input into practice-1/input.txt
-#    (Optional: paste expected output into practice-1/expected.txt)
+# 2. Paste sample input into round-1/input.txt
+#    (Optional: paste expected output into round-1/expected.txt — if reusing
+#     practice-1/ from `dsa init`, update or delete practice-1/expected.txt first)
 
 # 3. Compile (if C++/Java), run against input.txt, time in ms, and auto-check!
-dsa run practice-1/A.py
+dsa run round-1/A.py
 ```
 
 Inside VS Code, just type a short trigger + **`Tab`** to insert clean boilerplate:
