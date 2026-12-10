@@ -33,10 +33,11 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 
 ---
 
-## 2. All 9 Commands at a Glance
+## 2. All 10 Commands at a Glance
 
 | Command | Example | What it does |
 | :--- | :--- | :--- |
+| **`dsa init`** | `dsa init` | Interactive beginner wizard: chooses your language (`py`/`cpp`/`java`), installs editor snippets, scaffolds `practice-1/`, and runs your first `[PASS]` check (`--non-interactive` supported). |
 | **`dsa setup`** | `dsa setup` | Auto-detects VS Code, Cursor & Windsurf and installs snippet files cleanly without touching your personal snippets. |
 | **`dsa new`** | `dsa new round-999 A B C D --lang py --stress` | Scaffolds a contest folder with fast I/O starter files (`A`–`D`), `input.txt`, and an optional stress tester. |
 | **`dsa run`** | `dsa run round-999/A.cpp` | Compiles C++20 (`-std=c++20 -O2 -Wall -Wextra -DLOCAL`) or Java, feeds `input.txt`, prints runtime in ms, flags TLE, and diffs `expected.txt` if present. |
@@ -52,6 +53,9 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 ## 3. Your first contest
 
 ```bash
+# Fastest 60-second start (interactive wizard: language + snippets + practice-1/ + first [PASS] run):
+dsa init
+
 # Step 1: One-time editor snippet install (VS Code, Cursor, Windsurf)
 dsa setup
 

@@ -24,10 +24,10 @@ New to Data Structures, Algorithms, LeetCode, or Codeforces? **You don't need to
 ```bash
 # Python users
 pip install dsa-templates
-dsa setup
+dsa init   # or `dsa setup` for snippets only
 
 # Node.js users (no global install needed)
-npx dsa-templates setup
+npx dsa-templates init   # or `npx dsa-templates setup` for snippets only
 ```
 
 You only need **3 commands** for every contest or practice session:
@@ -50,7 +50,7 @@ Inside VS Code, just type a short trigger + **`Tab`** to insert clean boilerplat
 - `dsu` + `Tab` — Disjoint Set Union (Union-Find)
 - `compress` + `Tab` — Coordinate Compression (shrink values up to $\pm 10^{18}$)
 
-See all 9 commands in the [CLI & VS Code Setup Guide](cli.md) or browse every trigger in the [VS Code Snippets Reference](snippets-reference.md).
+See all 10 commands in the [CLI & VS Code Setup Guide](cli.md) or browse every trigger in the [VS Code Snippets Reference](snippets-reference.md).
 
 ---
 

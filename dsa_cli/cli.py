@@ -2,6 +2,7 @@
 Command-line interface for `dsa-templates` (`dsa` / `dsa-templates`).
 
 Designed for beginners, First-Year Engineers (FEs), and competitive programmers:
+- `dsa init`        Interactive 60-second beginner setup wizard
 - `dsa setup`       One-command VS Code / Cursor / Windsurf snippet setup + quick cheat card
 - `dsa new`         Scaffold a contest folder (A.py, B.py, C.py, D.py, input.txt)
 - `dsa list`        Browse all available templates and VS Code prefixes
@@ -253,12 +254,117 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
     return 0
 
 
+def _prompt_choice(prompt: str, default: str) -> str:
+    try:
+        raw = input(prompt).strip()
+    except EOFError:
+        return default
+    return raw if raw else default
+
+
+def _prompt_yes_no(prompt: str, default: bool = True) -> bool:
+    while True:
+        try:
+            raw = input(prompt).strip().lower()
+        except EOFError:
+            return default
+        if not raw:
+            return default
+        if raw in ("y", "yes"):
+            return True
+        if raw in ("n", "no"):
+            return False
+        print("Please enter 'y' or 'n'.")
+
+
+def cmd_init(args: argparse.Namespace) -> int:
+    if args.non_interactive:
+        lang = normalize_lang(args.lang or "py")
+        install_snips = not args.no_snippets
+        create_practice = not args.no_practice
+    else:
+        print("Welcome to dsa-templates! Let's get you set up in 3 quick steps.\n")
+        default_lang = normalize_lang(args.lang or "py")
+        while True:
+            raw_lang = _prompt_choice(
+                f"1/3 Preferred language (py / cpp / java) [{default_lang}]: ",
+                default_lang,
+            )
+            try:
+                lang = normalize_lang(raw_lang)
+                break
+            except ValueError as exc:
+                print(f"{exc} Please try again.")
+
+        install_snips = _prompt_yes_no(
+            "2/3 Install VS Code / Cursor / Windsurf snippets now? [Y/n]: ",
+            default=True,
+        )
+        create_practice = _prompt_yes_no(
+            f"3/3 Create sample {args.folder}/ folder and run a first test? [Y/n]: ",
+            default=True,
+        )
+        print()
+
+    if install_snips:
+        setup_args = argparse.Namespace(
+            lang="all",
+            editor=args.editor,
+            dir=args.dir,
+            prefix_only=False,
+        )
+        rc = cmd_setup(setup_args)
+        if rc != 0:
+            return rc
+        print()
+
+    if create_practice:
+        practice_dir = Path(args.folder)
+        ext = {"py": ".py", "cpp": ".cpp", "java": ".java"}[lang]
+        created = scaffold_contest(
+            contest_dir=practice_dir,
+            problems=["A"],
+            lang=lang,
+            fast_py=False,
+            include_stress=False,
+            force=args.force,
+        )
+        exp_file = practice_dir / "expected.txt"
+        if not exp_file.exists() or args.force:
+            exp_file.write_text("6\n", encoding="utf-8")
+            created.append(exp_file)
+
+        print(f"Scaffolded sample workspace in {args.folder}/:")
+        for p in created:
+            print(f"  + {p}")
+
+        target_file = practice_dir / f"A{ext}"
+        if lang == "cpp" and not (shutil.which("g++") or shutil.which("clang++")):
+            print(
+                f"Note: C++ compiler (g++/clang++) not found locally — install one and run `dsa run {target_file}` (check with `dsa doctor`)."
+            )
+            return 0
+        if lang == "java" and not shutil.which("javac"):
+            print(
+                f"Note: Java compiler (javac) not found locally — install JDK 17+ and run `dsa run {target_file}` (check with `dsa doctor`)."
+            )
+            return 0
+
+        print(f"\nRunning your first test (`dsa run {target_file}`)...")
+        return run_solution(file_path=target_file)
+
+    if not install_snips:
+        print("Setup complete! Run `dsa --help` anytime to explore commands.")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="dsa",
         description="Beginner-friendly CLI & VS Code snippet manager for DSA & Competitive Programming.",
         epilog=(
             "Quick start for beginners:\n"
+            "  dsa init                               Interactive 60-second beginner setup wizard\n"
             "  dsa setup                              Install VS Code / Cursor / Windsurf snippets\n"
             "  dsa new round-1 A B C D --lang py      Scaffold contest files + input.txt\n"
             "  dsa run round-1/A.py                   Compile (if C++/Java), run with input.txt, time in ms\n"
@@ -268,6 +374,31 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("-V", "--version", action="version", version=f"dsa-templates {__version__}")
     sub = parser.add_subparsers(dest="command")
+
+    # init
+    p_init = sub.add_parser(
+        "init", help="Interactive beginner wizard (language, snippets, sample practice-1/, first run)"
+    )
+    p_init.add_argument(
+        "--non-interactive",
+        action="store_true",
+        help="Skip interactive prompts and use defaults or provided flags",
+    )
+    p_init.add_argument(
+        "-l", "--lang", default=None, help="Preferred language: py, cpp, java (default: py)"
+    )
+    p_init.add_argument(
+        "--editor",
+        default="auto",
+        choices=("auto", "vscode", "cursor", "windsurf", "insiders", "local"),
+        help="Target editor for snippets (default: auto)",
+    )
+    p_init.add_argument("--dir", help="Install snippets into an explicit directory path")
+    p_init.add_argument("--folder", default="practice-1", help="Sample practice folder name (default: practice-1)")
+    p_init.add_argument("--no-snippets", action="store_true", help="Skip snippet installation in non-interactive mode")
+    p_init.add_argument("--no-practice", action="store_true", help="Skip sample folder creation in non-interactive mode")
+    p_init.add_argument("-f", "--force", action="store_true", help="Overwrite existing practice files")
+    p_init.set_defaults(func=cmd_init)
 
     # setup
     p_setup = sub.add_parser("setup", help="One-command VS Code / Cursor / Windsurf snippet setup")

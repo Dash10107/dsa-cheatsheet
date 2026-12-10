@@ -10,6 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import readline from "node:readline/promises";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -233,7 +234,7 @@ function formatTable(items) {
 function parseFlags(argv) {
   const positional = [];
   const flags = {};
-  const boolFlags = new Set(["copy", "full", "fast", "stress", "force", "prefix-only", "pypy", "help", "version"]);
+  const boolFlags = new Set(["copy", "full", "fast", "stress", "force", "prefix-only", "pypy", "non-interactive", "no-snippets", "no-practice", "help", "version"]);
   for (let i = 0; i < argv.length; i++) {
     const tok = argv[i];
     if (tok.startsWith("--")) {
@@ -269,6 +270,7 @@ function printHelp() {
   console.log(`dsa-templates v${PKG.version} — Beginner-friendly DSA & CP CLI + VS Code Snippets
 
 Usage:
+  dsa init [--non-interactive] [--lang py|cpp|java] [--editor ...] [--dir PATH]
   dsa setup [--editor auto|vscode|cursor|windsurf|local] [--lang all|py|cpp|java] [--prefix-only]
   dsa new <folder> [A B C D ...] [--lang py|cpp|java] [--fast] [--stress] [--force]
   dsa run <file> [--in input.txt] [--expected expected.txt] [--pypy] [--timeout 5]
@@ -280,6 +282,7 @@ Usage:
   dsa doctor
 
 Quick start for beginners:
+  dsa init                           Interactive 60-second beginner setup wizard
   dsa setup                          Install VS Code / Cursor / Windsurf snippets
   dsa new round-1 A B C D --lang py  Scaffold contest files + input.txt
   dsa run round-1/A.py               Compile (if C++/Java), run with input.txt, time in ms
@@ -568,7 +571,173 @@ function cmdDoctor() {
   return 0;
 }
 
-function main() {
+function createLinePrompter() {
+  if (process.stdin.isTTY) {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    return {
+      async ask(question) {
+        return await rl.question(question);
+      },
+      close() {
+        rl.close();
+      },
+    };
+  }
+  const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
+  const it = rl[Symbol.asyncIterator]();
+  return {
+    async ask(question) {
+      process.stdout.write(question);
+      const { value, done } = await it.next();
+      return done ? "" : value;
+    },
+    close() {
+      rl.close();
+    },
+  };
+}
+
+async function cmdInit(flags) {
+  const folder = flags.folder || "practice-1";
+  let lang;
+  let installSnips;
+  let createPractice;
+
+  if (flags["non-interactive"]) {
+    lang = normalizeLang(flags.lang || "py");
+    installSnips = !flags["no-snippets"];
+    createPractice = !flags["no-practice"];
+  } else {
+    console.log("Welcome to dsa-templates! Let's get you set up in 3 quick steps.\n");
+    const defaultLang = normalizeLang(flags.lang || "py");
+    const prompter = createLinePrompter();
+    try {
+      while (true) {
+        const rawLang = (
+          await prompter.ask(`1/3 Preferred language (py / cpp / java) [${defaultLang}]: `)
+        ).trim();
+        if (!rawLang) {
+          lang = defaultLang;
+          break;
+        }
+        try {
+          lang = normalizeLang(rawLang);
+          break;
+        } catch (err) {
+          console.log(`${err.message} Please try again.`);
+          if (!process.stdin.isTTY) {
+            lang = defaultLang;
+            break;
+          }
+        }
+      }
+
+      while (true) {
+        const rawSnip = (
+          await prompter.ask("2/3 Install VS Code / Cursor / Windsurf snippets now? [Y/n]: ")
+        )
+          .trim()
+          .toLowerCase();
+        if (!rawSnip || rawSnip === "y" || rawSnip === "yes") {
+          installSnips = true;
+          break;
+        }
+        if (rawSnip === "n" || rawSnip === "no") {
+          installSnips = false;
+          break;
+        }
+        console.log("Please enter 'y' or 'n'.");
+      }
+
+      while (true) {
+        const rawPrac = (
+          await prompter.ask(`3/3 Create sample ${folder}/ folder and run a first test? [Y/n]: `)
+        )
+          .trim()
+          .toLowerCase();
+        if (!rawPrac || rawPrac === "y" || rawPrac === "yes") {
+          createPractice = true;
+          break;
+        }
+        if (rawPrac === "n" || rawPrac === "no") {
+          createPractice = false;
+          break;
+        }
+        console.log("Please enter 'y' or 'n'.");
+      }
+    } finally {
+      prompter.close();
+    }
+    console.log("");
+  }
+
+  if (installSnips) {
+    const setupRc = cmdSetup({
+      lang: "all",
+      editor: flags.editor || "auto",
+      dir: flags.dir || null,
+      "prefix-only": false,
+    });
+    if (setupRc !== 0) return setupRc;
+    console.log("");
+  }
+
+  if (createPractice) {
+    const dir = path.resolve(folder);
+    fs.mkdirSync(dir, { recursive: true });
+    const ext = { py: ".py", cpp: ".cpp", java: ".java" }[lang];
+    const starter =
+      lang === "py"
+        ? BEGINNER_PY_STARTER
+        : lang === "cpp"
+          ? fs.readFileSync(path.join(ROOT, "cp-kit/templates/starter_cpp20.cpp"), "utf8")
+          : beginnerJavaStarter("A");
+
+    const created = [];
+    const targetFile = path.join(dir, `A${ext}`);
+    if (!fs.existsSync(targetFile) || flags.force) {
+      fs.writeFileSync(targetFile, starter, "utf8");
+      created.push(path.relative(process.cwd(), targetFile));
+    }
+    const inpFile = path.join(dir, "input.txt");
+    if (!fs.existsSync(inpFile) || flags.force) {
+      fs.writeFileSync(inpFile, "1\n3\n1 2 3\n", "utf8");
+      created.push(path.relative(process.cwd(), inpFile));
+    }
+    const expFile = path.join(dir, "expected.txt");
+    if (!fs.existsSync(expFile) || flags.force) {
+      fs.writeFileSync(expFile, "6\n", "utf8");
+      created.push(path.relative(process.cwd(), expFile));
+    }
+
+    console.log(`Scaffolded sample workspace in ${folder}/:`);
+    for (const p of created) console.log(`  + ${p}`);
+
+    const relTarget = path.join(folder, `A${ext}`);
+    if (lang === "cpp" && !(whichExe("g++") || whichExe("clang++"))) {
+      console.log(
+        `Note: C++ compiler (g++/clang++) not found locally — install one and run \`dsa run ${relTarget}\` (check with \`dsa doctor\`).`
+      );
+      return 0;
+    }
+    if (lang === "java" && !whichExe("javac")) {
+      console.log(
+        `Note: Java compiler (javac) not found locally — install JDK 17+ and run \`dsa run ${relTarget}\` (check with \`dsa doctor\`).`
+      );
+      return 0;
+    }
+
+    console.log(`\nRunning your first test (\`dsa run ${relTarget}\`)...`);
+    return cmdRun([relTarget], {});
+  }
+
+  if (!installSnips) {
+    console.log("Setup complete! Run `dsa --help` anytime to explore commands.");
+  }
+  return 0;
+}
+
+async function main() {
   const args = process.argv.slice(2);
   if (!args.length || args[0] === "-h" || args[0] === "--help") {
     printHelp();
@@ -587,6 +756,7 @@ function main() {
   }
 
   try {
+    if (cmd === "init") return await cmdInit(flags);
     if (cmd === "setup") return cmdSetup(flags);
     if (cmd === "list") {
       const cat = positional[0]?.toLowerCase();
@@ -644,4 +814,4 @@ function main() {
   }
 }
 
-process.exit(main());
+process.exit(await main());
