@@ -353,7 +353,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("file", help="Solution file (.py, .cpp, .java)")
     p_run.add_argument("--in", dest="input_file", help="Input file (default: sibling input.txt if present)")
     p_run.add_argument("--expected", help="Expected output file for PASS/FAIL diff (default: sibling expected.txt)")
-    p_run.add_argument("--pypy", action="store_true", help="Prefer pypy3 when running .py files")
+    p_run.add_argument(
+        "--pypy",
+        action="store_true",
+        help="Run .py files with pypy3 (falls back to CPython with an install hint if pypy3 is missing)",
+    )
     p_run.add_argument("--timeout", type=float, default=5.0, help="Execution timeout in seconds (default: 5.0)")
     p_run.set_defaults(func=cmd_run)
 
