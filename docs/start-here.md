@@ -24,23 +24,24 @@ New to Data Structures, Algorithms, LeetCode, or Codeforces? **You don't need to
 ```bash
 # Python users
 pip install dsa-templates
-dsa setup
+dsa init   # or `dsa setup` for snippets only
 
 # Node.js users (no global install needed)
-npx dsa-templates setup
+npx dsa-templates init   # or `npx dsa-templates setup` for snippets only
 ```
 
-You only need **3 commands** for every contest or practice session:
+You only need **3 commands** for every new contest or practice session:
 
 ```bash
-# 1. Create a practice/contest folder with starter files + input.txt
-dsa new practice-1 A B C --lang py     # use --lang cpp or --lang java if preferred
+# 1. Create a new practice/contest folder with starter files + input.txt
+dsa new round-1 A B C --lang py        # use --lang cpp or --lang java if preferred
 
-# 2. Paste sample input into practice-1/input.txt
-#    (Optional: paste expected output into practice-1/expected.txt)
+# 2. Paste sample input into round-1/input.txt
+#    (Optional: paste expected output into round-1/expected.txt — if reusing
+#     practice-1/ from `dsa init`, update or delete practice-1/expected.txt first)
 
 # 3. Compile (if C++/Java), run against input.txt, time in ms, and auto-check!
-dsa run practice-1/A.py
+dsa run round-1/A.py
 ```
 
 Inside VS Code, just type a short trigger + **`Tab`** to insert clean boilerplate:
@@ -50,7 +51,7 @@ Inside VS Code, just type a short trigger + **`Tab`** to insert clean boilerplat
 - `dsu` + `Tab` — Disjoint Set Union (Union-Find)
 - `compress` + `Tab` — Coordinate Compression (shrink values up to $\pm 10^{18}$)
 
-See all 9 commands in the [CLI & VS Code Setup Guide](cli.md) or browse every trigger in the [VS Code Snippets Reference](snippets-reference.md).
+See all 10 commands in the [CLI & VS Code Setup Guide](cli.md) or browse every trigger in the [VS Code Snippets Reference](snippets-reference.md).
 
 ---
 

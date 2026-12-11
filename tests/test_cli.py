@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import shutil
 import subprocess
@@ -162,3 +163,120 @@ def test_node_cli_parity(tmp_path: Path) -> None:
         check=True,
     )
     assert "All 3 randomized cases passed" in r_stress.stdout
+
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_node_cli_init(tmp_path: Path) -> None:
+    bin_path = str(ROOT / "bin" / "dsa.mjs")
+
+    init_ws = tmp_path / "node-init-ws"
+    init_ws.mkdir()
+    init_snips = tmp_path / "node-init-snips"
+    r_init = subprocess.run(
+        ["node", bin_path, "init", "--non-interactive", "--dir", str(init_snips)],
+        cwd=init_ws,
+        capture_output=True,
+        text=True,
+        timeout=15,
+        check=True,
+    )
+    assert (init_snips / "dsa-cheatsheet-python.code-snippets").exists()
+    assert (init_ws / "practice-1" / "A.py").exists()
+    assert (init_ws / "practice-1" / "expected.txt").exists()
+    assert "[PASS]" in r_init.stderr
+
+    ws2 = tmp_path / "node-init-piped"
+    ws2.mkdir()
+    r_piped = subprocess.run(
+        ["node", bin_path, "init", "--dir", str(init_snips)],
+        cwd=ws2,
+        input="py\nn\ny\n",
+        capture_output=True,
+        text=True,
+        timeout=15,
+        check=True,
+    )
+    assert (ws2 / "practice-1" / "A.py").exists()
+    assert "[PASS]" in r_piped.stderr
+
+
+def test_python_cli_init_non_interactive_and_piped_stdin(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ws1 = tmp_path / "ws1"
+    ws1.mkdir()
+    snip_dir1 = tmp_path / "snips1"
+    monkeypatch.chdir(ws1)
+
+    assert cli_main(["init", "--non-interactive", "--dir", str(snip_dir1)]) == 0
+    captured = capsys.readouterr()
+    assert (snip_dir1 / "dsa-cheatsheet-python.code-snippets").exists()
+    assert (ws1 / "practice-1" / "A.py").exists()
+    assert (ws1 / "practice-1" / "input.txt").exists()
+    assert (ws1 / "practice-1" / "expected.txt").exists()
+    assert "6" in captured.out
+    assert "[PASS]" in captured.err
+
+    ws2 = tmp_path / "ws2"
+    ws2.mkdir()
+    snip_dir2 = tmp_path / "snips2"
+    monkeypatch.chdir(ws2)
+    monkeypatch.setattr("sys.stdin", io.StringIO("py\nn\ny\n"))
+
+    assert cli_main(["init", "--dir", str(snip_dir2)]) == 0
+    captured2 = capsys.readouterr()
+    assert "Preferred language" in captured2.out
+    assert not (snip_dir2 / "dsa-cheatsheet-python.code-snippets").exists()
+    assert (ws2 / "practice-1" / "A.py").exists()
+    assert "[PASS]" in captured2.err
+
+def test_cli_init_invalid_lang_and_piped_retry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ws = tmp_path / "ws-invalid"
+    ws.mkdir()
+    monkeypatch.chdir(ws)
+
+    assert cli_main(["init", "--non-interactive", "--lang", "rust"]) == 1
+    err1 = capsys.readouterr().err
+    assert "Unsupported language" in err1
+
+    assert cli_main(["init", "--lang", "rust"]) == 1
+    err2 = capsys.readouterr().err
+    assert "Unsupported language" in err2
+
+    # Supported alias works and piped invalid answer retries cleanly
+    monkeypatch.setattr("sys.stdin", io.StringIO("rust\njava\nn\ny\n"))
+    assert cli_main(["init", "--lang", "python"]) == 0
+    out3 = capsys.readouterr().out
+    assert "Please try again." in out3
+    assert (ws / "practice-1" / "A.java").exists()
+    assert not (ws / "practice-1" / "A.py").exists()
+
+    if shutil.which("node") is not None:
+        bin_path = str(ROOT / "bin" / "dsa.mjs")
+        r_bad = subprocess.run(
+            ["node", bin_path, "init", "--non-interactive", "--lang", "rust"],
+            cwd=ws,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        assert r_bad.returncode == 1
+        assert "Unsupported language" in r_bad.stderr
+
+        ws_node = tmp_path / "ws-node-retry"
+        ws_node.mkdir()
+        r_retry = subprocess.run(
+            ["node", bin_path, "init"],
+            cwd=ws_node,
+            input="rust\njava\nn\ny\n",
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=True,
+        )
+        assert "Please try again." in r_retry.stdout
+        assert (ws_node / "practice-1" / "A.java").exists()
+        assert not (ws_node / "practice-1" / "A.py").exists()
