@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- Updated Python stack snippet with the completed monotonic-stack `next_greater_element` implementation (#101).
+- Expanded automated unit tests across Python stack, binary tree, backtracking, and greedy templates (#102, #104, #105, #141).
+
 ## 0.1.2
 
 - Updated Python snippets with iterative Dinic max flow (no recursion-limit crashes on deep graphs) and completed heap template helpers (`merge_sorted_arrays`, `top_k_frequent`, `kth_smallest_in_matrix`, `sliding_window_maximum`).

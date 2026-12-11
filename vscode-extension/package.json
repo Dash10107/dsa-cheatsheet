@@ -2,7 +2,7 @@
   "name": "dsa-templates",
   "displayName": "DSA Templates",
   "description": "Competitive programming & DSA snippets for Python, C++20 and Java: segment tree, Fenwick tree, DSU, Dijkstra, LCA, KMP, fast I/O starters and more.",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "publisher": "dash10107",
   "icon": "icon.png",
   "galleryBanner": {

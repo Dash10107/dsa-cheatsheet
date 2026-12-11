@@ -7,11 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-11
+
+### Added
+- Interactive beginner setup wizard `dsa init` (Python and Node CLIs) to configure default language, VS Code snippets, and a practice workspace in one step (#140, @etolip).
+- Comprehensive unit tests for Python stack (#102, @Weverton-Correia), binary tree (#104, @TheNinoDev), backtracking (#105, @loveyadav8478-blip), and greedy (#141, @8Ashwinee) templates.
+- Common pitfalls and edge-cases guide for `algorithms/greedy/README.md` (#103, @8Ashwinee).
+- Index READMEs for `data-structures/` and `algorithms/`, per-topic CLI/VS Code tips across handbook pages, live download badges, Contributors grid, and stale-claim auto-unassign automation (#106, #126).
+
 ### Changed
-- `dsa run --pypy` (Python and Node CLIs) runs `.py` files with `pypy3`; when `pypy3` is not installed it now prints an install hint before falling back to CPython, instead of falling back silently. Documented in `docs/cli.md` (#136).
+- `dsa run --pypy` (Python and Node CLIs) runs `.py` files with `pypy3`; when `pypy3` is not installed it now prints an install hint before falling back to CPython, instead of falling back silently (#142, @pkray2012).
 
 ### Fixed
-- Implemented the stubbed `next_greater_element` in `data-structures/stack/template.py` using a monotonic stack and added unit tests in `tests/test_stack.py` (#73).
+- Implemented the stubbed `next_greater_element` in `data-structures/stack/template.py` using a monotonic stack and added unit tests in `tests/test_stack.py` (#101, @fkalsasx).
+- Replaced legacy `actions/first-interaction@v1` in `Welcome Contributors` with SHA-pinned `actions/github-script@v9` (#125).
 
 ## [0.1.2] - 2026-12-08
 
@@ -67,6 +76,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed `ZeroDivisionError` in `utils/array_utils.py` on empty arrays.
 - Fixed all 9 broken `./patterns/*` links in root `README.md` and added `patterns/README.md` redirect pointer.
 
-[Unreleased]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.2...v0.1.3
+[0.1.2]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Dash10107/dsa-cheatsheet/releases/tag/v0.1.0
