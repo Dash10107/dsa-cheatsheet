@@ -51,7 +51,7 @@ def gcd_multiple(numbers):
     if not numbers:
         return 0
     
-    result = numbers[0]
+    result = abs(numbers[0])
     for num in numbers[1:]:
         result = gcd(result, num)
     
@@ -69,6 +69,8 @@ def lcm(a, b):
     Returns:
         LCM of a and b
     """
+    if a == 0 or b == 0:
+        return 0
     return abs(a * b) // gcd(a, b)
 
 
@@ -85,7 +87,7 @@ def lcm_multiple(numbers):
     if not numbers:
         return 0
     
-    result = numbers[0]
+    result = abs(numbers[0])
     for num in numbers[1:]:
         result = lcm(result, num)
     
@@ -104,12 +106,15 @@ def extended_gcd(a, b):
         Tuple (gcd, x, y) where gcd = ax + by
     """
     if a == 0:
+        if b < 0:
+            return -b, 0, -1
         return b, 0, 1
     
     gcd_val, x1, y1 = extended_gcd(b % a, a)
     x = y1 - (b // a) * x1
     y = x1
-    
+    if gcd_val < 0:
+        return -gcd_val, -x, -y
     return gcd_val, x, y
 
 
@@ -144,6 +149,10 @@ def modular_exponentiation(base, exponent, modulus):
     Returns:
         (base^exponent) mod modulus
     """
+    if modulus <= 0:
+        raise ValueError("Modulus must be positive")
+    if exponent < 0:
+        raise ValueError("Exponent must be non-negative")
     if modulus == 1:
         return 0
     

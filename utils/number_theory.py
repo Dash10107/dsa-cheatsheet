@@ -123,7 +123,7 @@ def crt_general(remainders: list[int], moduli: list[int]) -> tuple[int, int] | N
         return 0, 1
     r0 = remainders[0] % moduli[0]
     m0 = moduli[0]
-    for r1, m1 in zip(remainders[1:], moduli[1:]):
+    for r1, m1 in zip(remainders[1:], moduli[1:], strict=True):
         r1 %= m1
         g, p, _ = extended_gcd(m0, m1)
         if (r1 - r0) % g != 0:
