@@ -16,6 +16,22 @@ Dynamic programming (DP) is an algorithmic paradigm for solving complex problems
 
 ---
 
+## ⏱ Complexity Table
+
+| DP Pattern | Time Complexity | Space Complexity |
+| :--- | :--- | :--- |
+| 1D DP (linear recurrence, constant-time transition) | $O(N)$ | $O(N)$, reducible to $O(1)$ with rolling variables |
+| 2D LCS / Edit Distance ($M \times N$) | $O(M \cdot N)$ | $O(M \cdot N)$, reducible to $O(\min(M, N))$ with two rows |
+| 0/1 Knapsack — 2D table ($N$ items, capacity $W$) | $O(N \cdot W)$ | $O(N \cdot W)$ |
+| 0/1 Knapsack — 1D space-optimized | $O(N \cdot W)$ | $O(W)$ (iterate capacity **descending**) |
+| LIS — classic DP | $O(N^2)$ | $O(N)$ |
+| LIS — patience sorting (`tails` + binary search) | $O(N \log N)$ | $O(N)$ |
+| Bitmask DP (TSP / assignment over $N$ items) | $O(2^N \cdot N^2)$ | $O(2^N \cdot N)$ |
+
+Rule of thumb: only the current row (or a bounded window) is needed for most 2D recurrences, so an $O(N^2)$ table can often be shrunk to $O(N)$ space without changing the time bound.
+
+---
+
 ### 📖 Common Applications
 *   Shortest path algorithms in a graph (e.g., Bellman-Ford, Floyd-Warshall).
 *   The Knapsack problem.

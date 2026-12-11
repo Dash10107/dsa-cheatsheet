@@ -47,6 +47,20 @@ DFS is an algorithm for traversing or searching tree or graph data structures. T
 
 ---
 
+## ⏱ Complexity Table
+
+| Representation / Traversal | Time Complexity | Space Complexity (auxiliary) |
+| :--- | :--- | :--- |
+| Adjacency list — DFS or BFS ($V$ vertices, $E$ edges) | $O(V + E)$ | $O(V)$ visited + $O(V)$ stack/queue; graph stored in $O(V + E)$ |
+| Adjacency matrix — DFS or BFS ($V \times V$) | $O(V^2)$ | $O(V)$ visited + $O(V)$ stack/queue; matrix stored in $O(V^2)$ |
+| Grid — DFS or BFS ($R \times C$, 4-directional) | $O(R \cdot C)$ | $O(R \cdot C)$ visited + $O(R \cdot C)$ stack/queue worst case |
+| Recursive DFS call stack | $O(V + E)$ on a list / $O(V^2)$ on a matrix | $O(V)$ worst case on a path graph; $O(h)$ on a tree |
+| Iterative BFS queue | Same as the representation above | $O(V)$ worst case (widest level); $O(w)$ on a tree |
+
+Both traversals visit every vertex and edge once. Prefer DFS when memory is tight on deep trees ($O(h)$ recursion stack) and BFS when the shortest unweighted path is required (queue holds up to one level, $O(w)$).
+
+---
+
 ## 🔥 LeetCode Problems
 
 ### BFS
