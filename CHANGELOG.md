@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `dsa run --pypy` (Python and Node CLIs) runs `.py` files with `pypy3`; when `pypy3` is not installed it now prints an install hint before falling back to CPython, instead of falling back silently. Documented in `docs/cli.md` (#136).
+
 ### Fixed
 - Implemented the stubbed `next_greater_element` in `data-structures/stack/template.py` using a monotonic stack and added unit tests in `tests/test_stack.py` (#73).
 

@@ -9,6 +9,13 @@ import tempfile
 import time
 from pathlib import Path
 
+PYPY_MISSING_HINT = (
+    "[pypy] pypy3 not found on PATH; running with CPython instead (timings will be slower).\n"
+    "Install PyPy 3 from https://pypy.org/download.html "
+    "(or: `brew install pypy3`, `sudo apt install pypy3`, `conda install -c conda-forge pypy`).\n"
+    "Run `dsa doctor` to check your setup."
+)
+
 
 def _normalize(text: str) -> str:
     return "\n".join(line.rstrip() for line in text.strip().splitlines())
@@ -48,7 +55,13 @@ def run_solution(
     with tempfile.TemporaryDirectory(prefix="dsa_run_") as tmpdir:
         tmp = Path(tmpdir)
         if ext == ".py":
-            interpreter = "pypy3" if (use_pypy and shutil.which("pypy3")) else sys.executable
+            interpreter = sys.executable
+            if use_pypy:
+                pypy = shutil.which("pypy3")
+                if pypy:
+                    interpreter = pypy
+                else:
+                    print(PYPY_MISSING_HINT, file=sys.stderr)
             run_cmd = [interpreter, str(file_path)]
         elif ext in {".cpp", ".cc", ".cxx"}:
             compiler = shutil.which("g++") or shutil.which("clang++")

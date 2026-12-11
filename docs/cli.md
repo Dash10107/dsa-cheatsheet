@@ -83,6 +83,13 @@ If your answer differs from `expected.txt`, `dsa run` prints a clear side-by-sid
 - `--input sample2.txt` (or `-i`) — feed a custom input file instead of auto-detected `input.txt`
 - `--expected out2.txt` (or `-e`) — compare stdout against a custom expected output file
 - `--timeout 2.0` (or `-t`) — change the time limit in seconds (default `3.0`)
+- `--pypy` — run `.py` files with `pypy3` instead of CPython, to check timing the way Codeforces PyPy3 submissions run (other languages ignore it)
+
+```bash
+dsa run cf-round-1000/A.py --pypy
+```
+
+If `pypy3` is not on your `PATH`, `dsa run --pypy` prints an install hint ([pypy.org/download](https://pypy.org/download.html), `brew install pypy3`, `sudo apt install pypy3` or `conda install -c conda-forge pypy`) and runs your file with CPython instead, so the exit code is still your program's own result. `dsa doctor` shows whether `pypy3` is found. The Python and Node.js CLIs behave the same way.
 
 ---
 

@@ -139,6 +139,12 @@ function normalizeOutput(text) {
     .join("\n");
 }
 
+const PYPY_MISSING_HINT =
+  "[pypy] pypy3 not found on PATH; running with CPython instead (timings will be slower).\n" +
+  "Install PyPy 3 from https://pypy.org/download.html " +
+  "(or: `brew install pypy3`, `sudo apt install pypy3`, `conda install -c conda-forge pypy`).\n" +
+  "Run `dsa doctor` to check your setup.";
+
 function whichExe(bin) {
   const cmd = process.platform === "win32" ? "where" : "which";
   const res = spawnSync(cmd, [bin], { encoding: "utf8" });
@@ -449,7 +455,11 @@ function cmdRun(positional, flags) {
   try {
     let bin, runArgs;
     if (ext === ".py") {
-      bin = flags.pypy && whichExe("pypy3") ? "pypy3" : whichExe("python3") ? "python3" : "python";
+      bin = flags.pypy ? whichExe("pypy3") : null;
+      if (!bin) {
+        if (flags.pypy) console.error(PYPY_MISSING_HINT);
+        bin = whichExe("python3") ? "python3" : "python";
+      }
       runArgs = [filePath];
     } else if ([".cpp", ".cc", ".cxx"].includes(ext)) {
       const compiler = whichExe("g++") || whichExe("clang++");
