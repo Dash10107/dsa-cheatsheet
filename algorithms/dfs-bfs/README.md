@@ -57,7 +57,7 @@ DFS is an algorithm for traversing or searching tree or graph data structures. T
 | Recursive DFS call stack | $O(V + E)$ on a list / $O(V^2)$ on a matrix | $O(V)$ worst case on a path graph; $O(h)$ on a tree |
 | Iterative BFS queue | Same as the representation above | $O(V)$ worst case (widest level); $O(w)$ on a tree |
 
-Both traversals visit every vertex and edge once. Prefer DFS when memory is tight on deep trees ($O(h)$ recursion stack) and BFS when the shortest unweighted path is required (queue holds up to one level, $O(w)$).
+Both traversals visit every vertex reachable from the source and examine each adjacency list once. In an undirected graph, each edge may be examined from both endpoints; a traversal from one source does not visit other components of a disconnected graph. Prefer DFS when memory is tight on deep trees ($O(h)$ recursion stack) and BFS when the shortest unweighted path is required (queue holds up to one level, $O(w)$).
 
 ---
 
