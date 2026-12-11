@@ -112,7 +112,7 @@ def test_python_cli_run_pypy_missing_falls_back_to_cpython_with_hint(
     captured = capsys.readouterr()
     assert captured.out.strip() == "6"  # still ran, with CPython
     assert PYPY_MISSING_HINT in captured.err
-    assert "pypy.org" in captured.err and "[OK]" in captured.err
+    assert "Install PyPy 3" in captured.err and "[OK]" in captured.err
 
     # the exit code is the program's own result
     sol.write_text("raise SystemExit(3)\n", encoding="utf-8")
