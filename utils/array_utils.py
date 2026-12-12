@@ -47,20 +47,20 @@ def suffix_min(arr):
     """Return suffix minimums of the array."""
     n = len(arr)
     result = [0] * n
-    current = int(1e18)  # Use a large int instead of float('inf')
+    current = float("inf")
     for i in range(n - 1, -1, -1):
         current = min(current, arr[i])
-        result[i] = int(current)
+        result[i] = current
     return result
 
 def suffix_max(arr):
     """Return suffix maximums of the array."""
     n = len(arr)
     result = [0] * n
-    current = int(-1e18)  # Use a small int instead of float('-inf')
+    current = float("-inf")
     for i in range(n - 1, -1, -1):
         current = max(current, arr[i])
-        result[i] = int(current)
+        result[i] = current
     return result
 
 def is_sorted(arr):

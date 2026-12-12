@@ -18,6 +18,10 @@ def fast_modular_exponentiation(base, exponent, modulus):
     Returns:
         (base^exponent) mod modulus
     """
+    if modulus <= 0:
+        raise ValueError("Modulus must be positive")
+    if exponent < 0:
+        raise ValueError("Exponent must be non-negative")
     if modulus == 1:
         return 0
     
@@ -46,7 +50,7 @@ def is_prime(n):
     """
     if n < 2:
         return False
-    if n == 2:
+    if n in (2, 3):
         return True
     if n % 2 == 0:
         return False
@@ -71,7 +75,7 @@ def is_prime_fermat(n, k=5):
     """
     if n < 2:
         return False
-    if n == 2:
+    if n in (2, 3):
         return True
     if n % 2 == 0:
         return False
@@ -121,6 +125,8 @@ def prime_factors(n):
         List of prime factors
     """
     factors = []
+    if n <= 1:
+        return factors
     
     # Check for 2
     while n % 2 == 0:
