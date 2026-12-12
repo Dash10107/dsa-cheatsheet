@@ -6,7 +6,6 @@ This template provides common DFS and BFS implementations for various problem ty
 """
 
 from collections import deque
-from typing import List, Optional
 
 
 class TreeNode:
@@ -17,23 +16,35 @@ class TreeNode:
         self.right = right
 
 
-def dfs_recursive(graph, node, visited):
+def dfs_recursive(graph, start, visited=None):
     """
     DFS recursive template.
     
     Args:
         graph: Adjacency list representation
-        node: Current node
-        visited: Set of visited nodes
+        start: Starting node
+        visited: Optional set of visited nodes
+    
+    Returns:
+        Set of visited nodes
     """
-    if node in visited:
-        return
-    
-    visited.add(node)
-    # Process node here
-    
-    for neighbor in graph[node]:
-        dfs_recursive(graph, neighbor, visited)
+    if visited is None:
+        visited = set()
+    if start not in graph:
+        return visited
+
+    def _visit(node):
+        if node in visited:
+            return
+
+        visited.add(node)
+        # Process node here
+
+        for neighbor in graph.get(node, ()):
+            _visit(neighbor)
+
+    _visit(start)
+    return visited
 
 
 def dfs_iterative(graph, start):
@@ -47,6 +58,9 @@ def dfs_iterative(graph, start):
     Returns:
         Set of visited nodes
     """
+    if start not in graph:
+        return set()
+
     stack = [start]
     visited = set()
     
@@ -56,7 +70,7 @@ def dfs_iterative(graph, start):
             visited.add(node)
             # Process node here
             
-            for neighbor in graph[node]:
+            for neighbor in graph.get(node, ()):
                 if neighbor not in visited:
                     stack.append(neighbor)
     
@@ -74,6 +88,9 @@ def bfs(graph, start):
     Returns:
         Set of visited nodes
     """
+    if start not in graph:
+        return set()
+
     queue = deque([start])
     visited = set([start])
     
@@ -81,7 +98,7 @@ def bfs(graph, start):
         node = queue.popleft()
         # Process node here
         
-        for neighbor in graph[node]:
+        for neighbor in graph.get(node, ()):
             if neighbor not in visited:
                 visited.add(neighbor)
                 queue.append(neighbor)
