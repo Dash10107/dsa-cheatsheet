@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import signal
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -26,12 +27,14 @@ def sanitize_problem_name(name: str) -> str:
     return slug or "problem"
 
 
-def _safe_child_path(parent: Path, filename: str) -> Path:
-    resolved_parent = parent.resolve()
-    child = (resolved_parent / filename).resolve()
-    if not child.is_relative_to(resolved_parent) or child == resolved_parent:
-        raise ValueError(f"Invalid path: {filename}")
-    return child
+def _resolve_within(base_real: str, child_name: str, error_msg: str) -> str:
+    """Resolve child_name inside base_real and reject any path traversal."""
+    if not child_name or child_name in {".", ".."} or os.path.basename(child_name) != child_name:
+        raise ValueError(error_msg)
+    child_real = os.path.realpath(os.path.join(base_real, child_name))
+    if not child_real.startswith(base_real + os.sep):
+        raise ValueError(error_msg)
+    return child_real
 
 
 def scaffold_problem(
@@ -45,16 +48,21 @@ def scaffold_problem(
     norm = normalize_lang(lang)
     name = str(payload.get("name") or "problem")
     slug = sanitize_problem_name(name)
-    resolved_base = Path(base_dir).resolve()
-    problem_dir = (resolved_base / slug).resolve()
-    if not problem_dir.is_relative_to(resolved_base) or problem_dir == resolved_base:
+    base_real = os.path.realpath(os.fspath(base_dir))
+    if not slug or slug in {".", ".."} or os.path.basename(slug) != slug:
         raise ValueError("Invalid problem directory path")
-    problem_dir.mkdir(parents=True, exist_ok=True)
+    target_dir = os.path.realpath(os.path.join(base_real, slug))
+    if not target_dir.startswith(base_real + os.sep):
+        raise ValueError("Invalid problem directory path")
+    os.makedirs(target_dir, exist_ok=True)
 
-    starter_path = _safe_child_path(problem_dir, STARTER_FILENAMES[norm])
-    if not starter_path.exists() or force:
+    starter_path = _resolve_within(
+        target_dir, STARTER_FILENAMES[norm], "Invalid child file path"
+    )
+    if not os.path.exists(starter_path) or force:
         content = get_starter_content(norm, fast_py=fast_py, class_name="Main")
-        starter_path.write_text(content, encoding="utf-8")
+        with open(starter_path, "w", encoding="utf-8") as f:
+            f.write(content)
 
     tests = payload.get("tests")
     test_count = 0
@@ -63,14 +71,18 @@ def scaffold_problem(
             if not isinstance(case, dict):
                 continue
             test_count += 1
-            in_path = _safe_child_path(problem_dir, f"input{idx}.txt")
-            exp_path = _safe_child_path(problem_dir, f"expected{idx}.txt")
-            if not in_path.exists() or force:
-                in_path.write_text(str(case.get("input", "")), encoding="utf-8")
-            if not exp_path.exists() or force:
-                exp_path.write_text(str(case.get("output", "")), encoding="utf-8")
+            in_path = _resolve_within(target_dir, f"input{idx}.txt", "Invalid child file path")
+            exp_path = _resolve_within(
+                target_dir, f"expected{idx}.txt", "Invalid child file path"
+            )
+            if not os.path.exists(in_path) or force:
+                with open(in_path, "w", encoding="utf-8") as f:
+                    f.write(str(case.get("input", "")))
+            if not os.path.exists(exp_path) or force:
+                with open(exp_path, "w", encoding="utf-8") as f:
+                    f.write(str(case.get("output", "")))
 
-    return problem_dir, test_count
+    return Path(target_dir), test_count
 
 
 def create_listener_server(
