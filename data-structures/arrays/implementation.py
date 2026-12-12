@@ -11,6 +11,8 @@ class DynamicArray:
     """
     
     def __init__(self, capacity=2):
+        if capacity <= 0:
+            raise ValueError("Capacity must be positive")
         self.capacity = capacity
         self.size = 0
         self.data = [None] * capacity
@@ -62,6 +64,7 @@ class DynamicArray:
             self.data[i] = self.data[i + 1]
         
         self.size -= 1
+        self.data[self.size] = None
     
     def _resize(self):
         """Double the capacity of the array."""
@@ -77,6 +80,13 @@ class DynamicArray:
         return str(self.data[:self.size])
 
 
+def _reverse_range(arr, left, right):
+    while left < right:
+        arr[left], arr[right] = arr[right], arr[left]
+        left += 1
+        right -= 1
+
+
 def reverse_array(arr):
     """
     Reverse array in-place.
@@ -87,12 +97,7 @@ def reverse_array(arr):
     Returns:
         None (modifies array in-place)
     """
-    left, right = 0, len(arr) - 1
-    
-    while left < right:
-        arr[left], arr[right] = arr[right], arr[left]
-        left += 1
-        right -= 1
+    _reverse_range(arr, 0, len(arr) - 1)
 
 
 def rotate_array(arr, k):
@@ -107,16 +112,20 @@ def rotate_array(arr, k):
         None (modifies array in-place)
     """
     n = len(arr)
+    if n == 0:
+        return
     k = k % n  # Handle k > n
-    
+    if k == 0:
+        return
+
     # Reverse entire array
-    reverse_array(arr)
-    
+    _reverse_range(arr, 0, n - 1)
+
     # Reverse first k elements
-    reverse_array(arr[:k])
-    
+    _reverse_range(arr, 0, k - 1)
+
     # Reverse remaining elements
-    reverse_array(arr[k:])
+    _reverse_range(arr, k, n - 1)
 
 
 def find_peak_element(arr):
