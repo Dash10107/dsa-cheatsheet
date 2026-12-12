@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-12
+
+### Added
+- Competitive Companion listener (`dsa listen` in Python and Node CLIs) to auto-import problems and sample test cases directly from Codeforces, AtCoder, CSES, and LeetCode (#182, @YJuDeAd).
+- Comprehensive unit & randomized test suites for `arrays/implementation.py` (#181), `dp/framework.py` (#180), `utils/*` (#179), `divide-and-conquer` (#183), `bst` (#184), `dp` (#185), `dfs-bfs` (#186), `queue` (#189), and `monotonic-queue` (#190) (@YJuDeAd).
+- Java edge-case self-tests for `data-structures/binary-tree/Template.java` (#188, @jay23606).
+- Time & space complexity tables in `algorithms/dfs-bfs/README.md` and `algorithms/dp/README.md` (#178, @flaviomartil), plus Common Pitfalls & Edge Cases in `algorithms/backtracking/README.md` (#187, @8Ashwinee).
+
+### Fixed
+- Boundary and edge-case bugs uncovered by the new test suites in `data-structures/arrays/implementation.py`, `algorithms/dp/framework.py`, `algorithms/dfs-bfs/template.py`, `data-structures/queue/template.py`, `algorithms/monotonic-queue/template.py`, and `utils/*.py` (#179–#190, @YJuDeAd).
+
 ## [0.1.3] - 2026-12-11
 
 ### Added
@@ -76,7 +87,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed `ZeroDivisionError` in `utils/array_utils.py` on empty arrays.
 - Fixed all 9 broken `./patterns/*` links in root `README.md` and added `patterns/README.md` redirect pointer.
 
-[Unreleased]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.0...v0.1.1
