@@ -5,15 +5,20 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
+import threading
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import pytest
 
 from dsa_cli import runner
 from dsa_cli.cli import main as cli_main
+from dsa_cli.listen import create_listener_server
 from dsa_cli.runner import PYPY_MISSING_HINT
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -391,3 +396,123 @@ def test_cli_init_invalid_lang_and_piped_retry(
         assert "Please try again." in r_retry.stdout
         assert (ws_node / "practice-1" / "A.java").exists()
         assert not (ws_node / "practice-1" / "A.py").exists()
+
+
+def _post_json(url: str, payload: dict | str) -> tuple[int, dict]:
+    raw = (payload if isinstance(payload, str) else json.dumps(payload)).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=raw,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            return resp.status, json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as err:
+        return err.code, json.loads(err.read().decode("utf-8"))
+
+
+def test_python_cli_listen_scaffolds_problem_and_tests(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    payload = {
+        "name": "A. Two Sum!",
+        "group": "Codeforces - Round 999",
+        "tests": [
+            {"input": "1\n3\n1 2 3\n", "output": "6\n"},
+            {"input": "2\n1\n5\n", "output": "5\n"},
+        ],
+    }
+
+    py_dir = tmp_path / "py"
+    server = create_listener_server(port=0, base_dir=py_dir, lang="py")
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        url = f"http://127.0.0.1:{server.server_port}/"
+        status, body = _post_json(url, payload)
+        assert status == 200
+        assert body == {"status": "ok"}
+
+        bad_status, _ = _post_json(url, "{not-json")
+        assert bad_status == 400
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+    prob_dir = py_dir / "a-two-sum"
+    assert (prob_dir / "solution.py").exists()
+    assert "def solve()" in (prob_dir / "solution.py").read_text(encoding="utf-8")
+    assert (prob_dir / "input1.txt").read_text(encoding="utf-8") == "1\n3\n1 2 3\n"
+    assert (prob_dir / "expected1.txt").read_text(encoding="utf-8") == "6\n"
+    assert (prob_dir / "input2.txt").read_text(encoding="utf-8") == "2\n1\n5\n"
+    assert (prob_dir / "expected2.txt").read_text(encoding="utf-8") == "5\n"
+
+    # C++ and Java starter scaffolding via listener
+    for lang, fname, needle in (
+        ("cpp", "solution.cpp", "CustomHash"),
+        ("java", "Main.java", "public class Main"),
+    ):
+        lang_dir = tmp_path / lang
+        srv = create_listener_server(port=0, base_dir=lang_dir, lang=lang)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            st, _ = _post_json(f"http://127.0.0.1:{srv.server_port}/", payload)
+            assert st == 200
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            t.join(timeout=2)
+        assert needle in (lang_dir / "a-two-sum" / fname).read_text(encoding="utf-8")
+
+    # Invalid language fails cleanly via CLI
+    assert cli_main(["listen", "--lang", "rust"]) == 1
+    assert "Unsupported language" in capsys.readouterr().err
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_node_cli_listen_parity(tmp_path: Path) -> None:
+    bin_path = str(ROOT / "bin" / "dsa.mjs")
+    out_dir = tmp_path / "node-listen"
+    proc = subprocess.Popen(
+        ["node", bin_path, "listen", "--lang", "cpp", "--port", "0", "--dir", str(out_dir)],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        assert proc.stdout is not None
+        banner = proc.stdout.readline()
+        match = re.search(r"http://127\.0\.0\.1:(\d+)", banner)
+        assert match is not None, f"Unexpected listen banner: {banner!r}"
+        port = int(match.group(1))
+
+        payload = {
+            "name": "A. Two Sum!",
+            "group": "Codeforces - Round 999",
+            "tests": [
+                {"input": "1\n3\n1 2 3\n", "output": "6\n"},
+                {"input": "2\n1\n5\n", "output": "5\n"},
+            ],
+        }
+        status, body = _post_json(f"http://127.0.0.1:{port}/", payload)
+        assert status == 200
+        assert body == {"status": "ok"}
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait(timeout=5)
+
+    prob_dir = out_dir / "a-two-sum"
+    assert (prob_dir / "solution.cpp").exists()
+    assert "CustomHash" in (prob_dir / "solution.cpp").read_text(encoding="utf-8")
+    assert (prob_dir / "input1.txt").read_text(encoding="utf-8") == "1\n3\n1 2 3\n"
+    assert (prob_dir / "expected1.txt").read_text(encoding="utf-8") == "6\n"
+    assert (prob_dir / "input2.txt").read_text(encoding="utf-8") == "2\n1\n5\n"
+    assert (prob_dir / "expected2.txt").read_text(encoding="utf-8") == "5\n"

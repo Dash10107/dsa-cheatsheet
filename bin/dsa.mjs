@@ -6,6 +6,7 @@
  */
 
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -122,6 +123,26 @@ Quick-Start VS Code Cheat Card (type prefix + Tab):
 
 Next step: run \`npx dsa-templates new round-1 A B C D --lang py\` and \`npx dsa-templates run round-1/A.py\`!
 `;
+
+const DEFAULT_LISTEN_PORT = 10043;
+const LISTEN_STARTER_FILENAMES = {
+  py: "solution.py",
+  cpp: "solution.cpp",
+  java: "Main.java",
+};
+
+function getStarterContent(lang, { fastPy = false, className = "Main" } = {}) {
+  const norm = normalizeLang(lang);
+  if (norm === "py") {
+    return fastPy
+      ? fs.readFileSync(path.join(ROOT, "cp-kit/templates/starter_fast_io.py"), "utf8")
+      : BEGINNER_PY_STARTER;
+  }
+  if (norm === "cpp") {
+    return fs.readFileSync(path.join(ROOT, "cp-kit/templates/starter_cpp20.cpp"), "utf8");
+  }
+  return beginnerJavaStarter(className);
+}
 
 function normalizeLang(raw) {
   const key = String(raw || "py").trim().toLowerCase();
@@ -279,6 +300,7 @@ Usage:
   dsa init [--non-interactive] [--lang py|cpp|java] [--editor ...] [--dir PATH]
   dsa setup [--editor auto|vscode|cursor|windsurf|local] [--lang all|py|cpp|java] [--prefix-only]
   dsa new <folder> [A B C D ...] [--lang py|cpp|java] [--fast] [--stress] [--force]
+  dsa listen [--lang py|cpp|java] [--port 10043] [--dir PATH] [--fast] [--force]
   dsa run <file> [--in input.txt] [--expected expected.txt] [--pypy] [--timeout 5]
   dsa list [starter|data-structure|algorithm|math]
   dsa search <keyword...>
@@ -397,20 +419,13 @@ function cmdNew(positional, flags) {
   fs.mkdirSync(dir, { recursive: true });
 
   const ext = { py: ".py", cpp: ".cpp", java: ".java" }[lang];
-  const starter =
-    lang === "py"
-      ? flags.fast
-        ? fs.readFileSync(path.join(ROOT, "cp-kit/templates/starter_fast_io.py"), "utf8")
-        : BEGINNER_PY_STARTER
-      : lang === "cpp"
-        ? fs.readFileSync(path.join(ROOT, "cp-kit/templates/starter_cpp20.cpp"), "utf8")
-        : "";
+  const starter = lang === "java" ? "" : getStarterContent(lang, { fastPy: Boolean(flags.fast) });
 
   const created = [];
   for (const prob of probs) {
     const target = path.join(dir, `${prob}${ext}`);
     if (fs.existsSync(target) && !flags.force) continue;
-    const content = lang === "java" ? beginnerJavaStarter(prob) : starter;
+    const content = lang === "java" ? getStarterContent(lang, { className: prob }) : starter;
     fs.writeFileSync(target, content, "utf8");
     created.push(path.relative(process.cwd(), target));
   }
@@ -557,6 +572,128 @@ function cmdStress(flags) {
   ];
   const res = spawnSync(py, args, { stdio: "inherit" });
   return res.status ?? 1;
+}
+
+function sanitizeProblemName(name) {
+  const slug = String(name || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug || "problem";
+}
+
+function scaffoldProblem(payload, baseDir, { lang = "py", fastPy = false, force = false } = {}) {
+  const norm = normalizeLang(lang);
+  const name = String(payload.name || "problem");
+  const slug = sanitizeProblemName(name);
+  const problemDir = path.join(baseDir, slug);
+  fs.mkdirSync(problemDir, { recursive: true });
+
+  const starterPath = path.join(problemDir, LISTEN_STARTER_FILENAMES[norm]);
+  if (!fs.existsSync(starterPath) || force) {
+    const content = getStarterContent(norm, { fastPy, className: "Main" });
+    fs.writeFileSync(starterPath, content, "utf8");
+  }
+
+  let testCount = 0;
+  if (Array.isArray(payload.tests)) {
+    payload.tests.forEach((tc, i) => {
+      if (!tc || typeof tc !== "object" || Array.isArray(tc)) return;
+      testCount++;
+      const idx = i + 1;
+      const inPath = path.join(problemDir, `input${idx}.txt`);
+      const expPath = path.join(problemDir, `expected${idx}.txt`);
+      if (!fs.existsSync(inPath) || force) {
+        fs.writeFileSync(inPath, String(tc.input ?? ""), "utf8");
+      }
+      if (!fs.existsSync(expPath) || force) {
+        fs.writeFileSync(expPath, String(tc.output ?? ""), "utf8");
+      }
+    });
+  }
+
+  return { problemDir, testCount };
+}
+
+function sendJson(res, status, body) {
+  const raw = Buffer.from(JSON.stringify(body), "utf8");
+  res.writeHead(status, {
+    "Content-Type": "application/json",
+    "Content-Length": raw.length,
+  });
+  res.end(raw);
+}
+
+async function cmdListen(flags) {
+  const lang = normalizeLang(flags.lang || "py");
+  const port = flags.port !== undefined ? Number(flags.port) : DEFAULT_LISTEN_PORT;
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    console.error(`Invalid port '${flags.port}'. Must be an integer between 0 and 65535.`);
+    return 1;
+  }
+  const baseDir = path.resolve(flags.dir || ".");
+  const fastPy = Boolean(flags.fast);
+  const force = Boolean(flags.force);
+
+  const server = http.createServer((req, res) => {
+    if (req.method !== "POST") {
+      sendJson(res, 405, { error: "Method not allowed; send POST" });
+      return;
+    }
+    const chunks = [];
+    req.on("data", (chunk) => chunks.push(chunk));
+    req.on("end", () => {
+      let payload;
+      try {
+        payload = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      } catch {
+        sendJson(res, 400, { error: "Invalid JSON payload" });
+        return;
+      }
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+        sendJson(res, 400, { error: "JSON payload must be an object" });
+        return;
+      }
+      const { problemDir, testCount } = scaffoldProblem(payload, baseDir, { lang, fastPy, force });
+      const name = payload.name || path.basename(problemDir);
+      console.log(`[listen] ${name} -> ${problemDir} (${testCount} test(s))`);
+      sendJson(res, 200, { status: "ok" });
+    });
+  });
+
+  return await new Promise((resolve, reject) => {
+    let settled = false;
+    const shutdown = () => {
+      if (settled) return;
+      settled = true;
+      process.off("SIGINT", shutdown);
+      process.off("SIGTERM", shutdown);
+      server.close(() => {
+        console.log("\nListener stopped.");
+        resolve(0);
+      });
+    };
+
+    server.on("error", (err) => {
+      if (settled) return;
+      settled = true;
+      process.off("SIGINT", shutdown);
+      process.off("SIGTERM", shutdown);
+      reject(err);
+    });
+
+    process.on("SIGINT", shutdown);
+    process.on("SIGTERM", shutdown);
+
+    server.listen(port, "127.0.0.1", () => {
+      const addr = server.address();
+      const boundPort = typeof addr === "object" && addr ? addr.port : port;
+      console.log(
+        `Listening for Competitive Companion on http://127.0.0.1:${boundPort} (lang=${lang}, dir=${baseDir})...`
+      );
+    });
+  });
 }
 
 function cmdDoctor() {
@@ -790,6 +927,7 @@ async function main() {
     }
     if (cmd === "get") return cmdGet(positional, flags);
     if (cmd === "new") return cmdNew(positional, flags);
+    if (cmd === "listen") return await cmdListen(flags);
     if (cmd === "run") return cmdRun(positional, flags);
     if (cmd === "stress") return cmdStress(flags);
     if (cmd === "snippets") {

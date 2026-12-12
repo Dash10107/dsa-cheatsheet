@@ -33,13 +33,14 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 
 ---
 
-## 2. All 10 Commands at a Glance
+## 2. All 11 Commands at a Glance
 
 | Command | Example | What it does |
 | :--- | :--- | :--- |
 | **`dsa init`** | `dsa init` | Interactive beginner wizard: chooses your language (`py`/`cpp`/`java`), installs editor snippets, scaffolds `practice-1/`, and runs your first `[PASS]` check (`--non-interactive` supported). |
 | **`dsa setup`** | `dsa setup` | Auto-detects VS Code, Cursor & Windsurf and installs snippet files cleanly without touching your personal snippets. |
 | **`dsa new`** | `dsa new round-999 A B C D --lang py --stress` | Scaffolds a contest folder with fast I/O starter files (`A`–`D`), `input.txt`, and an optional stress tester. |
+| **`dsa listen`** | `dsa listen --lang py --port 10043` | Listens on `http://127.0.0.1:<port>` for Competitive Companion browser extension `POST`s and scaffolds problem folders with starter code + `input1.txt`/`expected1.txt`, … |
 | **`dsa run`** | `dsa run round-999/A.cpp` | Compiles C++20 (`-std=c++20 -O2 -Wall -Wextra -DLOCAL`) or Java, feeds `input.txt`, prints runtime in ms, flags TLE, and diffs `expected.txt` if present. |
 | **`dsa list`** | `dsa list data-structure` | Lists all 30 curated templates with their IDs, VS Code triggers, and supported languages. |
 | **`dsa search`** | `dsa search xor` | Fuzzy-searches templates by algorithm name, tag, complexity keyword, or problem type. |
@@ -90,6 +91,20 @@ dsa run cf-round-1000/A.py --pypy
 ```
 
 If `pypy3` is not on your `PATH`, `dsa run --pypy` prints an install hint ([pypy.org/download](https://pypy.org/download.html), `brew install pypy3`, `sudo apt install pypy3` or `conda install -c conda-forge pypy`) and runs your file with CPython instead, so the exit code is still your program's own result. `dsa doctor` shows whether `pypy3` is found. The Python and Node.js CLIs behave the same way.
+
+### Competitive Companion Integration (`dsa listen`)
+
+```bash
+dsa listen --lang py [--port 10043] [--dir .] [--fast] [--force]
+```
+
+Start `dsa listen` in your contest directory, then click the **Competitive Companion** browser extension on any Codeforces, AtCoder, or CSES problem page. For each incoming problem payload, `dsa listen` creates a kebab-case folder (e.g. `a-two-sum/`), scaffolds `solution.py` / `solution.cpp` / `Main.java`, writes 1-indexed `input1.txt` / `expected1.txt`, `input2.txt` / `expected2.txt`, …, and keeps listening until you press `Ctrl+C`.
+
+You can then test any sample immediately with `dsa run`:
+
+```bash
+dsa run a-two-sum/solution.py --in a-two-sum/input1.txt --expected a-two-sum/expected1.txt
+```
 
 ---
 
