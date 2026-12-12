@@ -151,6 +151,10 @@ public class Template {
     return root;
     }
     
+    private static void check(boolean cond, String msg) {
+        if (!cond) throw new AssertionError(msg);
+    }
+
     public static void main(String[] args) {
         BinaryTree tree = new BinaryTree();
         tree.insert(5);
@@ -158,7 +162,49 @@ public class Template {
         tree.insert(7);
         tree.insert(1);
         tree.insert(9);
-        
+
+        check(tree.preorderTraversal().equals(Arrays.asList(5, 3, 1, 7, 9)), "preorder traversal");
+        check(tree.inorderTraversal().equals(Arrays.asList(1, 3, 5, 7, 9)), "inorder traversal");
+        check(tree.postorderTraversal().equals(Arrays.asList(1, 3, 9, 7, 5)), "postorder traversal");
+        check(tree.levelOrderTraversal().equals(Arrays.asList(
+            Arrays.asList(5), Arrays.asList(3, 7), Arrays.asList(1, 9)
+        )), "level-order traversal");
+        check(tree.maxDepth() == 3, "sample max depth");
+        check(tree.isBalanced(), "sample tree is balanced");
+
+        BinaryTree empty = new BinaryTree();
+        check(empty.preorderTraversal().isEmpty(), "empty preorder traversal");
+        check(empty.inorderTraversal().isEmpty(), "empty inorder traversal");
+        check(empty.postorderTraversal().isEmpty(), "empty postorder traversal");
+        check(empty.levelOrderTraversal().isEmpty(), "empty level-order traversal");
+        check(empty.maxDepth() == 0, "empty tree depth");
+        check(empty.isBalanced(), "empty tree is balanced");
+
+        BinaryTree single = new BinaryTree();
+        single.insert(-7);
+        check(single.inorderTraversal().equals(Collections.singletonList(-7)), "negative single value");
+        check(single.maxDepth() == 1 && single.isBalanced(), "single-node tree");
+
+        BinaryTree duplicates = new BinaryTree();
+        duplicates.insert(0);
+        duplicates.insert(0);
+        duplicates.insert(-1);
+        check(duplicates.inorderTraversal().equals(Arrays.asList(-1, 0, 0)), "duplicates and negative values");
+
+        BinaryTree oneSided = new BinaryTree();
+        oneSided.insert(2);
+        oneSided.insert(1);
+        oneSided.insert(0);
+        check(oneSided.levelOrderTraversal().equals(Arrays.asList(
+            Arrays.asList(2), Arrays.asList(1), Arrays.asList(0)
+        )), "missing right children");
+        check(oneSided.maxDepth() == 3 && !oneSided.isBalanced(), "one-sided tree depth and balance");
+
+        check(isSameTree(null, null), "two empty trees are the same");
+        check(!isSameTree(new TreeNode(1), null), "a missing tree is not the same as a node");
+        check(isSymmetric(null), "empty tree is symmetric");
+        check(invertTree(null) == null, "inverting an empty tree");
+
         System.out.println("Inorder: " + tree.inorderTraversal());
         System.out.println("Max depth: " + tree.maxDepth());
         System.out.println("Is balanced: " + tree.isBalanced());
