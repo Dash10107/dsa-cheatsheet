@@ -1,5 +1,6 @@
 from collections import deque
 
+
 class MonotonicQueue:
     def __init__(self):
         self.deque = deque()
@@ -55,7 +56,7 @@ def sliding_window_maximum(nums, k):
     Find the maximum in each sliding window of size k.
     """
     from collections import deque
-    if not nums or k == 0:
+    if not nums or k <= 0 or k > len(nums):
         return []
     dq = deque()
     result = []
@@ -105,6 +106,8 @@ def sliding_window_median(nums, k):
     Find the median in each sliding window of size k.
     """
     import bisect
+    if not nums or k <= 0 or k > len(nums):
+        return []
     window = sorted(nums[:k])
     medians = []
     for i in range(k, len(nums) + 1):
