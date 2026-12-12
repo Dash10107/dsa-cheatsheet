@@ -50,6 +50,8 @@ class MyQueue:
 # Common queue operations
 def sliding_window_maximum(nums, k):
     """Find the max in each sliding window of size k (LeetCode 239)."""
+    if not nums or k <= 0:
+        return []
     from collections import deque
     dq = deque()
     res = []
@@ -79,6 +81,8 @@ def design_hit_counter():
 
 def task_scheduler(tasks, n):
     """Find the least number of units of time to finish all tasks (LeetCode 621)."""
+    if not tasks:
+        return 0
     from collections import Counter
     freq = Counter(tasks)
     max_freq = max(freq.values())
