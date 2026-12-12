@@ -5,6 +5,7 @@ Designed for beginners, First-Year Engineers (FEs), and competitive programmers:
 - `dsa init`        Interactive 60-second beginner setup wizard
 - `dsa setup`       One-command VS Code / Cursor / Windsurf snippet setup + quick cheat card
 - `dsa new`         Scaffold a contest folder (A.py, B.py, C.py, D.py, input.txt)
+- `dsa listen`      Listen for Competitive Companion browser extension POSTs
 - `dsa list`        Browse all available templates and VS Code prefixes
 - `dsa search`      Search templates by keyword or tag (e.g., `dsa search xor`)
 - `dsa get`         Print, copy (`--copy`), or write (`-o`) any template
@@ -30,6 +31,7 @@ from dsa_cli.catalog import (
     read_template_code,
     search_templates,
 )
+from dsa_cli.listen import DEFAULT_PORT, run_listener
 from dsa_cli.runner import run_solution
 from dsa_cli.scaffold import scaffold_contest
 from dsa_cli.snippets import (
@@ -228,6 +230,20 @@ def cmd_run(args: argparse.Namespace) -> int:
     )
 
 
+def cmd_listen(args: argparse.Namespace) -> int:
+    try:
+        return run_listener(
+            port=args.port,
+            base_dir=Path(args.dir) if args.dir else None,
+            lang=args.lang,
+            fast_py=args.fast,
+            force=args.force,
+        )
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+
+
 def cmd_doctor(_args: argparse.Namespace) -> int:
     print(f"dsa-templates v{__version__} environment check\n")
     tools = [
@@ -372,6 +388,7 @@ def build_parser() -> argparse.ArgumentParser:
             "  dsa init                               Interactive 60-second beginner setup wizard\n"
             "  dsa setup                              Install VS Code / Cursor / Windsurf snippets\n"
             "  dsa new round-1 A B C D --lang py      Scaffold contest files + input.txt\n"
+            "  dsa listen --lang py                   Listen for Competitive Companion problems\n"
             "  dsa run round-1/A.py                   Compile (if C++/Java), run with input.txt, time in ms\n"
             "  dsa get bit --lang cpp --copy          Copy clean Fenwick Tree to clipboard\n"
         ),
@@ -500,6 +517,30 @@ def build_parser() -> argparse.ArgumentParser:
     # doctor
     p_doc = sub.add_parser("doctor", help="Check compilers, editors, and snippet setup")
     p_doc.set_defaults(func=cmd_doctor)
+
+    # listen
+    p_listen = sub.add_parser(
+        "listen",
+        help="Listen for Competitive Companion JSON POSTs and scaffold problem folders",
+    )
+    p_listen.add_argument("-l", "--lang", default="py", help="Language: py, cpp, java (default: py)")
+    p_listen.add_argument(
+        "--port",
+        type=int,
+        default=DEFAULT_PORT,
+        help=f"Port to listen on (default: {DEFAULT_PORT})",
+    )
+    p_listen.add_argument(
+        "--dir",
+        help="Output base directory for problem folders (default: current directory)",
+    )
+    p_listen.add_argument(
+        "--fast",
+        action="store_true",
+        help="Use full bulk fast-IO + @bootstrap Python starter",
+    )
+    p_listen.add_argument("-f", "--force", action="store_true", help="Overwrite existing files")
+    p_listen.set_defaults(func=cmd_listen)
 
     return parser
 
