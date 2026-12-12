@@ -583,14 +583,27 @@ function sanitizeProblemName(name) {
   return slug || "problem";
 }
 
+function safeChildPath(parentDir, filename) {
+  const resolvedParent = path.resolve(parentDir);
+  const child = path.resolve(resolvedParent, filename);
+  if (!child.startsWith(resolvedParent + path.sep)) {
+    throw new Error(`Invalid file path: ${filename}`);
+  }
+  return child;
+}
+
 function scaffoldProblem(payload, baseDir, { lang = "py", fastPy = false, force = false } = {}) {
   const norm = normalizeLang(lang);
   const name = String(payload.name || "problem");
   const slug = sanitizeProblemName(name);
-  const problemDir = path.join(baseDir, slug);
+  const resolvedBaseDir = path.resolve(baseDir);
+  const problemDir = path.resolve(resolvedBaseDir, slug);
+  if (!problemDir.startsWith(resolvedBaseDir + path.sep)) {
+    throw new Error("Invalid problem directory path");
+  }
   fs.mkdirSync(problemDir, { recursive: true });
 
-  const starterPath = path.join(problemDir, LISTEN_STARTER_FILENAMES[norm]);
+  const starterPath = safeChildPath(problemDir, LISTEN_STARTER_FILENAMES[norm]);
   if (!fs.existsSync(starterPath) || force) {
     const content = getStarterContent(norm, { fastPy, className: "Main" });
     fs.writeFileSync(starterPath, content, "utf8");
@@ -602,8 +615,8 @@ function scaffoldProblem(payload, baseDir, { lang = "py", fastPy = false, force 
       if (!tc || typeof tc !== "object" || Array.isArray(tc)) return;
       testCount++;
       const idx = i + 1;
-      const inPath = path.join(problemDir, `input${idx}.txt`);
-      const expPath = path.join(problemDir, `expected${idx}.txt`);
+      const inPath = safeChildPath(problemDir, `input${idx}.txt`);
+      const expPath = safeChildPath(problemDir, `expected${idx}.txt`);
       if (!fs.existsSync(inPath) || force) {
         fs.writeFileSync(inPath, String(tc.input ?? ""), "utf8");
       }
@@ -655,7 +668,14 @@ async function cmdListen(flags) {
         sendJson(res, 400, { error: "JSON payload must be an object" });
         return;
       }
-      const { problemDir, testCount } = scaffoldProblem(payload, baseDir, { lang, fastPy, force });
+      let result;
+      try {
+        result = scaffoldProblem(payload, baseDir, { lang, fastPy, force });
+      } catch (err) {
+        sendJson(res, 400, { error: err.message || String(err) });
+        return;
+      }
+      const { problemDir, testCount } = result;
       const name = payload.name || path.basename(problemDir);
       console.log(`[listen] ${name} -> ${problemDir} (${testCount} test(s))`);
       sendJson(res, 200, { status: "ok" });

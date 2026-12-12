@@ -26,6 +26,14 @@ def sanitize_problem_name(name: str) -> str:
     return slug or "problem"
 
 
+def _safe_child_path(parent: Path, filename: str) -> Path:
+    resolved_parent = parent.resolve()
+    child = (resolved_parent / filename).resolve()
+    if not child.is_relative_to(resolved_parent) or child == resolved_parent:
+        raise ValueError(f"Invalid path: {filename}")
+    return child
+
+
 def scaffold_problem(
     payload: dict[str, Any],
     base_dir: Path,
@@ -37,10 +45,13 @@ def scaffold_problem(
     norm = normalize_lang(lang)
     name = str(payload.get("name") or "problem")
     slug = sanitize_problem_name(name)
-    problem_dir = base_dir / slug
+    resolved_base = Path(base_dir).resolve()
+    problem_dir = (resolved_base / slug).resolve()
+    if not problem_dir.is_relative_to(resolved_base) or problem_dir == resolved_base:
+        raise ValueError("Invalid problem directory path")
     problem_dir.mkdir(parents=True, exist_ok=True)
 
-    starter_path = problem_dir / STARTER_FILENAMES[norm]
+    starter_path = _safe_child_path(problem_dir, STARTER_FILENAMES[norm])
     if not starter_path.exists() or force:
         content = get_starter_content(norm, fast_py=fast_py, class_name="Main")
         starter_path.write_text(content, encoding="utf-8")
@@ -52,8 +63,8 @@ def scaffold_problem(
             if not isinstance(case, dict):
                 continue
             test_count += 1
-            in_path = problem_dir / f"input{idx}.txt"
-            exp_path = problem_dir / f"expected{idx}.txt"
+            in_path = _safe_child_path(problem_dir, f"input{idx}.txt")
+            exp_path = _safe_child_path(problem_dir, f"expected{idx}.txt")
             if not in_path.exists() or force:
                 in_path.write_text(str(case.get("input", "")), encoding="utf-8")
             if not exp_path.exists() or force:
@@ -101,13 +112,17 @@ def create_listener_server(
                 self._send_json(400, {"error": "JSON payload must be an object"})
                 return
 
-            problem_dir, test_count = scaffold_problem(
-                payload=payload,
-                base_dir=resolved_dir,
-                lang=norm,
-                fast_py=fast_py,
-                force=force,
-            )
+            try:
+                problem_dir, test_count = scaffold_problem(
+                    payload=payload,
+                    base_dir=resolved_dir,
+                    lang=norm,
+                    fast_py=fast_py,
+                    force=force,
+                )
+            except ValueError as exc:
+                self._send_json(400, {"error": str(exc)})
+                return
             name = payload.get("name") or problem_dir.name
             print(
                 f"[listen] {name} -> {problem_dir} ({test_count} test(s))",

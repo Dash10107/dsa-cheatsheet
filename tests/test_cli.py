@@ -16,9 +16,10 @@ from pathlib import Path
 
 import pytest
 
+from dsa_cli import listen as listen_mod
 from dsa_cli import runner
 from dsa_cli.cli import main as cli_main
-from dsa_cli.listen import create_listener_server
+from dsa_cli.listen import create_listener_server, scaffold_problem
 from dsa_cli.runner import PYPY_MISSING_HINT
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -516,3 +517,27 @@ def test_node_cli_listen_parity(tmp_path: Path) -> None:
     assert (prob_dir / "expected1.txt").read_text(encoding="utf-8") == "6\n"
     assert (prob_dir / "input2.txt").read_text(encoding="utf-8") == "2\n1\n5\n"
     assert (prob_dir / "expected2.txt").read_text(encoding="utf-8") == "5\n"
+
+
+def test_python_cli_listen_path_traversal_protection(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    resolved_out = out_dir.resolve()
+
+    for raw_name in ("../../etc/passwd", "..", "../..", "/abs/path"):
+        prob_dir, _ = scaffold_problem(
+            {"name": raw_name, "tests": [{"input": "1\n", "output": "1\n"}]},
+            base_dir=out_dir,
+            lang="py",
+        )
+        assert prob_dir.is_relative_to(resolved_out)
+        assert prob_dir != resolved_out
+        assert (prob_dir / "solution.py").exists()
+        assert (prob_dir / "input1.txt").exists()
+
+    # Even if slug sanitization is bypassed, the containment check rejects traversal
+    monkeypatch.setattr(listen_mod, "sanitize_problem_name", lambda _name: "../escape")
+    with pytest.raises(ValueError, match="Invalid problem directory path"):
+        scaffold_problem({"name": "evil", "tests": []}, base_dir=out_dir, lang="py")
