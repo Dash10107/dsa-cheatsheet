@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4
+
+- Updated Python snippets with edge-case bug fixes across DFS/BFS, Queue, and Monotonic Queue templates (#186, #189, #190).
+- Expanded automated test coverage across Python and Java core templates (#179–#190).
+
 ## 0.1.3
 
 - Updated Python stack snippet with the completed monotonic-stack `next_greater_element` implementation (#101).
