@@ -118,7 +118,7 @@ def search_rotated_array(arr, target):
     Search in rotated sorted array.
     
     Args:
-        arr: Rotated sorted array
+        arr: Rotated sorted array of distinct values
         target: Target value
     
     Returns:
@@ -152,11 +152,17 @@ def find_minimum_rotated(arr):
     Find minimum element in rotated sorted array.
     
     Args:
-        arr: Rotated sorted array
+        arr: Non-empty rotated sorted array of distinct values
     
     Returns:
         Minimum element
+
+    Raises:
+        ValueError: If arr is empty
     """
+    if not arr:
+        raise ValueError("find_minimum_rotated() arg is an empty sequence")
+
     left, right = 0, len(arr) - 1
     
     while left < right:
@@ -178,8 +184,11 @@ def find_peak_element(arr):
         arr: Array of integers
     
     Returns:
-        Index of any peak element
+        Index of any peak element, -1 if arr is empty
     """
+    if not arr:
+        return -1
+
     left, right = 0, len(arr) - 1
     
     while left < right:
@@ -195,7 +204,9 @@ def find_peak_element(arr):
 
 def search_2d_matrix(matrix, target):
     """
-    Search in 2D matrix where each row and column is sorted.
+    Search in 2D matrix where each row is sorted and the first value of
+    each row is greater than the last value of the previous row, so the
+    matrix read row by row is one sorted list.
     
     Args:
         matrix: 2D sorted matrix
@@ -233,7 +244,12 @@ def sqrt_binary_search(x):
     
     Returns:
         Integer square root
+
+    Raises:
+        ValueError: If x is negative
     """
+    if x < 0:
+        raise ValueError("sqrt_binary_search() argument must be nonnegative")
     if x < 2:
         return x
     
@@ -287,11 +303,11 @@ if __name__ == "__main__":
     
     # Test 2D matrix search
     matrix = [
-        [1, 4, 7, 11],
-        [2, 5, 8, 12],
-        [3, 6, 9, 16]
+        [1, 3, 5, 7],
+        [10, 11, 16, 20],
+        [23, 30, 34, 60]
     ]
-    target = 5
+    target = 16
     print(f"Search in 2D matrix for {target}: {search_2d_matrix(matrix, target)}")
     
     # Test square root

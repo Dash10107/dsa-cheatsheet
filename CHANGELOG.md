@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Unit and randomized differential tests for every function in `algorithms/binary-search/template.py` (#191, @pkray2012).
+
+### Fixed
+- Edge cases in `algorithms/binary-search/template.py`: `find_peak_element([])` returns `-1` instead of index `0`, `find_minimum_rotated([])` and `sqrt_binary_search` on a negative number raise `ValueError`, and the docstrings now state the distinct-values precondition of the rotated-array helpers and the row-major sorted layout `search_2d_matrix` expects (#191, @pkray2012).
+
 ## [0.1.4] - 2026-12-12
 
 ### Added
