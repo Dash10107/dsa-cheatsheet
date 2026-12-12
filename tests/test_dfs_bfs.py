@@ -48,14 +48,37 @@ def _run_dfs_recursive(graph: dict[int, list[int]], start: int) -> set[int]:
 
 
 def test_graph_traversal_empty_and_missing_start() -> None:
+    assert dfs_bfs.dfs_recursive({}, 0) == set()
     assert _run_dfs_recursive({}, 0) == set()
     assert dfs_bfs.dfs_iterative({}, 0) == set()
     assert dfs_bfs.bfs({}, 0) == set()
 
     graph = {0: [1], 1: []}
+    assert dfs_bfs.dfs_recursive(graph, 99) == set()
     assert _run_dfs_recursive(graph, 99) == set()
     assert dfs_bfs.dfs_iterative(graph, 99) == set()
     assert dfs_bfs.bfs(graph, 99) == set()
+
+
+def test_dfs_recursive_non_empty_visited_and_implicit_leaf() -> None:
+    # Missing start must not mutate an existing non-empty visited set
+    existing = {0}
+    result = dfs_bfs.dfs_recursive({0: []}, 99, existing)
+    assert result is existing
+    assert existing == {0}
+
+    # Continuing traversal from a valid start with a non-empty visited set
+    # traverses reachable unvisited nodes, including leaf neighbors absent as keys
+    graph = {0: [1], 3: [4]}
+    continuing = {0}
+    assert dfs_bfs.dfs_recursive(graph, 3, continuing) == {0, 3, 4}
+    assert continuing == {0, 3, 4}
+
+    # Leaf neighbor absent as a key in graph is also visited by iterative DFS and BFS
+    implicit_leaf = {0: [1]}
+    assert dfs_bfs.dfs_recursive(implicit_leaf, 0) == {0, 1}
+    assert dfs_bfs.dfs_iterative(implicit_leaf, 0) == {0, 1}
+    assert dfs_bfs.bfs(implicit_leaf, 0) == {0, 1}
 
 
 def test_graph_traversal_single_node_and_linear_chain() -> None:
