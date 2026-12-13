@@ -23,6 +23,10 @@
   "engines": {
     "vscode": "^1.75.0"
   },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onCommand:dsaTemplates.searchAndInsert"
+  ],
   "categories": [
     "Snippets",
     "Education"
@@ -42,6 +46,12 @@
     "leetcode"
   ],
   "contributes": {
+    "commands": [
+      {
+        "command": "dsaTemplates.searchAndInsert",
+        "title": "DSA: Search & Insert Template"
+      }
+    ],
     "snippets": [
       {
         "language": "python",
