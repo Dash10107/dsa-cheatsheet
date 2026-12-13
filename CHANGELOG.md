@@ -7,11 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-13
+
 ### Added
-- Unit and randomized differential tests for every function in `algorithms/binary-search/template.py` (#191, @pkray2012).
+- Interactive VS Code Command Palette action **`DSA: Search & Insert Template`** (`vscode-extension/extension.js`) to fuzzy-search all 73 Python, C++20, and Java templates with active-language prioritization and snippet tab-stop insertion (#128, #226).
+- Unit and randomized differential tests for every function in `algorithms/binary-search/template.py` (#207, @pkray2012), `data-structures/linked-list/template.py` (#205, @YJuDeAd), `data-structures/hashmap/template.py` (#206, @YJuDeAd), and `data-structures/disjoint-set/template.py` (#209, @veeda241).
+- Common pitfalls sections for `algorithms/monotonic-stack/README.md` and `algorithms/monotonic-queue/README.md` (#208, @8Ashwinee).
+- Upgraded contributor bots (`PR Title Lint`, `Welcome Contributors`, `PR Coordinator & CI Helper`, and `/help` in `/take`) removing `pull_request_target` startup failures and adding automated `build_registry.py` CI hints (#210), plus Node 24-native GitHub Actions (#226).
 
 ### Fixed
-- Edge cases in `algorithms/binary-search/template.py`: `find_peak_element([])` returns `-1` instead of index `0`, `find_minimum_rotated([])` and `sqrt_binary_search` on a negative number raise `ValueError`, and the docstrings now state the distinct-values precondition of the rotated-array helpers and the row-major sorted layout `search_2d_matrix` expects (#191, @pkray2012).
+- Edge cases in `algorithms/binary-search/template.py`: `find_peak_element([])` returns `-1` instead of index `0`, `find_minimum_rotated([])` and `sqrt_binary_search` on a negative number raise `ValueError`, and docstrings clarify preconditions (#207, @pkray2012).
+- Explicit `strict=False` on `zip(...)` in `data-structures/disjoint-set/template.py` (#209, @veeda241).
 
 ## [0.1.4] - 2026-12-12
 
@@ -93,7 +99,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed `ZeroDivisionError` in `utils/array_utils.py` on empty arrays.
 - Fixed all 9 broken `./patterns/*` links in root `README.md` and added `patterns/README.md` redirect pointer.
 
-[Unreleased]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.4...HEAD
+[Unreleased]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.5...HEAD
+[0.1.5]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.1...v0.1.2
