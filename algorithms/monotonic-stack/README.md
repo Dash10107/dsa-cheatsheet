@@ -38,3 +38,12 @@ This process ensures that for many problems, each element is pushed and popped a
 - [Number of Visible People in a Queue](https://leetcode.com/problems/number-of-visible-people-in-a-queue/)
 
 💬 **Discussion**: [LeetCode Monotonic Stack Guide](https://leetcode.com/discuss/general-discussion/657507/)
+---
+
+## Common Pitfalls & Edge Cases
+
+1. **Choosing `<` vs `<=` with duplicates:** The comparison determines whether equal elements remain on the stack. For a strictly greater next element, pop while `stack` top value is `<=` the current value. For a greater-or-equal result, pop only while it is `<`. Choose the comparison according to the problem's requirements.
+
+2. **Forgetting remaining elements:** Some elements may remain on the stack after the main iteration. Process them after the loop when calculating their final contributions or boundaries.
+
+3. **Histogram sentinel handling:** In the Largest Rectangle in Histogram problem, append a sentinel height of `0` or perform a final stack flush. This ensures all remaining bars are processed. Use indices in the stack so rectangle widths can be calculated correctly.
