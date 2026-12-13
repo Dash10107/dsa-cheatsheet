@@ -13,6 +13,7 @@
 ## Checklist
 
 - [ ] Code templates compile and run cleanly (`make verify-py`, `make verify-cpp`, `make verify-java`)
+- [ ] If any template file (`.py`/`.cpp`/`.java`) was edited, regenerated snippets & registry (`python3 scripts/build_registry.py`)
 - [ ] Unit / stress tests added or updated (`make test`)
 - [ ] Internal Markdown links verified (`make verify-links`)
 - [ ] Existing URLs under `data-structures/`, `algorithms/`, and `utils/` are preserved (no breaking renames)
