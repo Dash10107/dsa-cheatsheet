@@ -642,8 +642,7 @@ def test_python_node_cli_parity_unknown_template() -> None:
     py_res = _run_python_cli("get", "nonexistent-template-xyz")
     node_res = _run_node_cli("get", "nonexistent-template-xyz")
 
-    assert py_res.returncode == node_res.returncode
-    assert py_res.returncode != 0
+    assert py_res.returncode == node_res.returncode == 1
     assert _normalize_cli_output(py_res.stdout) == ""
     assert _normalize_cli_output(node_res.stdout) == ""
     assert "Template 'nonexistent-template-xyz' not found." in _normalize_cli_output(py_res.stderr)
