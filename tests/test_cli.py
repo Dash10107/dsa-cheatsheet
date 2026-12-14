@@ -541,3 +541,96 @@ def test_python_cli_listen_path_traversal_protection(
     monkeypatch.setattr(listen_mod, "sanitize_problem_name", lambda _name: "../escape")
     with pytest.raises(ValueError, match="Invalid problem directory path"):
         scaffold_problem({"name": "evil", "tests": []}, base_dir=out_dir, lang="py")
+
+
+def test_python_cli_doctor_reports_python_and_editor_status(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Nothing on PATH: every tool is reported as not found, doctor still exits 0
+    monkeypatch.setattr(shutil, "which", lambda name, *args, **kwargs: None)
+    assert cli_main(["doctor"]) == 0
+    out = capsys.readouterr().out
+    assert "environment check" in out
+    assert "python3" in out and "Python 3" in out
+    assert "not found" in out
+    assert "Detected editors & installed snippet packs:" in out
+
+    # python3 present: its row flips to OK with the resolved path
+    monkeypatch.setattr(
+        shutil,
+        "which",
+        lambda name, *args, **kwargs: sys.executable if name == "python3" else None,
+    )
+    assert cli_main(["doctor"]) == 0
+    out = capsys.readouterr().out
+    assert f"OK ({sys.executable})" in out
+    assert "Detected editors & installed snippet packs:" in out
+
+
+def test_python_cli_stress_reports_counterexample_on_mismatch(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    # --sol deliberately disagrees with --brute: stress must fail and show the case.
+    # cmd_stress runs the bundled script as a subprocess, so capture at fd level.
+    save_file = tmp_path / "failing_case.txt"
+    rc = cli_main(
+        [
+            "stress",
+            "--gen",
+            f"{sys.executable} -c 'print(5)'",
+            "--sol",
+            f"{sys.executable} -c 'print(int(input()) * 2)'",
+            "--brute",
+            f"{sys.executable} -c 'print(int(input()) + 1)'",
+            "--runs",
+            "3",
+            "--save",
+            str(save_file),
+        ]
+    )
+    out = capfd.readouterr().out.replace("\r\n", "\n")
+    assert rc == 1
+    assert "Mismatch on case #1" in out
+    assert "--- input ---\n5\n" in out
+    assert "--- expected ---\n6\n" in out
+    assert "--- actual ---\n10\n" in out
+    assert save_file.read_text(encoding="utf-8").strip() == "5"
+
+    # When --sol and --brute agree, every case passes and the exit code is 0
+    rc = cli_main(
+        [
+            "stress",
+            "--gen",
+            f"{sys.executable} -c 'print(5)'",
+            "--sol",
+            f"{sys.executable} -c 'print(int(input()) * 2)'",
+            "--brute",
+            f"{sys.executable} -c 'print(int(input()) + 5)'",
+            "--runs",
+            "3",
+            "--save",
+            str(save_file),
+        ]
+    )
+    assert rc == 0
+    assert "All 3 randomized cases passed." in capfd.readouterr().out
+
+
+def test_python_cli_get_full_preserves_smoke_main(tmp_path: Path) -> None:
+    # Default `dsa get` strips the smoke-test main block for clean pasting
+    clean_file = tmp_path / "bit_clean.py"
+    assert cli_main(["get", "bit", "--lang", "py", "-o", str(clean_file)]) == 0
+    clean = clean_file.read_text(encoding="utf-8")
+    assert "class RangeFenwick" in clean
+    assert 'if __name__ == "__main__":' not in clean
+
+    # --full keeps the whole template, smoke-test main block included
+    full_file = tmp_path / "bit_full.py"
+    assert cli_main(["get", "bit", "--lang", "py", "--full", "-o", str(full_file)]) == 0
+    full = full_file.read_text(encoding="utf-8")
+    assert 'if __name__ == "__main__":' in full
+
+
+def test_python_cli_search_no_match(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli_main(["search", "qqqzzz-no-such-template"]) == 0
+    assert "No matching templates found" in capsys.readouterr().out
