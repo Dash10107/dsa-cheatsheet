@@ -6,6 +6,7 @@ import io
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -577,11 +578,11 @@ def test_python_cli_stress_reports_counterexample_on_mismatch(
         [
             "stress",
             "--gen",
-            f"{sys.executable} -c 'print(5)'",
+            shlex.join([sys.executable, "-c", "print(5)"]),
             "--sol",
-            f"{sys.executable} -c 'print(int(input()) * 2)'",
+            shlex.join([sys.executable, "-c", "print(int(input()) * 2)"]),
             "--brute",
-            f"{sys.executable} -c 'print(int(input()) + 1)'",
+            shlex.join([sys.executable, "-c", "print(int(input()) + 1)"]),
             "--runs",
             "3",
             "--save",
@@ -601,11 +602,11 @@ def test_python_cli_stress_reports_counterexample_on_mismatch(
         [
             "stress",
             "--gen",
-            f"{sys.executable} -c 'print(5)'",
+            shlex.join([sys.executable, "-c", "print(5)"]),
             "--sol",
-            f"{sys.executable} -c 'print(int(input()) * 2)'",
+            shlex.join([sys.executable, "-c", "print(int(input()) * 2)"]),
             "--brute",
-            f"{sys.executable} -c 'print(int(input()) + 5)'",
+            shlex.join([sys.executable, "-c", "print(int(input()) + 5)"]),
             "--runs",
             "3",
             "--save",
