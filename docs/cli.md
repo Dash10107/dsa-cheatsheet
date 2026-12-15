@@ -42,8 +42,8 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 | **`dsa new`** | `dsa new round-999 A B C D --lang py --stress` | Scaffolds a contest folder with fast I/O starter files (`A`–`D`), `input.txt`, and an optional stress tester. |
 | **`dsa listen`** | `dsa listen --lang py --port 10043` | Listens on `http://127.0.0.1:<port>` for Competitive Companion browser extension `POST`s and scaffolds problem folders with starter code + `input1.txt`/`expected1.txt`, … |
 | **`dsa run`** | `dsa run round-999/A.cpp` | Compiles C++20 (`-std=c++20 -O2 -Wall -Wextra -DLOCAL`) or Java, feeds `input.txt`, prints runtime in ms, flags TLE, and diffs `expected.txt` if present. |
-| **`dsa list`** | `dsa list data-structure` | Lists all 30 curated templates with their IDs, VS Code triggers, and supported languages. |
-| **`dsa search`** | `dsa search xor` | Fuzzy-searches templates by algorithm name, tag, complexity keyword, or problem type. |
+| **`dsa list`** | `dsa list data-structure` | Lists all 30 curated templates with their IDs, VS Code triggers, and supported languages (`--json` supported). |
+| **`dsa search`** | `dsa search xor` | Fuzzy-searches templates by algorithm name, tag, complexity keyword, or problem type (`--json` supported). |
 | **`dsa get`** | `dsa get bit --lang cpp --copy` | Prints, copies to clipboard (`--copy`), or writes (`-o file`) a clean, `main()`-free template ready to paste into a submission. |
 | **`dsa snippets`** | `dsa snippets path` / `uninstall` | Inspects detected editor snippet directories or removes installed snippet files cleanly. |
 | **`dsa stress`** | `dsa stress --gen "python3 gen.py" --sol "python3 sol.py" --brute "python3 brute.py" --runs 300` | Runs the bundled differential stress tester to find minimal counterexamples against a brute-force solution. |
@@ -91,6 +91,51 @@ dsa run cf-round-1000/A.py --pypy
 ```
 
 If `pypy3` is not on your `PATH`, `dsa run --pypy` prints an install hint ([pypy.org/download](https://pypy.org/download.html), `brew install pypy3`, `sudo apt install pypy3` or `conda install -c conda-forge pypy`) and runs your file with CPython instead, so the exit code is still your program's own result. `dsa doctor` shows whether `pypy3` is found. The Python and Node.js CLIs behave the same way.
+
+### Machine-Readable Output (`--json`)
+
+Both `dsa list` and `dsa search` accept `--json` (before or after positional arguments) to emit a clean JSON array to `stdout` with no banners or footers, and `[]` (exit code `0`) when no entries match:
+
+```bash
+dsa list --json
+dsa list data-structure --json
+dsa search segtree --json
+```
+
+Each entry in the JSON array has the following keys:
+
+- `id` — template identifier (e.g., `"segtree"`)
+- `name` — human-readable template title
+- `category` — template category (`"starter"`, `"data-structure"`, `"algorithm"`, or `"math"`)
+- `prefix` — primary VS Code snippet prefix (e.g., `"dsa-seg"`)
+- `languages` — sorted array of supported language keys (e.g., `["cpp", "py"]`)
+
+Example output for `dsa search segtree --json`:
+
+```json
+[
+  {
+    "id": "coord-compress",
+    "name": "Coordinate Compression",
+    "category": "math",
+    "prefix": "dsa-compress",
+    "languages": [
+      "cpp",
+      "py"
+    ]
+  },
+  {
+    "id": "segtree",
+    "name": "Segment Tree (Iterative Monoid & Lazy)",
+    "category": "data-structure",
+    "prefix": "dsa-seg",
+    "languages": [
+      "cpp",
+      "py"
+    ]
+  }
+]
+```
 
 ### Competitive Companion Integration (`dsa listen`)
 

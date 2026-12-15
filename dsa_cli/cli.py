@@ -17,6 +17,7 @@ Designed for beginners, First-Year Engineers (FEs), and competitive programmers:
 from __future__ import annotations
 
 import argparse
+import json
 import platform
 import shutil
 import subprocess
@@ -77,6 +78,21 @@ def copy_to_clipboard(text: str) -> bool:
     return False
 
 
+def _serialize_template_entry(item: dict) -> dict:
+    return {
+        "id": item["id"],
+        "name": item["name"],
+        "category": item["category"],
+        "prefix": item["prefix"],
+        "languages": sorted(item.get("files", {}).keys()),
+    }
+
+
+def _print_json_entries(items: list[dict]) -> None:
+    payload = [_serialize_template_entry(item) for item in items]
+    print(json.dumps(payload, indent=2, ensure_ascii=False))
+
+
 def format_table(items: list[dict]) -> str:
     if not items:
         return "No matching templates found. Try `dsa list` to see everything."
@@ -113,6 +129,9 @@ def cmd_setup(args: argparse.Namespace) -> int:
 
 def cmd_list(args: argparse.Namespace) -> int:
     items = search_templates(category=args.category)
+    if args.json:
+        _print_json_entries(items)
+        return 0
     print(format_table(items))
     print(f"\nTotal: {len(items)} templates. Run `dsa get <id> --lang py --copy` to grab any template.")
     return 0
@@ -121,6 +140,9 @@ def cmd_list(args: argparse.Namespace) -> int:
 def cmd_search(args: argparse.Namespace) -> int:
     query = " ".join(args.query)
     items = search_templates(query=query)
+    if args.json:
+        _print_json_entries(items)
+        return 0
     print(format_table(items))
     return 0
 
@@ -452,11 +474,21 @@ def build_parser() -> argparse.ArgumentParser:
         choices=("starter", "data-structure", "algorithm", "math"),
         help="Optional category filter",
     )
+    p_list.add_argument(
+        "--json",
+        action="store_true",
+        help="Output matching templates as a JSON array",
+    )
     p_list.set_defaults(func=cmd_list)
 
     # search
     p_search = sub.add_parser("search", help="Search templates by keyword or tag")
     p_search.add_argument("query", nargs="+", help="Search keywords (e.g. xor, median, lca)")
+    p_search.add_argument(
+        "--json",
+        action="store_true",
+        help="Output matching templates as a JSON array",
+    )
     p_search.set_defaults(func=cmd_search)
 
     # get
