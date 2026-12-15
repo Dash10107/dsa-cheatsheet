@@ -141,6 +141,26 @@ CATALOG: list[dict[str, Any]] = [
         },
     },
     {
+        "id": "li-chao-tree",
+        "name": "Li Chao Tree (Dynamic CHT)",
+        "category": "data-structure",
+        "prefix": "dsa-lichao",
+        "short_prefix": "lichao",
+        "tags": [
+            "li-chao",
+            "convex-hull-trick",
+            "cht",
+            "lines",
+            "dp-optimization",
+            "sparse-segment-tree",
+        ],
+        "description": "Dynamic sparse Li Chao Tree for online min/max linear function queries in O(log X)",
+        "files": {
+            "py": "data-structures/li-chao-tree/template.py",
+            "cpp": "data-structures/li-chao-tree/template.cpp",
+        },
+    },
+    {
         "id": "graphs",
         "name": "Graph Algorithms (Dijkstra, 0-1 BFS, Bellman-Ford, MST, SCC, Bridges)",
         "category": "algorithm",
