@@ -635,3 +635,109 @@ def test_python_cli_get_full_preserves_smoke_main(tmp_path: Path) -> None:
 def test_python_cli_search_no_match(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli_main(["search", "qqqzzz-no-such-template"]) == 0
     assert "No matching templates found" in capsys.readouterr().out
+
+
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+
+
+def _normalize_cli_output(text: str) -> str:
+    cleaned = _ANSI_RE.sub("", text).replace("\r\n", "\n")
+    return "\n".join(line.rstrip() for line in cleaned.strip().splitlines())
+
+
+def _run_python_cli(*args: str) -> subprocess.CompletedProcess[str]:
+    env = {**os.environ, "PYTHONUTF8": "1"}
+    return subprocess.run(
+        [sys.executable, "-m", "dsa_cli", *args],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=env,
+    )
+
+
+def _run_node_cli(*args: str) -> subprocess.CompletedProcess[str]:
+    node = shutil.which("node")
+    assert node is not None, "Node.js not installed"
+    env = {**os.environ, "PYTHONUTF8": "1"}
+    return subprocess.run(
+        [node, str(ROOT / "bin" / "dsa.mjs"), *args],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=env,
+    )
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_python_node_cli_parity_version() -> None:
+    py_res = _run_python_cli("--version")
+    node_res = _run_node_cli("--version")
+
+    assert py_res.returncode == node_res.returncode == 0
+    py_out = _normalize_cli_output(py_res.stdout)
+    node_out = _normalize_cli_output(node_res.stdout)
+    assert py_out == node_out
+    assert py_out.startswith("dsa-templates ")
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_python_node_cli_parity_list_data_structure() -> None:
+    py_res = _run_python_cli("list", "data-structure")
+    node_res = _run_node_cli("list", "data-structure")
+
+    assert py_res.returncode == node_res.returncode == 0
+    # Python CLI appends a `Total: N templates...` footer line; Node CLI prints only the table.
+    py_table = "\n".join(
+        line
+        for line in _normalize_cli_output(py_res.stdout).splitlines()
+        if not line.startswith("Total: ")
+    ).strip()
+    node_table = _normalize_cli_output(node_res.stdout)
+
+    assert py_table == node_table
+    for slug in ("sorted-list", "dsu", "fenwick", "segtree"):
+        assert slug in py_table
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_python_node_cli_parity_search_segment() -> None:
+    py_res = _run_python_cli("search", "segment")
+    node_res = _run_node_cli("search", "segment")
+
+    assert py_res.returncode == node_res.returncode == 0
+    py_out = _normalize_cli_output(py_res.stdout)
+    node_out = _normalize_cli_output(node_res.stdout)
+    assert py_out == node_out
+    assert "segtree" in py_out
+    assert "geometry" in py_out
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_python_node_cli_parity_get_fenwick_py() -> None:
+    py_res = _run_python_cli("get", "fenwick", "--lang", "py")
+    node_res = _run_node_cli("get", "fenwick", "--lang", "py")
+
+    assert py_res.returncode == node_res.returncode == 0
+    py_out = _normalize_cli_output(py_res.stdout)
+    node_out = _normalize_cli_output(node_res.stdout)
+    assert py_out == node_out
+    assert "class FenwickTree" in py_out
+    assert "class RangeFenwick" in py_out
+    assert 'if __name__ == "__main__":' not in py_out
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_python_node_cli_parity_unknown_template() -> None:
+    py_res = _run_python_cli("get", "nonexistent-template-xyz")
+    node_res = _run_node_cli("get", "nonexistent-template-xyz")
+
+    assert py_res.returncode == node_res.returncode == 1
+    assert _normalize_cli_output(py_res.stdout) == ""
+    assert _normalize_cli_output(node_res.stdout) == ""
+    assert "Template 'nonexistent-template-xyz' not found." in _normalize_cli_output(py_res.stderr)
+    assert "Template 'nonexistent-template-xyz' not found." in _normalize_cli_output(node_res.stderr)
