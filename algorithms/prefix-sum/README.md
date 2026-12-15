@@ -30,7 +30,7 @@ To find the sum of elements from index `L` to `R` (inclusive), you can use the p
 
 ### ⚠️ Common Pitfalls & Edge Cases
 
-* **Off-by-one indexing:** Without a leading zero, `P[L-1]` is invalid when `L = 0`. Use a prefix array of size `n + 1` with `pref[0] = 0`, so the sum of a 0-based inclusive range `[L, R]` becomes `pref[R+1] - pref[L]`.
+* **Off-by-one indexing:** Without a leading zero, `P[L-1]` is invalid when `L = 0`. Use a prefix array of size `n + 1` with `pref[0] = 0` and construct it using `pref[i+1] = pref[i] + A[i]`. The sum of a 0-based inclusive range `[L, R]` then becomes `pref[R+1] - pref[L]`.
 
 * **Integer overflow:** Summing `10^5` elements of value `10^9` can result in `10^14`, exceeding the 32-bit integer limit. Use `long long` in C++ or `long` in Java for prefix sums.
 
