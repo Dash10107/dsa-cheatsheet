@@ -35,7 +35,7 @@ def test_stringprocessor_is_palindrome_bruteforce() -> None:
         expected = _bruteforce_stringprocessor_is_palindrome(s)
         
         assert actual is expected, \
-            f"Failed for s = '{s}': got {actual} but expected {expected}"
+            (f"Failed for s = '{s}': got {actual} but expected {expected}")
 
 # StringProcessor.first_unique_char()
 def test_stringprocessor_first_unique_char_edgecases() -> None:
@@ -69,7 +69,7 @@ def test_stringprocessor_first_unique_char_bruteforce() -> None:
         expected = _bruteforce_stringprocessor_first_unique_char(s)
 
         assert actual == expected, \
-            f"Failed of s = '{s}': got {actual} but expected {expected}"
+            (f"Failed of s = '{s}': got {actual} but expected {expected}")
 
 # StringProcessor.longest_substring_no_repeat()
 def test_stringprocessor_longest_substring_no_repeat_edgecases() -> None:
@@ -101,7 +101,7 @@ def test_stringprocessor_longest_substring_no_repeat_bruteforce() -> None:
         expected = _bruteforce_stringprocessor_longest_substring_no_repeat(s)
 
         assert actual == expected, \
-            f"Failed with s = '{s}': Got {actual} but expected {expected}"
+            (f"Failed with s = '{s}': Got {actual} but expected {expected}")
 
 # StringProcessor.group_anagrams()
 def test_stringprocessor_group_anagrams_edgecases() -> None:
@@ -159,7 +159,7 @@ def test_stringprocessor_group_anagrams_bruteforce() -> None:
         expected = _bruteforce_stringprocessor_group_anagrams(strs)
 
         assert actual == expected, \
-            f"Failed for strs = {strs}:\nGot\n{actual}\nbut expected\n{expected}"
+            (f"Failed for strs = {strs}:\nGot\n{actual}\nbut expected\n{expected}")
 
 # StringProcessor.valid_anagram()
 def test_stringprocessor_valid_anagram_edgecases() -> None:
@@ -196,7 +196,7 @@ def test_stringprocessor_valid_anagram_bruteforce() -> None:
         expected = _bruteforce_stringprocessor_valid_anagram(s, t)
 
         assert actual == expected, \
-            f"Failed with s = '{s}' and t ='{t}': Got {actual} but exoected {expected}"
+            (f"Failed with s = '{s}' and t ='{t}': Got {actual} but exoected {expected}")
 
 # valid_palindrom()
 def test_valid_palindrome_edgecases() -> None:
@@ -224,4 +224,38 @@ def test_valid_palindrome_bruteforce() -> None:
         expected = _bruteforce_valid_palindrome(s)
 
         assert actual is expected, \
-            f"Failed with s = '{s}': Got {actual} but expected {expected}"
+            (f"Failed with s = '{s}': Got {actual} but expected {expected}")
+
+# first_unique_character()
+def test_first_unique_character() -> None:
+    assert strings_mod.first_unique_character("") == -1
+    assert strings_mod.first_unique_character("a") == 0
+    assert strings_mod.first_unique_character("aa") == -1
+    assert strings_mod.first_unique_character("abba") == -1
+    assert strings_mod.first_unique_character("aabbaa") == -1
+    assert strings_mod.first_unique_character("aA") == 0
+    assert strings_mod.first_unique_character("a,a") == 1
+    assert strings_mod.first_unique_character("aa ") == 2
+
+def _bruteforce_first_unique_character(s: str) -> int:
+    for i, c in enumerate(s):
+        counter = 0
+        for ch in s:
+            if ch == c:
+                counter += 1
+        if counter == 1:
+            return i
+    return -1
+
+def test_first_unique_character_bruteforce() -> None:
+    rng = random.Random(SEED)
+
+    for _ in range(N_RANDOM_ITERATIONS):
+        n = rng.randint(0, 15)
+        s = "".join(rng.choice(ALPHABET) for _ in range(n))
+
+        actual = strings_mod.first_unique_character(s)
+        expected = _bruteforce_first_unique_character(s)
+
+        assert actual == expected, \
+            (f"Failed with s = '{s}': Got {actual} but expected {expected}")
