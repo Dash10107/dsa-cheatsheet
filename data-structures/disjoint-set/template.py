@@ -113,7 +113,7 @@ def calc_equation(equations, values, queries):
     """Evaluate division equations (LeetCode 399)."""
     from collections import defaultdict
     graph = defaultdict(list)
-    for (a, b), val in zip(equations, values):
+    for (a, b), val in zip(equations, values, strict=False):
         graph[a].append((b, val))
         graph[b].append((a, 1 / val))
     def dfs(x, y, visited):

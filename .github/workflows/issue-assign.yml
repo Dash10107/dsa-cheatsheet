@@ -38,14 +38,29 @@ jobs:
 
             const isUnassign = /^\/(unassign|release)\b/.test(firstLine);
             const isSlashClaim = /^\/(take|claim|assign)\b/.test(firstLine);
+            const isHelp = /^\/help\b/.test(firstLine);
             const isNaturalClaim =
               !isUnassign &&
+              !isHelp &&
               raw.length <= 200 &&
               /\b(assign\s+(this\s+)?(issue\s+)?to\s+me|assign\s+me|can\s+i\s+(take|claim|work\s+on)\s+(this|it)|may\s+i\s+(take|claim|work\s+on)\s+(this|it)|i('d|\s+would|\s+want)?\s+(like\s+to\s+|to\s+)?(take|claim|work\s+on)\s+(this|it)|i('m|\s+am)\s+working\s+on\s+(this|it))\b/.test(
                 lower,
               );
 
-            if (!isUnassign && !isSlashClaim && !isNaturalClaim) {
+            if (!isUnassign && !isSlashClaim && !isNaturalClaim && !isHelp) {
+              return;
+            }
+
+            if (isHelp) {
+              await github.rest.issues.createComment({
+                ...context.repo,
+                issue_number: context.payload.issue.number,
+                body:
+                  `Hi @${user}! Here are the issue bot commands:\n` +
+                  "- **`/take`** (or `/claim`) — assign this issue to yourself (up to 2 open issues at a time)\n" +
+                  "- **`/unassign`** (or `/release`) — release the issue if you stop working on it\n\n" +
+                  "New to open source? Follow the 5-step guide in [`CONTRIBUTING.md`](https://github.com/Dash10107/dsa-cheatsheet/blob/main/CONTRIBUTING.md) (you can also click **Code → Codespaces** for zero local setup).",
+              });
               return;
             }
 
@@ -133,8 +148,11 @@ jobs:
                 assignees: [user],
               });
               body =
-                `Thanks @${user}, this issue is now assigned to you! ` +
-                `Please include \`Fixes #${issue.number}\` in your pull request description when it's ready. ` +
+                `Thanks @${user}, this issue is now assigned to you!\n\n` +
+                "**Quick checklist for a green PR:**\n" +
+                `- Include \`Fixes #${issue.number}\` in your PR description.\n` +
+                "- If you edit any template file (`.py`, `.cpp`, `.java`), run `python3 scripts/build_registry.py` so the generated VS Code snippets stay in sync.\n" +
+                "- Need zero local setup? Click **Code → Codespaces** on your fork, or see [`CONTRIBUTING.md`](https://github.com/Dash10107/dsa-cheatsheet/blob/main/CONTRIBUTING.md).\n\n" +
                 "If you stop working on it, comment `/unassign` so someone else can pick it up.";
             }
 

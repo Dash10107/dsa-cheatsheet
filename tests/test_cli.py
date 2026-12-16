@@ -6,6 +6,7 @@ import io
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -541,3 +542,202 @@ def test_python_cli_listen_path_traversal_protection(
     monkeypatch.setattr(listen_mod, "sanitize_problem_name", lambda _name: "../escape")
     with pytest.raises(ValueError, match="Invalid problem directory path"):
         scaffold_problem({"name": "evil", "tests": []}, base_dir=out_dir, lang="py")
+
+
+def test_python_cli_doctor_reports_python_and_editor_status(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Nothing on PATH: every tool is reported as not found, doctor still exits 0
+    monkeypatch.setattr(shutil, "which", lambda name, *args, **kwargs: None)
+    assert cli_main(["doctor"]) == 0
+    out = capsys.readouterr().out
+    assert "environment check" in out
+    assert "python3" in out and "Python 3" in out
+    assert "not found" in out
+    assert "Detected editors & installed snippet packs:" in out
+
+    # python3 present: its row flips to OK with the resolved path
+    monkeypatch.setattr(
+        shutil,
+        "which",
+        lambda name, *args, **kwargs: sys.executable if name == "python3" else None,
+    )
+    assert cli_main(["doctor"]) == 0
+    out = capsys.readouterr().out
+    assert f"OK ({sys.executable})" in out
+    assert "Detected editors & installed snippet packs:" in out
+
+
+def test_python_cli_stress_reports_counterexample_on_mismatch(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    # --sol deliberately disagrees with --brute: stress must fail and show the case.
+    # cmd_stress runs the bundled script as a subprocess, so capture at fd level.
+    save_file = tmp_path / "failing_case.txt"
+    rc = cli_main(
+        [
+            "stress",
+            "--gen",
+            shlex.join([sys.executable, "-c", "print(5)"]),
+            "--sol",
+            shlex.join([sys.executable, "-c", "print(int(input()) * 2)"]),
+            "--brute",
+            shlex.join([sys.executable, "-c", "print(int(input()) + 1)"]),
+            "--runs",
+            "3",
+            "--save",
+            str(save_file),
+        ]
+    )
+    out = capfd.readouterr().out.replace("\r\n", "\n")
+    assert rc == 1
+    assert "Mismatch on case #1" in out
+    assert "--- input ---\n5\n" in out
+    assert "--- expected ---\n6\n" in out
+    assert "--- actual ---\n10\n" in out
+    assert save_file.read_text(encoding="utf-8").strip() == "5"
+
+    # When --sol and --brute agree, every case passes and the exit code is 0
+    rc = cli_main(
+        [
+            "stress",
+            "--gen",
+            shlex.join([sys.executable, "-c", "print(5)"]),
+            "--sol",
+            shlex.join([sys.executable, "-c", "print(int(input()) * 2)"]),
+            "--brute",
+            shlex.join([sys.executable, "-c", "print(int(input()) + 5)"]),
+            "--runs",
+            "3",
+            "--save",
+            str(save_file),
+        ]
+    )
+    assert rc == 0
+    assert "All 3 randomized cases passed." in capfd.readouterr().out
+
+
+def test_python_cli_get_full_preserves_smoke_main(tmp_path: Path) -> None:
+    # Default `dsa get` strips the smoke-test main block for clean pasting
+    clean_file = tmp_path / "bit_clean.py"
+    assert cli_main(["get", "bit", "--lang", "py", "-o", str(clean_file)]) == 0
+    clean = clean_file.read_text(encoding="utf-8")
+    assert "class RangeFenwick" in clean
+    assert 'if __name__ == "__main__":' not in clean
+
+    # --full keeps the whole template, smoke-test main block included
+    full_file = tmp_path / "bit_full.py"
+    assert cli_main(["get", "bit", "--lang", "py", "--full", "-o", str(full_file)]) == 0
+    full = full_file.read_text(encoding="utf-8")
+    assert 'if __name__ == "__main__":' in full
+
+
+def test_python_cli_search_no_match(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli_main(["search", "qqqzzz-no-such-template"]) == 0
+    assert "No matching templates found" in capsys.readouterr().out
+
+
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+
+
+def _normalize_cli_output(text: str) -> str:
+    cleaned = _ANSI_RE.sub("", text).replace("\r\n", "\n")
+    return "\n".join(line.rstrip() for line in cleaned.strip().splitlines())
+
+
+def _run_python_cli(*args: str) -> subprocess.CompletedProcess[str]:
+    env = {**os.environ, "PYTHONUTF8": "1"}
+    return subprocess.run(
+        [sys.executable, "-m", "dsa_cli", *args],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=env,
+    )
+
+
+def _run_node_cli(*args: str) -> subprocess.CompletedProcess[str]:
+    node = shutil.which("node")
+    assert node is not None, "Node.js not installed"
+    env = {**os.environ, "PYTHONUTF8": "1"}
+    return subprocess.run(
+        [node, str(ROOT / "bin" / "dsa.mjs"), *args],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=env,
+    )
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_python_node_cli_parity_version() -> None:
+    py_res = _run_python_cli("--version")
+    node_res = _run_node_cli("--version")
+
+    assert py_res.returncode == node_res.returncode == 0
+    py_out = _normalize_cli_output(py_res.stdout)
+    node_out = _normalize_cli_output(node_res.stdout)
+    assert py_out == node_out
+    assert py_out.startswith("dsa-templates ")
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_python_node_cli_parity_list_data_structure() -> None:
+    py_res = _run_python_cli("list", "data-structure")
+    node_res = _run_node_cli("list", "data-structure")
+
+    assert py_res.returncode == node_res.returncode == 0
+    # Python CLI appends a `Total: N templates...` footer line; Node CLI prints only the table.
+    py_table = "\n".join(
+        line
+        for line in _normalize_cli_output(py_res.stdout).splitlines()
+        if not line.startswith("Total: ")
+    ).strip()
+    node_table = _normalize_cli_output(node_res.stdout)
+
+    assert py_table == node_table
+    for slug in ("sorted-list", "dsu", "fenwick", "segtree"):
+        assert slug in py_table
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_python_node_cli_parity_search_segment() -> None:
+    py_res = _run_python_cli("search", "segment")
+    node_res = _run_node_cli("search", "segment")
+
+    assert py_res.returncode == node_res.returncode == 0
+    py_out = _normalize_cli_output(py_res.stdout)
+    node_out = _normalize_cli_output(node_res.stdout)
+    assert py_out == node_out
+    assert "segtree" in py_out
+    assert "geometry" in py_out
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_python_node_cli_parity_get_fenwick_py() -> None:
+    py_res = _run_python_cli("get", "fenwick", "--lang", "py")
+    node_res = _run_node_cli("get", "fenwick", "--lang", "py")
+
+    assert py_res.returncode == node_res.returncode == 0
+    py_out = _normalize_cli_output(py_res.stdout)
+    node_out = _normalize_cli_output(node_res.stdout)
+    assert py_out == node_out
+    assert "class FenwickTree" in py_out
+    assert "class RangeFenwick" in py_out
+    assert 'if __name__ == "__main__":' not in py_out
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_python_node_cli_parity_unknown_template() -> None:
+    py_res = _run_python_cli("get", "nonexistent-template-xyz")
+    node_res = _run_node_cli("get", "nonexistent-template-xyz")
+
+    assert py_res.returncode == node_res.returncode == 1
+    assert _normalize_cli_output(py_res.stdout) == ""
+    assert _normalize_cli_output(node_res.stdout) == ""
+    assert "Template 'nonexistent-template-xyz' not found." in _normalize_cli_output(py_res.stderr)
+    assert "Template 'nonexistent-template-xyz' not found." in _normalize_cli_output(node_res.stderr)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5
+
+- **New Command Palette action (`DSA: Search & Insert Template`):** Fuzzy-search all 73 Python, C++20, and Java templates by name, prefix, or language (automatically prioritizing your active editor's language) and insert directly at your cursor with snippet tab stops intact (#128, #226).
+- Synced Python snippets with the binary-search edge-case fixes (#207) and disjoint-set cleanup (#209).
+
 ## 0.1.4
 
 - Updated Python snippets with edge-case bug fixes across DFS/BFS, Queue, and Monotonic Queue templates (#186, #189, #190).

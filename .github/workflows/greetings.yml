@@ -1,66 +1,110 @@
 name: Welcome Contributors
 
 # Greets first-time external contributors when they open an issue or pull request.
-# Uses SHA-pinned actions/github-script (no legacy Docker container) and skips maintainers/bots.
+# Uses `issues` + `workflow_run` (avoiding `pull_request_target`, which GitHub restricts on
+# public repos by default), SHA-pinned actions/github-script, and skips maintainers/bots.
 on:
   issues:
     types: [opened]
-  pull_request_target: # zizmor: ignore[dangerous-triggers]
-    types: [opened]
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
 
 permissions: {}
 
 jobs:
-  greeting:
-    name: Greet first-time contributor
+  greet-issue:
+    name: Greet first-time issue author
     if: >-
-      (github.event_name == 'issues' &&
-        github.event.issue.user.type != 'Bot' &&
-        github.event.issue.author_association != 'OWNER' &&
-        github.event.issue.author_association != 'MEMBER' &&
-        github.event.issue.author_association != 'COLLABORATOR') ||
-      (github.event_name == 'pull_request_target' &&
-        github.event.pull_request.user.type != 'Bot' &&
-        github.event.pull_request.author_association != 'OWNER' &&
-        github.event.pull_request.author_association != 'MEMBER' &&
-        github.event.pull_request.author_association != 'COLLABORATOR')
+      github.event_name == 'issues' &&
+      github.event.issue.user.type != 'Bot' &&
+      github.event.issue.author_association != 'OWNER' &&
+      github.event.issue.author_association != 'MEMBER' &&
+      github.event.issue.author_association != 'COLLABORATOR'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       issues: write
-      pull-requests: write
     steps:
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
-            const isPR = context.eventName === "pull_request_target";
-            const item = isPR ? context.payload.pull_request : context.payload.issue;
-            const user = item.user.login;
+            const issue = context.payload.issue;
+            const user = issue.user.login;
 
-            // Check if this is the contributor's first issue or PR in this repo.
             const { data: prior } = await github.rest.issues.listForRepo({
               ...context.repo,
               creator: user,
               state: "all",
               per_page: 5,
             });
-            const matching = prior.filter((i) =>
-              isPR ? Boolean(i.pull_request) : !i.pull_request,
-            );
-            if (matching.length > 1) {
-              return;
-            }
-
-            const body = isPR
-              ? `Thanks for opening your first pull request to \`dsa-cheatsheet\`, @${user}! ` +
-                "CI will verify Python tests, C++20 compilation, Java 21 compilation, and Markdown links automatically. " +
-                "A maintainer will review shortly — feel free to ask any questions in [Discussions](https://github.com/Dash10107/dsa-cheatsheet/discussions)."
-              : `Thanks for opening your first issue on \`dsa-cheatsheet\`, @${user}! ` +
-                "A maintainer will take a look soon. If you'd like to claim any unassigned `good first issue`, " +
-                "just comment `/take` on it and our bot will assign it to you automatically.";
+            const matching = prior.filter((i) => !i.pull_request);
+            if (matching.length > 1) return;
 
             await github.rest.issues.createComment({
               ...context.repo,
-              issue_number: item.number,
-              body,
+              issue_number: issue.number,
+              body:
+                `Thanks for opening your first issue on \`dsa-cheatsheet\`, @${user}! ` +
+                "A maintainer will take a look soon. If you'd like to claim any unassigned `good first issue`, " +
+                "just comment `/take` on it and our bot will assign it to you automatically.",
+            });
+
+  greet-pr:
+    name: Greet first-time PR contributor
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const openPRs = await github.paginate(github.rest.pulls.list, {
+              ...context.repo,
+              state: "open",
+              per_page: 100,
+            });
+            const pr = openPRs.find((p) => p.head && p.head.sha === run.head_sha);
+            if (!pr) return;
+
+            const user = pr.user.login;
+            const assoc = pr.author_association;
+            if (
+              pr.user.type === "Bot" ||
+              ["OWNER", "MEMBER", "COLLABORATOR"].includes(assoc)
+            ) {
+              return;
+            }
+
+            const marker = "<!-- first-pr-welcome -->";
+            const { data: comments } = await github.rest.issues.listComments({
+              ...context.repo,
+              issue_number: pr.number,
+              per_page: 100,
+            });
+            if (comments.some((c) => (c.body || "").includes(marker))) return;
+
+            const { data: prior } = await github.rest.issues.listForRepo({
+              ...context.repo,
+              creator: user,
+              state: "all",
+              per_page: 10,
+            });
+            const priorPRs = prior.filter((i) => Boolean(i.pull_request));
+            if (priorPRs.length > 1) return;
+
+            await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number: pr.number,
+              body:
+                `${marker}\n` +
+                `Welcome to \`dsa-cheatsheet\`, @${user} — thanks for opening your first pull request! ` +
+                "CI verifies Python tests, C++20 compilation, Java 21 compilation, snippet sync, and Markdown links automatically. " +
+                "A maintainer will review shortly — feel free to ask questions in [Discussions](https://github.com/Dash10107/dsa-cheatsheet/discussions) anytime.",
             });
