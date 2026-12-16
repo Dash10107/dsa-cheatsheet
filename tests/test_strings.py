@@ -259,3 +259,33 @@ def test_first_unique_character_bruteforce() -> None:
 
         assert actual == expected, \
             (f"Failed with s = '{s}': Got {actual} but expected {expected}")
+
+def test_longest_substring_without_repeating_characters_edgecases() -> None:
+    assert strings_mod.longest_substring_without_repeating_characters("") == 0
+    assert strings_mod.longest_substring_without_repeating_characters("a") == 1
+    assert strings_mod.longest_substring_without_repeating_characters("aa") == 1
+    assert strings_mod.longest_substring_without_repeating_characters("AaBb") == 4
+    assert strings_mod.longest_substring_without_repeating_characters("Ab bA") == 3
+    assert strings_mod.longest_substring_without_repeating_characters(" !Ab?,") == 6
+    assert strings_mod.longest_substring_without_repeating_characters(" A A.") == 3
+
+def _bruteforce_longest_substring_without_repeating_characters(s: str) -> int:
+    cur_max = 0
+    for i in range(len(s)):
+        for j in range(i + 1, len(s) + 1):
+            substring = s[i:j]
+            if len(set(substring)) == len(substring):
+                cur_max = max(cur_max, len(substring))
+    return cur_max
+
+def test_longest_substring_without_repeating_characters_bruteforce() -> None:
+    rng = random.Random(SEED)
+    for _ in range(N_RANDOM_ITERATIONS):
+        n = rng.randint(0, 15)
+        s = "".join(rng.choice(ALPHABET) for _ in range(n))
+
+        actual = strings_mod.longest_substring_without_repeating_characters(s)
+        expected = _bruteforce_longest_substring_without_repeating_characters(s)
+
+        assert actual == expected, \
+            (f"Failed with s = '{s}': Got {actual} but expected {expected}")
