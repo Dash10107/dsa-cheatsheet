@@ -227,7 +227,7 @@ def test_valid_palindrome_bruteforce() -> None:
             (f"Failed with s = '{s}': Got {actual} but expected {expected}")
 
 # first_unique_character()
-def test_first_unique_character() -> None:
+def test_first_unique_character_edgecases() -> None:
     assert strings_mod.first_unique_character("") == -1
     assert strings_mod.first_unique_character("a") == 0
     assert strings_mod.first_unique_character("aa") == -1
@@ -260,6 +260,7 @@ def test_first_unique_character_bruteforce() -> None:
         assert actual == expected, \
             (f"Failed with s = '{s}': Got {actual} but expected {expected}")
 
+# longest_substring_without_repeating_characters()
 def test_longest_substring_without_repeating_characters_edgecases() -> None:
     assert strings_mod.longest_substring_without_repeating_characters("") == 0
     assert strings_mod.longest_substring_without_repeating_characters("a") == 1
@@ -290,7 +291,8 @@ def test_longest_substring_without_repeating_characters_bruteforce() -> None:
         assert actual == expected, \
             (f"Failed with s = '{s}': Got {actual} but expected {expected}")
 
-def test_group_anagrams() -> None:
+# group_anagrams()
+def test_group_anagrams_edgecases() -> None:
     assert strings_mod.group_anagrams([]) == []
     assert strings_mod.group_anagrams([""]) == [[""]]
     assert strings_mod.group_anagrams(["a"]) == [["a"]]
