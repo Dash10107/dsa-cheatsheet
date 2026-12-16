@@ -289,3 +289,60 @@ def test_longest_substring_without_repeating_characters_bruteforce() -> None:
 
         assert actual == expected, \
             (f"Failed with s = '{s}': Got {actual} but expected {expected}")
+
+def test_group_anagrams() -> None:
+    assert strings_mod.group_anagrams([]) == []
+    assert strings_mod.group_anagrams([""]) == [[""]]
+    assert strings_mod.group_anagrams(["a"]) == [["a"]]
+    assert strings_mod.group_anagrams(["a", "a"]) == [["a", "a"]]
+    assert strings_mod.group_anagrams(["Aa", "aA"]) == [["Aa", "aA"]]
+    assert strings_mod.group_anagrams(["aba", "aBa"]) == [["aba"], ["aBa"]]
+    assert strings_mod.group_anagrams(["a,b ", "a, b"]) == [["a,b ", "a, b"]]
+    assert strings_mod.group_anagrams(["a,b ", "a, b"]) == [["a,b ", "a, b"]]
+
+def _bruteforce_group_anagrams(strs: list[str]) -> list[list[str]]:
+    groups: list[list[str]] = []
+    for word in strs:
+        placed = False
+
+        for group in groups:
+            ref = group[0]
+
+            if len(ref) == len(word):
+                remaining = list(word)
+                is_anagram = True
+
+                for c in ref:
+
+                    if c not in remaining:
+                        is_anagram = False
+                        break
+                    remaining.remove(c)
+
+                if is_anagram:
+                    group.append(word)
+                    placed = True
+                    break
+
+        if not placed:
+            groups.append([word])
+
+    return groups
+
+def test_group_anagrams_bruteforce() -> None:
+    rng = random.Random(SEED)
+    
+    for _ in range(N_RANDOM_ITERATIONS):
+        n_strs = rng.randint(0, 15)
+        strs = []
+
+        for _ in range(n_strs):
+            n = rng.randint(0, 15)
+            s = "".join(rng.choice(ALPHABET) for _ in range(n))
+            strs.append(s)
+
+        actual = strings_mod.group_anagrams(strs)
+        expected = _bruteforce_group_anagrams(strs)
+
+        assert actual == expected, \
+            (f"Failed for strs = {strs}:\nGot\n{actual}\nbut expected\n{expected}")
