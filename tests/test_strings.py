@@ -197,3 +197,31 @@ def test_stringprocessor_valid_anagram_bruteforce() -> None:
 
         assert actual == expected, \
             f"Failed with s = '{s}' and t ='{t}': Got {actual} but exoected {expected}"
+
+# valid_palindrom()
+def test_valid_palindrome_edgecases() -> None:
+    assert strings_mod.valid_palindrome("") is True
+    assert strings_mod.valid_palindrome("a") is True
+    assert strings_mod.valid_palindrome("ab") is False
+    assert strings_mod.valid_palindrome("aaabaaa") is True
+    assert strings_mod.valid_palindrome("aaabbaaa") is True
+    assert strings_mod.valid_palindrome("a a") is True
+    assert strings_mod.valid_palindrome("a, a") is False
+    assert strings_mod.valid_palindrome("Aa") is False
+    assert strings_mod.valid_palindrome("BaB") is True
+
+def _bruteforce_valid_palindrome(s: str) -> bool:
+    return s == s[::-1]
+
+def test_valid_palindrome_bruteforce() -> None:
+    rng = random.Random(SEED)
+
+    for _ in range(N_RANDOM_ITERATIONS):
+        n = rng.randint(0, 15)
+        s = "".join(rng.choice(ALPHABET) for _ in range(n))
+
+        actual = strings_mod.valid_palindrome(s)
+        expected = _bruteforce_valid_palindrome(s)
+
+        assert actual is expected, \
+            f"Failed with s = '{s}': Got {actual} but expected {expected}"
