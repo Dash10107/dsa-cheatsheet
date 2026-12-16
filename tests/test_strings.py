@@ -348,3 +348,40 @@ def test_group_anagrams_bruteforce() -> None:
 
         assert actual == expected, \
             (f"Failed for strs = {strs}:\nGot\n{actual}\nbut expected\n{expected}")
+
+# valid_anagram()
+def test_valid_anagram_edgecases() -> None:
+    assert strings_mod.valid_anagram("", "") is True
+    assert strings_mod.valid_anagram("a", "a") is True
+    assert strings_mod.valid_anagram("a", "aa") is False    
+    assert strings_mod.valid_anagram("aab", "aba") is True
+    assert strings_mod.valid_anagram("Ab", "aB") is False
+    assert strings_mod.valid_anagram("a b", "ab") is False
+    assert strings_mod.valid_anagram("A,b.", ".,bA") is True
+
+def _bruteforce_valid_anagram(s: str, t: str) -> bool:
+    if len(s) != len(t):
+        return False
+    
+    remaining = list(t)
+    for c in s:
+        if c not in remaining:
+            return False
+        remaining.remove(c)
+    return True
+
+def test_valid_anagram_bruteforce() -> None:
+    rng = random.Random(SEED)
+    
+    for _ in range(N_RANDOM_ITERATIONS):
+        n_s = rng.randint(0, 7)
+        n_t = rng.randint(0, 7)
+
+        s = "".join(rng.choice(ALPHABET) for _ in range(n_s))
+        t = "".join(rng.choice(ALPHABET) for _ in range(n_t))
+
+        actual = strings_mod.valid_anagram(s, t)
+        expected = _bruteforce_valid_anagram(s, t)
+
+        assert actual == expected, \
+            (f"Failed with s = '{s}' and t ='{t}': Got {actual} but exoected {expected}")
