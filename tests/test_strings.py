@@ -7,9 +7,9 @@ StringProcessor = strings_mod.StringProcessor
 
 SEED = 42
 ALPHABET = list("abcABC 123!?,")
-N_RANDOM_ITERATIONS = 100
+N_RANDOM_ITERATIONS = 500
 
-# StringProcessor.is_paldindrome()
+# StringProcessor.is_palindrome()
 def test_stringprocessor_is_palindrome_edgecases() -> None:
     assert StringProcessor().is_palindrome() is True
     assert StringProcessor("a").is_palindrome() is True
@@ -160,3 +160,40 @@ def test_stringprocessor_group_anagrams_bruteforce() -> None:
 
         assert actual == expected, \
             f"Failed for strs = {strs}:\nGot\n{actual}\nbut expected\n{expected}"
+
+# StringProcessor.valid_anagram()
+def test_stringprocessor_valid_anagram_edgecases() -> None:
+    assert StringProcessor().valid_anagram("", "") is True
+    assert StringProcessor().valid_anagram("a", "a") is True
+    assert StringProcessor().valid_anagram("a", "aa") is False    
+    assert StringProcessor().valid_anagram("aab", "aba") is True
+    assert StringProcessor().valid_anagram("Ab", "aB") is False
+    assert StringProcessor().valid_anagram("a b", "ab") is False
+    assert StringProcessor().valid_anagram("A,b.", ".,bA") is True
+
+def _bruteforce_stringprocessor_valid_anagram(s: str, t: str) -> bool:
+    if len(s) != len(t):
+        return False
+    
+    remaining = list(t)
+    for c in s:
+        if c not in remaining:
+            return False
+        remaining.remove(c)
+    return True
+
+def test_stringprocessor_valid_anagram_bruteforce() -> None:
+    rng = random.Random(SEED)
+
+    for _ in range(N_RANDOM_ITERATIONS):
+        n_s = rng.randint(0, 7)
+        n_t = rng.randint(0, 7)
+
+        s = "".join(rng.choice(ALPHABET) for _ in range(n_s))
+        t = "".join(rng.choice(ALPHABET) for _ in range(n_t))
+
+        actual = StringProcessor().valid_anagram(s, t)
+        expected = _bruteforce_stringprocessor_valid_anagram(s, t)
+
+        assert actual == expected, \
+            f"Failed with s = '{s}' and t ='{t}': Got {actual} but exoected {expected}"
