@@ -26,6 +26,7 @@
 | [Sparse Table](./sparse-table/) | $O(1)$ static RMQ / GCD / bitwise AND-OR, $O(\log N)$ associative | [Py](./sparse-table/template.py) · [C++](./sparse-table/template.cpp) |
 | [Fenwick Tree (BIT)](./fenwick-tree/) | Point BIT + `lower_bound`, Dual-BIT `RangeFenwick`, `XorFenwick` | [Py](./fenwick-tree/template.py) · [C++](./fenwick-tree/template.cpp) |
 | [Segment Tree & Lazy Prop](./segment-tree/) | Bottom-up non-commutative Monoid SegTree + `range_add`/`range_assign` Lazy SegTree | [Py](./segment-tree/template.py) · [C++](./segment-tree/template.cpp) |
+| [Li Chao Tree (Dynamic CHT)](./li-chao-tree/) | Sparse online `add_line(m, b)` and `query(x)` for min/max linear functions | [Py](./li-chao-tree/template.py) · [C++](./li-chao-tree/template.cpp) |
 
 ---
 

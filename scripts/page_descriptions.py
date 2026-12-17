@@ -22,6 +22,7 @@ PAGE_DESCRIPTIONS: dict[str, str] = {
     "data-structures/fenwick-tree.md": "Fenwick tree (binary indexed tree) in Python and C++: point update, range sum, range update and lower_bound on prefix sums.",
     "data-structures/hashmap.md": "Hash map patterns in Python, C++ and Java: counting, fast lookups, grouping and prefix-sum maps, with practice problems.",
     "data-structures/heap.md": "Heap and priority queue templates in Python, C++ and Java: top-K, running median, k-way merge and scheduling problems.",
+    "data-structures/li-chao-tree.md": "Li Chao tree in Python and C++ for online minimum and maximum evaluation of linear functions y = mx + b without monotonic slope or query assumptions.",
     "data-structures/linked-list.md": "Linked list templates in Python, C++ and Java: dummy head, reversal, Floyd's cycle detection and LRU cache, with practice problems.",
     "data-structures/queue.md": "Queue and deque templates in Python, C++ and Java: level-order traversal, sliding window maximum and queue design problems.",
     "data-structures/segment-tree.md": "Segment tree in Python and C++: an iterative segment tree for any monoid and a lazy propagation tree for range add and range assign.",

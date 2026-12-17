@@ -29,6 +29,7 @@ Use any **Template ID** with `dsa get <id> --lang <py|cpp|java> --copy`, or type
 | `sparse-table` | `dsa-sparse` / `sparse` | `cpp, py` | `data-structure` | O(1) static range min/max/gcd/AND/OR with transposed cache-friendly layout |
 | `fenwick` | `dsa-bit` / `bit` | `cpp, py` | `data-structure` | 0-indexed FenwickTree (O(n) build + lower_bound), Dual-BIT RangeFenwick & XorFenwick |
 | `segtree` | `dsa-seg` / `seg` | `cpp, py` | `data-structure` | Bottom-up non-commutative IterativeSegmentTree + range_add/range_assign LazySegmentTree |
+| `li-chao-tree` | `dsa-lichao` / `lichao` | `cpp, py` | `data-structure` | Dynamic sparse Li Chao Tree for online min/max linear function queries in O(log X) |
 | `graphs` | `dsa-graph` / `dijkstra` | `cpp, py` | `algorithm` | Dijkstra, 0-1 BFS, Bellman-Ford negative cycle, Floyd, Kahn Topo, Kruskal MST, Tarjan SCC & Bridges |
 | `trees` | `dsa-lca` / `lca` | `cpp, py` | `algorithm` | 100% iterative Transposed Binary Lifting LCA, Euler Tour, Diameter, Rerooting DP, Small-to-Large |
 | `strings` | `dsa-kmp` / `kmp` | `cpp, py` | `algorithm` | KMP prefix function, Z-Algorithm, Anti-Hack Double Rolling Hash, and Manacher's O(N) palindromes |
