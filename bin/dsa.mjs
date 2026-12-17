@@ -241,6 +241,16 @@ function copyToClipboard(text) {
   return false;
 }
 
+function serializeTemplateEntry(item) {
+  return {
+    id: item.id,
+    name: item.name,
+    category: item.category,
+    prefix: item.prefix,
+    languages: Object.keys(item.files || {}).sort(),
+  };
+}
+
 function formatTable(items) {
   if (!items.length) return "No matching templates found. Try `dsa list` to see everything.";
   const lines = [
@@ -261,7 +271,7 @@ function formatTable(items) {
 function parseFlags(argv) {
   const positional = [];
   const flags = {};
-  const boolFlags = new Set(["copy", "full", "fast", "stress", "force", "prefix-only", "pypy", "non-interactive", "no-snippets", "no-practice", "help", "version"]);
+  const boolFlags = new Set(["copy", "full", "fast", "stress", "force", "prefix-only", "pypy", "non-interactive", "no-snippets", "no-practice", "json", "help", "version"]);
   for (let i = 0; i < argv.length; i++) {
     const tok = argv[i];
     if (tok.startsWith("--")) {
@@ -302,8 +312,8 @@ Usage:
   dsa new <folder> [A B C D ...] [--lang py|cpp|java] [--fast] [--stress] [--force]
   dsa listen [--lang py|cpp|java] [--port 10043] [--dir PATH] [--fast] [--force]
   dsa run <file> [--in input.txt] [--expected expected.txt] [--pypy] [--timeout 5]
-  dsa list [starter|data-structure|algorithm|math]
-  dsa search <keyword...>
+  dsa list [starter|data-structure|algorithm|math] [--json]
+  dsa search <keyword...> [--json]
   dsa get <name> [--lang py|cpp|java] [--copy] [-o FILE] [--full]
   dsa snippets <install|uninstall|path> [--editor ...] [--dir PATH]
   dsa stress --gen CMD --sol CMD --brute CMD [--runs 200]
@@ -931,17 +941,25 @@ async function main() {
     if (cmd === "list") {
       const cat = positional[0]?.toLowerCase();
       const items = cat ? REGISTRY.templates.filter((t) => t.category === cat) : REGISTRY.templates;
+      if (flags.json) {
+        console.log(JSON.stringify(items.map(serializeTemplateEntry), null, 2));
+        return 0;
+      }
       console.log(formatTable(items));
       return 0;
     }
     if (cmd === "search") {
-      const q = positional.join(" ").toLowerCase();
+      const q = positional.join(" ").trim().toLowerCase();
       const items = REGISTRY.templates.filter((t) =>
         [t.id, t.name, t.prefix, t.short_prefix || "", t.description, ...(t.tags || [])]
           .join(" ")
           .toLowerCase()
           .includes(q)
       );
+      if (flags.json) {
+        console.log(JSON.stringify(items.map(serializeTemplateEntry), null, 2));
+        return 0;
+      }
       console.log(formatTable(items));
       return 0;
     }

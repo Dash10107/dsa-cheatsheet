@@ -741,3 +741,54 @@ def test_python_node_cli_parity_unknown_template() -> None:
     assert _normalize_cli_output(node_res.stdout) == ""
     assert "Template 'nonexistent-template-xyz' not found." in _normalize_cli_output(py_res.stderr)
     assert "Template 'nonexistent-template-xyz' not found." in _normalize_cli_output(node_res.stderr)
+
+
+_EXPECTED_JSON_KEYS = {"id", "name", "category", "prefix", "languages"}
+
+
+def test_python_cli_list_and_search_json(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli_main(["list", "--json"]) == 0
+    all_entries = json.loads(capsys.readouterr().out)
+    assert isinstance(all_entries, list) and len(all_entries) >= 1
+    for entry in all_entries:
+        assert set(entry.keys()) == _EXPECTED_JSON_KEYS
+        assert isinstance(entry["languages"], list)
+        assert entry["languages"] == sorted(entry["languages"])
+
+    assert cli_main(["list", "data-structure", "--json"]) == 0
+    ds_entries = json.loads(capsys.readouterr().out)
+    assert ds_entries and all(e["category"] == "data-structure" for e in ds_entries)
+
+    assert cli_main(["search", "segtree", "--json"]) == 0
+    seg_after = json.loads(capsys.readouterr().out)
+    assert cli_main(["search", "--json", "segtree"]) == 0
+    seg_before = json.loads(capsys.readouterr().out)
+    assert seg_after == seg_before
+    assert any(e["id"] == "segtree" for e in seg_after)
+    for entry in seg_after:
+        assert set(entry.keys()) == _EXPECTED_JSON_KEYS
+
+    assert cli_main(["search", "qqqzzz-no-such-template", "--json"]) == 0
+    empty_out = capsys.readouterr().out
+    assert json.loads(empty_out) == []
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_python_node_cli_parity_list_and_search_json() -> None:
+    for argv in (
+        ["list", "--json"],
+        ["list", "data-structure", "--json"],
+        ["list", "--json", "data-structure"],
+        ["search", "segtree", "--json"],
+        ["search", "--json", "segtree"],
+        ["search", "qqqzzz-no-such-template", "--json"],
+    ):
+        py_res = _run_python_cli(*argv)
+        node_res = _run_node_cli(*argv)
+        assert py_res.returncode == node_res.returncode == 0
+        py_data = json.loads(py_res.stdout)
+        node_data = json.loads(node_res.stdout)
+        assert py_data == node_data
+        for entry in node_data:
+            assert set(entry.keys()) == _EXPECTED_JSON_KEYS
+            assert entry["languages"] == sorted(entry["languages"])
