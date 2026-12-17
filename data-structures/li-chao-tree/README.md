@@ -14,23 +14,23 @@ Unlike the standard deque/stack Convex Hull Trick, a Li Chao Tree requires **no 
 
 | Operation | Time Complexity | Space Complexity |
 | :--- | :--- | :--- |
-| `add_line(m, b)` | $O(\log X)$ | $O(1)$ new nodes per insertion ($O(N)$ total) |
-| `query(x)` | $O(\log X)$ | $O(1)$ auxiliary |
+| `add_line(m, b)` | $O(\log X)$ amortized ($O(N + \log X)$ worst-case on C++ `std::vector` reallocation; call `reserve()` to avoid) | $O(1)$ new nodes per insertion ($O(N)$ total) |
+| `query(x)` | $O(\log X)$ worst-case | $O(1)$ auxiliary |
 
 Here $X = \text{hi} - \text{lo} + 1$ (e.g., $\approx 2 \cdot 10^9 \implies \approx 31$ steps).
 
 ## Common Pitfalls & Edge Cases
 
-- **64-bit integer overflow in C++:** When $|m|, |x| \le 10^9$ and $|b| \le 10^{18}$, `m * x + b` can reach $\pm 2 \cdot 10^{18}$ (and even larger for intermediate values if $|m| > 10^9$). Evaluate `static_cast<__int128>(m) * x + b` inside `eval()` so comparisons at `l`, `mid`, `r` never overflow `long long`.
-- **Negative coordinate midpoint:** In C++, `(l + r) / 2` truncates toward zero and can infinite-loop when `l < 0` (e.g., `l = -3, r = -2` gives `mid = -2`). Always compute `l + (r - l) / 2` in C++ (or `(l + r) >> 1` in Python), which floors toward $-\infty$.
-- **Coordinate bounds vs. compression:** A sparse Li Chao Tree over `[-10^9, 10^9]` handles online queries directly, while offline queries can alternatively compress $x$-coordinates to $[0, Q - 1]$ for a smaller $\log Q$ constant factor.
+- **64-bit integer overflow in C++:** When $|m|, |x| \le 10^9$ and $|b| \le 10^{18}$, `m * x + b` can reach $\pm 2 \cdot 10^{18}$ (and even larger if $|m| > 10^9$). Evaluate `static_cast<__int128>(m) * x + b` inside `eval()` so comparisons at `l`, `mid`, `r` never overflow `long long`. `query(x)` returns `long long` and throws `std::overflow_error` if the final optimum falls outside `[LLONG_MIN, LLONG_MAX]`.
+- **Overflow-safe negative coordinate midpoint:** In C++, `(l + r) / 2` truncates toward zero and can infinite-loop when `l < 0` (e.g., `l = -3, r = -2` gives `mid = -2`), while `l + (r - l) / 2` can overflow `r - l` on wide intervals like `[-1, LLONG_MAX]`. Always use `std::midpoint(l, r)` from `<numeric>` in C++20 (or `(l + r) >> 1` in Python), which floors toward `l` without overflow.
+- **Coordinate bounds vs. compression:** A sparse Li Chao Tree over `[-10^9, 10^9]` handles online queries directly. If all query $x$-coordinates are known offline, you can instead coordinate-compress `xs` into dense ranks `[0, Q - 1]` for a smaller $\log Q$ constant factor — just remember that the segment tree indexes ranks `[l, r]`, while `eval(line, x)` **must** evaluate at the original coordinate `xs[mid]` (and `xs[l]`, `xs[r]`, `xs[q]`), not the rank index.
 - **Empty tree sentinel:** Querying before any line is inserted returns `INF` (for `minimize=True`) or `-INF` (for `minimize=False`). Never compare against `INF` once the tree is non-empty — initialize `res` from the root node's line.
 - **Min vs. Max queries:** Pass `minimize=False` (or negate `(m, b)` on insertion and negate the returned value on query).
 
 ## Templates
 
-- **Python:** [`template.py`](./template.py) (`LiChaoTree`)
-- **C++20:** [`template.cpp`](./template.cpp) (`LiChaoTree`)
+- **Python:** [`template.py`](https://github.com/Dash10107/dsa-cheatsheet/blob/main/data-structures/li-chao-tree/template.py) (`LiChaoTree`)
+- **C++20:** [`template.cpp`](https://github.com/Dash10107/dsa-cheatsheet/blob/main/data-structures/li-chao-tree/template.cpp) (`LiChaoTree`)
 - **Java:** Tracked as a `good first issue` — contributions welcome!
 
 ## Curated Problem Ladder
