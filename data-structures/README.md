@@ -27,6 +27,7 @@
 | [Fenwick Tree (BIT)](./fenwick-tree/) | Point BIT + `lower_bound`, Dual-BIT `RangeFenwick`, `XorFenwick` | [Py](./fenwick-tree/template.py) · [C++](./fenwick-tree/template.cpp) |
 | [Segment Tree & Lazy Prop](./segment-tree/) | Bottom-up non-commutative Monoid SegTree + `range_add`/`range_assign` Lazy SegTree | [Py](./segment-tree/template.py) · [C++](./segment-tree/template.cpp) |
 | [Li Chao Tree (Dynamic CHT)](./li-chao-tree/) | Sparse online `add_line(m, b)` and `query(x)` for min/max linear functions | [Py](./li-chao-tree/template.py) · [C++](./li-chao-tree/template.cpp) |
+| [Heavy-Light Decomposition (HLD)](./heavy-light-decomposition/) | 100% iterative HLD with `lca`, `path_ranges` (vertex/edge), and `subtree_range` | [Py](./heavy-light-decomposition/template.py) · [C++](./heavy-light-decomposition/template.cpp) |
 
 ---
 
