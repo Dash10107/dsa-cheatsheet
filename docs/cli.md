@@ -33,7 +33,7 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 
 ---
 
-## 2. All 11 Commands at a Glance
+## 2. All 12 Commands at a Glance
 
 | Command | Example | What it does |
 | :--- | :--- | :--- |
@@ -45,6 +45,7 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 | **`dsa list`** | `dsa list data-structure` | Lists all 30 curated templates with their IDs, VS Code triggers, and supported languages (`--json` supported). |
 | **`dsa search`** | `dsa search xor` | Fuzzy-searches templates by algorithm name, tag, complexity keyword, or problem type (`--json` supported). |
 | **`dsa get`** | `dsa get bit --lang cpp --copy` | Prints, copies to clipboard (`--copy`), or writes (`-o file`) a clean, `main()`-free template ready to paste into a submission. |
+| **`dsa info`** | `dsa info bit` | Displays a compact metadata summary for a template (ID, name, category, supported languages, VS Code prefix, and README link) without dumping source code. |
 | **`dsa snippets`** | `dsa snippets path` / `uninstall` | Inspects detected editor snippet directories or removes installed snippet files cleanly. |
 | **`dsa stress`** | `dsa stress --gen "python3 gen.py" --sol "python3 sol.py" --brute "python3 brute.py" --runs 300` | Runs the bundled differential stress tester to find minimal counterexamples against a brute-force solution. |
 | **`dsa doctor`** | `dsa doctor` | Checks compilers (`python3`, `g++`, `javac`), clipboard utilities, and snippet installation health. |
@@ -135,6 +136,32 @@ Example output for `dsa search segtree --json`:
     ]
   }
 ]
+```
+
+### Template Metadata (`dsa info`)
+
+Use `dsa info <template>` to inspect a template's metadata without printing its source code:
+
+```bash
+dsa info fenwick
+```
+
+It displays:
+
+- `ID` — template identifier
+- `Name` — human-readable template title
+- `Category` — template category (`starter`, `data-structure`, `algorithm`, or `math`)
+- `Languages` — supported language keys
+- `Prefix` — VS Code snippet prefix (and short alias, if any)
+- `README` — link to the template's documentation README
+
+```text
+ID:         fenwick
+Name:       Fenwick Tree (BIT & RangeFenwick)
+Category:   data-structure
+Languages:  cpp, py
+Prefix:     dsa-bit (short: bit)
+README:     https://github.com/Dash10107/dsa-cheatsheet/blob/main/data-structures/fenwick-tree/README.md
 ```
 
 ### Competitive Companion Integration (`dsa listen`)

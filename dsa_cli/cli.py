@@ -9,6 +9,7 @@ Designed for beginners, First-Year Engineers (FEs), and competitive programmers:
 - `dsa list`        Browse all available templates and VS Code prefixes
 - `dsa search`      Search templates by keyword or tag (e.g., `dsa search xor`)
 - `dsa get`         Print, copy (`--copy`), or write (`-o`) any template
+- `dsa info`        Show compact metadata and README link for a template
 - `dsa snippets`    Install, uninstall, or inspect VS Code snippet paths
 - `dsa stress`      Run the bundled differential stress tester
 - `dsa doctor`      Check compilers, Python, editors, and snippet installation status
@@ -28,6 +29,7 @@ from dsa_cli import __version__
 from dsa_cli.catalog import (
     find_template,
     get_asset_root,
+    load_registry,
     normalize_lang,
     read_template_code,
     search_templates,
@@ -147,13 +149,41 @@ def cmd_search(args: argparse.Namespace) -> int:
     return 0
 
 
+def _resolve_template_or_error(name: str) -> dict | None:
+    item = find_template(name)
+    if item is not None:
+        return item
+    suggestions = search_templates(query=name)
+    print(f"Template '{name}' not found.", file=sys.stderr)
+    if suggestions:
+        print("Did you mean:", ", ".join(s["id"] for s in suggestions[:5]), file=sys.stderr)
+    return None
+
+
+def _get_readme_link(item: dict, registry: dict, root: Path) -> str:
+    repo = str(registry.get("repository", "")).rstrip("/")
+    readme = item.get("readme")
+    if isinstance(readme, str) and readme.strip():
+        rel = readme.strip()
+        if rel.startswith(("http://", "https://")):
+            return rel
+        return f"{repo}/blob/main/{rel.lstrip('/')}" if repo else rel
+
+    files = item.get("files", {})
+    if files:
+        first_file = next(iter(files.values()))
+        parent = Path(first_file).parent
+        for candidate in (parent / "README.md", parent.parent / "README.md"):
+            if (root / candidate).exists():
+                rel = candidate.as_posix()
+                return f"{repo}/blob/main/{rel}" if repo else rel
+
+    return f"{repo}/blob/main/README.md" if repo else "README.md"
+
+
 def cmd_get(args: argparse.Namespace) -> int:
-    item = find_template(args.name)
+    item = _resolve_template_or_error(args.name)
     if item is None:
-        suggestions = search_templates(query=args.name)
-        print(f"Template '{args.name}' not found.", file=sys.stderr)
-        if suggestions:
-            print("Did you mean:", ", ".join(s["id"] for s in suggestions[:5]), file=sys.stderr)
         return 1
 
     try:
@@ -176,6 +206,27 @@ def cmd_get(args: argparse.Namespace) -> int:
         print("Clipboard tool not found; printing to stdout instead.\n", file=sys.stderr)
 
     sys.stdout.write(code)
+    return 0
+
+
+def cmd_info(args: argparse.Namespace) -> int:
+    item = _resolve_template_or_error(args.name)
+    if item is None:
+        return 1
+
+    registry = load_registry()
+    root = get_asset_root()
+    langs = ", ".join(sorted(item.get("files", {}).keys()))
+    short_prefix = item.get("short_prefix", "")
+    prefix_str = f"{item['prefix']} (short: {short_prefix})" if short_prefix else item["prefix"]
+    readme_link = _get_readme_link(item, registry, root)
+
+    print(f"ID:         {item['id']}")
+    print(f"Name:       {item['name']}")
+    print(f"Category:   {item['category']}")
+    print(f"Languages:  {langs}")
+    print(f"Prefix:     {prefix_str}")
+    print(f"README:     {readme_link}")
     return 0
 
 
@@ -499,6 +550,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_get.add_argument("-o", "--output", help="Write template to a file path")
     p_get.add_argument("--full", action="store_true", help="Include smoke-test main() block")
     p_get.set_defaults(func=cmd_get)
+
+    # info
+    p_info = sub.add_parser("info", help="Show compact metadata and README link for a template")
+    p_info.add_argument("name", help="Template ID, prefix, or short alias (e.g. fenwick, bit, sl, lca)")
+    p_info.set_defaults(func=cmd_info)
 
     # new
     p_new = sub.add_parser("new", help="Scaffold a contest folder (e.g. `dsa new round-999 A B C D`)")
