@@ -200,6 +200,26 @@
       }
     },
     {
+      "id": "hld",
+      "name": "Heavy-Light Decomposition (HLD)",
+      "category": "data-structure",
+      "prefix": "dsa-hld",
+      "short_prefix": "hld",
+      "tags": [
+        "hld",
+        "heavy-light-decomposition",
+        "tree",
+        "lca",
+        "path-queries",
+        "subtree"
+      ],
+      "description": "100% iterative Heavy-Light Decomposition with LCA, path_ranges, and subtree_range",
+      "files": {
+        "py": "data-structures/heavy-light-decomposition/template.py",
+        "cpp": "data-structures/heavy-light-decomposition/template.cpp"
+      }
+    },
+    {
       "id": "graphs",
       "name": "Graph Algorithms (Dijkstra, 0-1 BFS, Bellman-Ford, MST, SCC, Bridges)",
       "category": "algorithm",
