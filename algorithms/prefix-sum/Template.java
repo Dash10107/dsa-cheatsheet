@@ -64,15 +64,15 @@ public class Template {
             if (k == 0) {
                 throw new IllegalArgumentException("divisor must be nonzero");
             }
-            Map<Integer, Integer> remainderCount = new HashMap<>();
-            remainderCount.put(0, 1);
+            Map<Long, Integer> remainderCount = new HashMap<>();
+            remainderCount.put(0L, 1);
             
             int count = 0;
-            int prefixSum = 0;
+            long prefixSum = 0;
             
             for (int num : nums) {
                 prefixSum += num;
-                int remainder = ((prefixSum % k) + k) % k;
+                long remainder = ((prefixSum % k) + k) % k;
                 
                 if (remainderCount.containsKey(remainder)) {
                     count += remainderCount.get(remainder);
@@ -264,6 +264,12 @@ public class Template {
             } catch (IllegalArgumentException expected) {
                 // Zero is not a divisor, even for an empty array.
             }
+        }
+        if (PrefixSum.subarraysDivByK(new int[] {2000000000, 2000000000}, 3) != 0) {
+            throw new AssertionError("overflow in the prefix sum must not create a false match");
+        }
+        if (PrefixSum.subarraysDivByK(new int[] {2}, 2147483647) != 0) {
+            throw new AssertionError("overflow in the remainder must not create a false match");
         }
         System.out.println("Subarrays divisible by " + k2 + ": " + PrefixSum.subarraysDivByK(nums2, k2));
         

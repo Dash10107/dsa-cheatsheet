@@ -15,3 +15,8 @@ def test_divisible_subarrays_reject_zero(nums):
 def test_divisible_subarrays(divisor, expected):
     assert prefix.subarrays_div_by_k([4, 5, 0, -2, -3, 1], divisor) == expected
     assert prefix.subarrays_div_by_k([], divisor) == 0
+
+
+@pytest.mark.parametrize(("nums", "k"), [([2000000000, 2000000000], 3), ([2], 2147483647)])
+def test_divisible_subarrays_no_overflow(nums, k):
+    assert prefix.subarrays_div_by_k(nums, k) == 0

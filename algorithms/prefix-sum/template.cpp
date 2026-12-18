@@ -83,15 +83,15 @@ public:
         if (k == 0) {
             throw invalid_argument("divisor must be nonzero");
         }
-        unordered_map<int, int> remainderCount;
+        unordered_map<long long, int> remainderCount;
         remainderCount[0] = 1;
         
         int count = 0;
-        int prefixSum = 0;
+        long long prefixSum = 0;
         
         for (int num : nums) {
             prefixSum += num;
-            int remainder = ((prefixSum % k) + k) % k;
+            long long remainder = ((prefixSum % k) + k) % k;
             
             if (remainderCount.find(remainder) != remainderCount.end()) {
                 count += remainderCount[remainder];
@@ -286,6 +286,10 @@ int main() {
         } catch (const invalid_argument&) {
         }
     }
+    vector<int> bigSum = {2000000000, 2000000000};
+    assert(ps.subarraysDivByK(bigSum, 3) == 0);
+    vector<int> single = {2};
+    assert(ps.subarraysDivByK(single, 2147483647) == 0);
     cout << "Subarrays divisible by " << k2 << ": " << ps.subarraysDivByK(nums2, k2) << endl;
     
     // Test product except self
