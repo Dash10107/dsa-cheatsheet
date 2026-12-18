@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Report the command and case on stress tester timeouts and save the input when the solution times out (#242).
 - Return zero for non-positive window sizes in the Python sliding window template and cover all four helpers with boundary tests (#193).
+- Fix unsigned underflow in the C++ threeSum template for inputs with fewer than three elements (#152).
 
 ## [0.1.5] - 2026-12-13
 
