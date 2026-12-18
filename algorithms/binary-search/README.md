@@ -26,6 +26,14 @@ For searching in sorted arrays or finding boundaries in monotonic functions.
 
 ---
 
+## Common pitfalls
+
+- **TLE — the interval stops shrinking.** With `lo = 4` and `hi = 5`, rounding down gives `mid = 4`, so `lo = mid` repeats forever. For a last-true search that keeps the lower candidate, round the midpoint up.
+- **WA — mixing inclusive and exclusive bounds.** Starting with `hi = len(a) - 1` and looping while `lo < hi` can skip the only element of `[7]`. For exact lookup with inclusive bounds, use `lo <= hi` and discard the midpoint after a miss.
+- **WA — stopping at any duplicate.** In `[1, 2, 2, 2, 5]`, the first match can be index 2 even though the first occurrence is at index 1. Search for the first value greater than or equal to the target, then check equality.
+- **RE — reading past the end.** In `[2, 4]`, the insertion index for 6 is 2. Check that the index is smaller than the array length before reading the value.
+- **WA — searching a non-monotonic predicate.** In `[false, true, false, true]`, discarding the left half on the second `false` loses the first `true`. Verify that the predicate changes direction only once, or use a linear scan.
+
 ## 🔥 LeetCode Problems
 
 ### Easy
