@@ -3556,6 +3556,8 @@
       "pref"
     ],
     "body": [
+      "#include <cassert>",
+      "#include <stdexcept>",
       "#include <iostream>",
       "#include <vector>",
       "#include <unordered_map>",
@@ -3636,6 +3638,9 @@
       "    ",
       "    // Subarray sum divisible by K",
       "    int subarraysDivByK(vector<int>& nums, int k) {",
+      "        if (k == 0) {",
+      "            throw invalid_argument(\"divisor must be nonzero\");",
+      "        }",
       "        unordered_map<int, int> remainderCount;",
       "        remainderCount[0] = 1;",
       "        ",

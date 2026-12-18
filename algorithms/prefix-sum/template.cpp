@@ -1,3 +1,5 @@
+#include <cassert>
+#include <stdexcept>
 #include <iostream>
 #include <vector>
 #include <unordered_map>
@@ -78,6 +80,9 @@ public:
     
     // Subarray sum divisible by K
     int subarraysDivByK(vector<int>& nums, int k) {
+        if (k == 0) {
+            throw invalid_argument("divisor must be nonzero");
+        }
         unordered_map<int, int> remainderCount;
         remainderCount[0] = 1;
         
@@ -272,6 +277,15 @@ int main() {
     // Test subarray sum divisible by K
     vector<int> nums2 = {4, 5, 0, -2, -3, 1};
     int k2 = 5;
+    assert(ps.subarraysDivByK(nums2, k2) == 7);
+    vector<int> empty;
+    for (auto* input : {&empty, &nums2}) {
+        try {
+            ps.subarraysDivByK(*input, 0);
+            assert(false && "expected invalid_argument for a zero divisor");
+        } catch (const invalid_argument&) {
+        }
+    }
     cout << "Subarrays divisible by " << k2 << ": " << ps.subarraysDivByK(nums2, k2) << endl;
     
     // Test product except self
