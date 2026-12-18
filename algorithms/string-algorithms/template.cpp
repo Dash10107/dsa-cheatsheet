@@ -1,8 +1,10 @@
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <chrono>
 #include <cstdint>
 #include <iostream>
+#include <queue>
 #include <random>
 #include <string>
 #include <utility>
@@ -128,6 +130,107 @@ string longestPalindromicSubstring(const string& s) {
     return s.substr((bestCenter - bestLen) / 2, bestLen);
 }
 
+// Aho-Corasick automaton: O(|T| + sum |P_i|) multi-pattern matching & occurrence counting.
+// Propagates visit counts in reverse BFS order along failure links so overlapping patterns stay linear.
+template <int ALPHA = 26, char BASE = 'a'>
+class AhoCorasick {
+    struct Node {
+        array<int, ALPHA> next{};
+        int fail = 0;
+        Node() { next.fill(-1); }
+    };
+
+    vector<Node> nodes_;
+    vector<int> order_;
+    vector<int> patternNode_;
+    bool built_ = false;
+
+public:
+    AhoCorasick() : nodes_(1) {}
+
+    // Inserts `pattern` before `build()` and returns its 0-based ID (handles duplicates cleanly).
+    int addPattern(const string& pattern) {
+        assert(!built_);
+        int u = 0;
+        for (char ch : pattern) {
+            int c = ch - BASE;
+            if (nodes_[u].next[c] == -1) {
+                nodes_[u].next[c] = static_cast<int>(nodes_.size());
+                nodes_.emplace_back();
+            }
+            u = nodes_[u].next[c];
+        }
+        int id = static_cast<int>(patternNode_.size());
+        patternNode_.push_back(u);
+        return id;
+    }
+
+    // Computes failure links and completes automaton transitions via BFS.
+    void build() {
+        if (built_) return;
+        order_.clear();
+        order_.reserve(nodes_.size());
+        queue<int> q;
+        for (int c = 0; c < ALPHA; ++c) {
+            int v = nodes_[0].next[c];
+            if (v != -1) {
+                nodes_[v].fail = 0;
+                q.push(v);
+                order_.push_back(v);
+            } else {
+                nodes_[0].next[c] = 0;
+            }
+        }
+        while (!q.empty()) {
+            int u = q.front();
+            q.pop();
+            int failU = nodes_[u].fail;
+            for (int c = 0; c < ALPHA; ++c) {
+                int v = nodes_[u].next[c];
+                if (v != -1) {
+                    nodes_[v].fail = nodes_[failU].next[c];
+                    q.push(v);
+                    order_.push_back(v);
+                } else {
+                    nodes_[u].next[c] = nodes_[failU].next[c];
+                }
+            }
+        }
+        built_ = true;
+    }
+
+    // Returns occurrence counts (including overlaps) for every added pattern ID.
+    vector<long long> countOccurrences(const string& text) {
+        if (!built_) build();
+        vector<long long> hits(nodes_.size(), 0);
+        hits[0] = 1;
+        int u = 0;
+        for (char ch : text) {
+            u = nodes_[u].next[ch - BASE];
+            ++hits[u];
+        }
+        for (int i = static_cast<int>(order_.size()) - 1; i >= 0; --i) {
+            int v = order_[i];
+            hits[nodes_[v].fail] += hits[v];
+        }
+        vector<long long> counts(patternNode_.size());
+        for (size_t i = 0; i < patternNode_.size(); ++i) {
+            counts[i] = hits[patternNode_[i]];
+        }
+        return counts;
+    }
+
+    // Returns whether each added pattern occurs at least once in `text`.
+    vector<bool> findPresent(const string& text) {
+        auto counts = countOccurrences(text);
+        vector<bool> present(counts.size());
+        for (size_t i = 0; i < counts.size(); ++i) {
+            present[i] = counts[i] > 0;
+        }
+        return present;
+    }
+};
+
 int main() {
     assert(kmpSearch("ababcababa", "aba") == (vector<int>{0, 5, 7}));
     assert(zFunction("aabxaab") == (vector<int>{7, 1, 0, 0, 3, 1, 0}));
@@ -138,6 +241,14 @@ int main() {
 
     assert(longestPalindromicSubstring("cbbd") == "bb");
     assert(longestPalindromicSubstring("racecar") == "racecar");
+
+    AhoCorasick<> ac;
+    for (const string& p : {"he", "she", "hers", "his", "he"}) {
+        ac.addPattern(p);
+    }
+    ac.build();
+    assert(ac.countOccurrences("ushers") == (vector<long long>{1, 1, 1, 0, 1}));
+    assert(ac.findPresent("ushers") == (vector<bool>{true, true, true, false, true}));
 
     cout << "String algorithms C++20 smoke test passed.\n";
     return 0;

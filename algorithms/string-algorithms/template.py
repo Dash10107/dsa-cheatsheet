@@ -6,10 +6,12 @@ Includes:
 - `z_function` & `z_search`: O(N) Z-array (LCP of each suffix with full string)
 - `DoubleRollingHash`: Anti-hack double-modulus polynomial hash with randomized base (O(1) substring hash)
 - `manacher`, `longest_palindromic_substring`, `count_palindromic_substrings`: O(N) palindromes
+- `AhoCorasick`: Multi-pattern matching & occurrence counting in O(|T| + sum |P_i|)
 """
 
 from __future__ import annotations
 
+from collections import deque
 import random
 
 
@@ -147,6 +149,81 @@ def count_palindromic_substrings(s: str) -> int:
     return sum((radius + 1) // 2 for radius in manacher(s))
 
 
+class AhoCorasick:
+    """
+    Aho-Corasick automaton for multi-pattern matching and occurrence counting.
+
+    Builds failure links via BFS and propagates hit counts in reverse BFS order
+    so worst-case runtime stays O(|T| + sum |P_i|) even with overlapping patterns.
+    """
+
+    def __init__(self) -> None:
+        self._next: list[dict[str, int]] = [{}]
+        self.fail: list[int] = [0]
+        self.order: list[int] = []
+        self._pattern_node: list[int] = []
+        self._built: bool = False
+
+    def add_pattern(self, pattern: str) -> int:
+        """Insert `pattern` and return its 0-based pattern ID (handles duplicates cleanly)."""
+        node = 0
+        for ch in pattern:
+            nxt = self._next[node].get(ch)
+            if nxt is None:
+                nxt = len(self._next)
+                self._next[node][ch] = nxt
+                self._next.append({})
+            node = nxt
+        pat_id = len(self._pattern_node)
+        self._pattern_node.append(node)
+        self._built = False
+        return pat_id
+
+    def build(self) -> None:
+        """Compute BFS failure links and topological node order."""
+        if self._built:
+            return
+        self.fail = [0] * len(self._next)
+        self.order = []
+        q: deque[int] = deque()
+        for child in self._next[0].values():
+            q.append(child)
+            self.order.append(child)
+        while q:
+            u = q.popleft()
+            fail_u = self.fail[u]
+            for ch, v in self._next[u].items():
+                f = fail_u
+                while f and ch not in self._next[f]:
+                    f = self.fail[f]
+                self.fail[v] = self._next[f].get(ch, 0)
+                q.append(v)
+                self.order.append(v)
+        self._built = True
+
+    def count_occurrences(self, text: str) -> list[int]:
+        """Return occurrence counts (including overlaps) for each added pattern ID."""
+        if not self._built:
+            self.build()
+        hits = [0] * len(self._next)
+        hits[0] = 1
+        node = 0
+        nxt = self._next
+        fail = self.fail
+        for ch in text:
+            while node and ch not in nxt[node]:
+                node = fail[node]
+            node = nxt[node].get(ch, 0)
+            hits[node] += 1
+        for u in reversed(self.order):
+            hits[fail[u]] += hits[u]
+        return [hits[v] for v in self._pattern_node]
+
+    def find_present(self, text: str) -> list[bool]:
+        """Return whether each added pattern occurs at least once in `text`."""
+        return [c > 0 for c in self.count_occurrences(text)]
+
+
 if __name__ == "__main__":
     assert kmp_search("ababcababa", "aba") == [0, 5, 7]
     assert z_function("aabxaab") == [7, 1, 0, 0, 3, 1, 0]
@@ -154,4 +231,10 @@ if __name__ == "__main__":
     assert rh.equals(0, 3, 4, 7) and not rh.equals(0, 3, 1, 4)
     assert longest_palindromic_substring("babad") in ("bab", "aba")
     assert count_palindromic_substrings("aaa") == 6
+    ac = AhoCorasick()
+    for p in ["he", "she", "hers", "his", "he"]:
+        ac.add_pattern(p)
+    ac.build()
+    assert ac.count_occurrences("ushers") == [1, 1, 1, 0, 1]
+    assert ac.find_present("ushers") == [True, True, True, False, True]
     print("String algorithms smoke test passed.")
