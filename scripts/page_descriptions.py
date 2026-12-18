@@ -53,6 +53,7 @@ PAGE_DESCRIPTIONS: dict[str, str] = {
     "cp-kit/README.md": "A competitive programming kit: fast I/O starters for Python and C++, a stress tester, and guides to Python speed and C++ pitfalls.",
     "cp-kit/cheatsheets/bitmask-tricks.md": "Bitmask tricks for competitive programming: subset enumeration, lowest set bit, popcount and common bit manipulation identities.",
     "cp-kit/cheatsheets/cpp-pitfalls-and-memory.md": "Common C++ mistakes in competitive programming (overflow, undefined behaviour, slow I/O) and how to estimate memory usage against limits.",
+    "cp-kit/cheatsheets/debugging-and-stress-testing.md": "How to debug WA, TLE, RTE and MLE in Python, C++ and Java, run dsa stress against a brute-force solution, and use sanitizers and stderr printing.",
     "cp-kit/cheatsheets/python-cp-speed-guide.md": "How to make Python fast enough for competitive programming: fast input, PyPy, avoiding recursion limits and anti-hash tests.",
     "roadmaps/README.md": "Study roadmaps for DSA and competitive programming: a beginner plan, a pattern recognition guide, an interview ladder and a Codeforces/CSES ladder.",
     "roadmaps/cp-cses-ladder.md": "A Codeforces and CSES practice ladder from 800 to 2000+ rating, grouped by topic, with the techniques each stage needs.",

@@ -11,6 +11,7 @@ Practical, copy-paste-ready contest templates, debugging harnesses, and language
 | [debugging/stress_test.py](./debugging/stress_test.py) | Automated stress tester comparing an optimized solution against a brute-force reference on random tests |
 | [cheatsheets/python-cp-speed-guide.md](./cheatsheets/python-cp-speed-guide.md) | Proven PyPy3 / CPython3 techniques to pass $N = 2 \cdot 10^5$ tight TL problems without switching to C++ |
 | [cheatsheets/bitmask-tricks.md](./cheatsheets/bitmask-tricks.md) | Essential bit operations, $O(3^N)$ submask enumeration, Gosper's hack, and Python vs C++20 `<bit>` reference |
+| [cheatsheets/debugging-and-stress-testing.md](./cheatsheets/debugging-and-stress-testing.md) | Quick WA/TLE/RTE/MLE checklist, `dsa stress` walkthrough, C++ sanitizers, and Python `stderr` debugging |
 
 ## Quick Usage
 
