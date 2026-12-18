@@ -315,6 +315,7 @@ Usage:
   dsa list [starter|data-structure|algorithm|math] [--json]
   dsa search <keyword...> [--json]
   dsa get <name> [--lang py|cpp|java] [--copy] [-o FILE] [--full]
+  dsa info <template>
   dsa snippets <install|uninstall|path> [--editor ...] [--dir PATH]
   dsa stress --gen CMD --sol CMD --brute CMD [--runs 200]
   dsa doctor
@@ -363,32 +364,75 @@ function cmdSetup(flags) {
   return 0;
 }
 
+function findTemplate(query) {
+  const q = query.trim().toLowerCase();
+  const exact = REGISTRY.templates.find(
+    (t) =>
+      t.id.toLowerCase() === q ||
+      t.prefix.toLowerCase() === q ||
+      (t.short_prefix || "").toLowerCase() === q
+  );
+  if (exact) return exact;
+
+  const partial = REGISTRY.templates.filter(
+    (t) =>
+      t.id.toLowerCase().includes(q) ||
+      t.prefix.toLowerCase().includes(q) ||
+      (t.short_prefix || "").toLowerCase().includes(q)
+  );
+  return partial.length === 1 ? partial[0] : null;
+}
+
+function searchTemplates(query) {
+  const q = String(query || "").trim().toLowerCase();
+  return REGISTRY.templates.filter((t) =>
+    [t.id, t.name, t.prefix, t.short_prefix || "", t.description, ...(t.tags || [])]
+      .join(" ")
+      .toLowerCase()
+      .includes(q)
+  );
+}
+
+function resolveTemplateOrError(query) {
+  const item = findTemplate(query);
+  if (item) return item;
+  const suggestions = searchTemplates(query);
+  console.error(`Template '${query}' not found.`);
+  if (suggestions.length) {
+    console.error(`Did you mean: ${suggestions.slice(0, 5).map((s) => s.id).join(", ")}`);
+  }
+  return null;
+}
+
+function getReadmeLink(item) {
+  const repo = String(REGISTRY.repository || "").replace(/\/+$/, "");
+  if (typeof item.readme === "string" && item.readme.trim()) {
+    const rel = item.readme.trim();
+    if (/^https?:\/\//.test(rel)) return rel;
+    return repo ? `${repo}/blob/main/${rel.replace(/^\/+/, "")}` : rel;
+  }
+  const files = Object.values(item.files || {});
+  if (files.length) {
+    const parent = path.posix.dirname(files[0]);
+    const grandParent = path.posix.dirname(parent);
+    for (const candidate of [`${parent}/README.md`, `${grandParent}/README.md`]) {
+      const normalized = candidate.replace(/^\.\//, "");
+      if (fs.existsSync(path.join(ROOT, normalized))) {
+        return repo ? `${repo}/blob/main/${normalized}` : normalized;
+      }
+    }
+  }
+  return repo ? `${repo}/blob/main/README.md` : "README.md";
+}
+
 function cmdGet(positional, flags) {
   const query = positional[0];
   if (!query) {
     console.error("Usage: dsa get <name> [--lang py|cpp|java] [--copy] [-o file]");
     return 1;
   }
-  const q = query.trim().toLowerCase();
-  let item = REGISTRY.templates.find(
-    (t) =>
-      t.id.toLowerCase() === q ||
-      t.prefix.toLowerCase() === q ||
-      (t.short_prefix || "").toLowerCase() === q
-  );
-  if (!item) {
-    const partial = REGISTRY.templates.filter(
-      (t) =>
-        t.id.toLowerCase().includes(q) ||
-        t.prefix.toLowerCase().includes(q) ||
-        (t.short_prefix || "").toLowerCase().includes(q)
-    );
-    if (partial.length === 1) item = partial[0];
-  }
-  if (!item) {
-    console.error(`Template '${query}' not found. Run \`dsa list\` to browse available templates.`);
-    return 1;
-  }
+  const item = resolveTemplateOrError(query);
+  if (!item) return 1;
   const lang = normalizeLang(flags.lang || "py");
   if (!item.files[lang]) {
     console.error(
@@ -414,6 +458,28 @@ function cmdGet(positional, flags) {
     console.error("Clipboard tool not found; printing to stdout instead.\n");
   }
   process.stdout.write(code);
+  return 0;
+}
+
+function cmdInfo(positional) {
+  const query = positional[0];
+  if (!query) {
+    console.error("Usage: dsa info <template>");
+    return 1;
+  }
+  const item = resolveTemplateOrError(query);
+  if (!item) return 1;
+
+  const langs = Object.keys(item.files || {}).sort().join(", ");
+  const prefixStr = item.short_prefix ? `${item.prefix} (short: ${item.short_prefix})` : item.prefix;
+  const readmeLink = getReadmeLink(item);
+
+  console.log(`ID:         ${item.id}`);
+  console.log(`Name:       ${item.name}`);
+  console.log(`Category:   ${item.category}`);
+  console.log(`Languages:  ${langs}`);
+  console.log(`Prefix:     ${prefixStr}`);
+  console.log(`README:     ${readmeLink}`);
   return 0;
 }
 
@@ -949,13 +1015,7 @@ async function main() {
       return 0;
     }
     if (cmd === "search") {
-      const q = positional.join(" ").trim().toLowerCase();
-      const items = REGISTRY.templates.filter((t) =>
-        [t.id, t.name, t.prefix, t.short_prefix || "", t.description, ...(t.tags || [])]
-          .join(" ")
-          .toLowerCase()
-          .includes(q)
-      );
+      const items = searchTemplates(positional.join(" "));
       if (flags.json) {
         console.log(JSON.stringify(items.map(serializeTemplateEntry), null, 2));
         return 0;
@@ -964,6 +1024,7 @@ async function main() {
       return 0;
     }
     if (cmd === "get") return cmdGet(positional, flags);
+    if (cmd === "info") return cmdInfo(positional);
     if (cmd === "new") return cmdNew(positional, flags);
     if (cmd === "listen") return await cmdListen(flags);
     if (cmd === "run") return cmdRun(positional, flags);

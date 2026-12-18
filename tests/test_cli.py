@@ -792,3 +792,56 @@ def test_python_node_cli_parity_list_and_search_json() -> None:
         for entry in node_data:
             assert set(entry.keys()) == _EXPECTED_JSON_KEYS
             assert entry["languages"] == sorted(entry["languages"])
+
+
+def test_python_cli_info(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli_main(["info", "fenwick"]) == 0
+    out = capsys.readouterr().out
+    assert "ID:         fenwick" in out
+    assert "Name:" in out
+    assert "Category:   data-structure" in out
+    assert "Languages:  cpp, py" in out
+    assert "Prefix:     dsa-bit (short: bit)" in out
+    assert "README:     https://github.com/Dash10107/dsa-cheatsheet/blob/main/data-structures/fenwick-tree/README.md" in out
+    assert "class FenwickTree" not in out
+    assert "class RangeFenwick" not in out
+
+    assert cli_main(["info", "tree"]) == 1
+    err = capsys.readouterr().err
+    assert "Template 'tree' not found." in err
+    assert "Did you mean:" in err
+
+    assert cli_main(["info", "nonexistent-template-xyz"]) == 1
+    err_none = capsys.readouterr().err
+    assert "Template 'nonexistent-template-xyz' not found." in err_none
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_python_node_cli_parity_info() -> None:
+    py_res = _run_python_cli("info", "fenwick")
+    node_res = _run_node_cli("info", "fenwick")
+    assert py_res.returncode == node_res.returncode == 0
+    py_out = _normalize_cli_output(py_res.stdout)
+    node_out = _normalize_cli_output(node_res.stdout)
+    assert py_out == node_out
+    assert "Category:   data-structure" in py_out
+    assert "Languages:  cpp, py" in py_out
+    assert "Prefix:     dsa-bit (short: bit)" in py_out
+    assert "data-structures/fenwick-tree/README.md" in py_out
+    assert "class FenwickTree" not in py_out
+
+    py_typo = _run_python_cli("info", "tree")
+    node_typo = _run_node_cli("info", "tree")
+    assert py_typo.returncode == node_typo.returncode == 1
+    assert _normalize_cli_output(py_typo.stdout) == ""
+    assert _normalize_cli_output(node_typo.stdout) == ""
+    py_err = _normalize_cli_output(py_typo.stderr)
+    node_err = _normalize_cli_output(node_typo.stderr)
+    assert py_err == node_err
+    assert "Template 'tree' not found." in py_err
+    assert "Did you mean:" in py_err
+
+    py_miss = _run_python_cli("info", "nonexistent-template-xyz")
+    node_miss = _run_node_cli("info", "nonexistent-template-xyz")
+    assert py_miss.returncode == node_miss.returncode == 1
+    assert _normalize_cli_output(py_miss.stderr) == _normalize_cli_output(node_miss.stderr)
