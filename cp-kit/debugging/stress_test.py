@@ -62,7 +62,10 @@ def stress_test(
             s_rc, actual, s_err = run_cmd(sol_cmd, stdin_data=test_input, timeout=timeout)
         except subprocess.TimeoutExpired as exc:
             if role == "solution" and save_path is not None:
-                save_path.write_text(test_input, encoding="utf-8")
+                try:
+                    save_path.write_text(test_input, encoding="utf-8")
+                except OSError as save_error:
+                    print(f"Could not save failing input to {save_path}: {save_error}", file=sys.stderr)
             print(f"[case {case_idx}] {role} timed out after {timeout}s", file=sys.stderr)
             for label, output in (("stdout", exc.stdout), ("stderr", exc.stderr)):
                 if output:

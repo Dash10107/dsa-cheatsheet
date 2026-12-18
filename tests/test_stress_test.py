@@ -45,3 +45,27 @@ def test_timeout_on_second_case(role, tmp_path, monkeypatch, capsys):
         assert saved.read_text(encoding="utf-8") == "current\n"
     else:
         assert not saved.exists()
+
+
+def test_solution_timeout_reports_diagnostics_when_saving_fails(tmp_path, monkeypatch, capsys):
+    saved = tmp_path / "missing" / "failing_case.txt"
+    timeout = subprocess.TimeoutExpired(["solution"], 5, output=b"partial", stderr=b"slow")
+    monkeypatch.setattr(
+        stress,
+        "run_cmd",
+        Mock(side_effect=[(0, "current\n", ""), (0, "2", ""), timeout]),
+    )
+
+    assert stress.stress_test(
+        gen_cmd=["generator"],
+        sol_cmd=["solution"],
+        brute_cmd=["brute"],
+        runs=1,
+        timeout=5,
+        save_path=saved,
+    ) == (False, 1)
+    error = capsys.readouterr().err
+    assert "solution timed out after 5s" in error
+    assert "stdout ---\npartial" in error
+    assert "stderr ---\nslow" in error
+    assert "Could not save failing input" in error
