@@ -43,7 +43,7 @@ arr = list(map(int, input().split()))
 print(max(sum(arr[i : i + k]) for i in range(n - k + 1)))
 ```
 
-**3. Buggy fast solution (`sol.py`) — initialized `best = 0` instead of negative infinity:**
+**3. Buggy fast solution (`sol.py`) — initialized `best = 0` instead of `best = cur` (which includes the first window and handles all-negative inputs):**
 
 ```python
 n, k = map(int, input().split())
@@ -91,7 +91,7 @@ Mismatch on case #12 (sol rc=0)
 0
 ```
 
-You can also pass `--timeout 2.0` to catch infinite loops or TLEs per process (default is `5.0` seconds). For compiled C++ or Java binaries, pass their run commands directly (e.g. `--sol "./sol"` or `--sol "java Sol"`).
+You can also pass `--timeout 2.0` to set the per-process timeout in seconds (default is `5.0` seconds). Note that in the current `stress_test.py`, a timed-out process raises an uncaught `subprocess.TimeoutExpired` and exits with a traceback *before* saving `failing_case.txt`. For compiled C++ or Java binaries, pass their run commands directly (e.g. `--sol "./sol"` or `--sol "java Sol"`).
 
 ---
 
@@ -129,6 +129,6 @@ Before submitting on tight time limits, remove or guard heavy `dbg(...)` calls i
 
 ## 4. Related Files
 
-- [Stress tester script](../debugging/stress_test.py)
+- [Stress tester script](https://github.com/Dash10107/dsa-cheatsheet/blob/main/cp-kit/debugging/stress_test.py)
 - [Python CP speed guide](./python-cp-speed-guide.md)
 - [C++ pitfalls and memory limits](./cpp-pitfalls-and-memory.md)
