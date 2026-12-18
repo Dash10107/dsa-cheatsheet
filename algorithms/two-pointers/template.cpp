@@ -2,6 +2,7 @@
 #include <vector>
 #include <string>
 #include <algorithm>
+#include <cassert>
 using namespace std;
 
 class TwoPointers {
@@ -28,7 +29,7 @@ public:
         vector<vector<int>> result;
         sort(nums.begin(), nums.end());
         
-        for (int i = 0; i < nums.size() - 2; i++) {
+        for (size_t i = 0; i + 2 < nums.size(); i++) {
             if (i > 0 && nums[i] == nums[i - 1]) continue;
             
             int left = i + 1, right = nums.size() - 1;
@@ -328,13 +329,52 @@ bool isSubsequence(string s, string t) {
 
 int main() {
     TwoPointers tp;
+    // two sum edge cases
+    {
+        vector<int> empty = {};
+        assert(tp.twoSum(empty, 5).empty());
+
+        vector<int> single = {5};
+        assert(tp.twoSum(single, 10).empty());
+
+        vector<int> duplicates = {3, 3};
+        assert((tp.twoSum(duplicates, 6) == vector<int>{1, 2}));
+
+        vector<int> negatives = {-5, -2, 0, 4};
+        assert((tp.twoSum(negatives, -7) == vector<int>{1, 2}));
+
+        vector<int> noSolution = {1, 2, 3};
+        assert(tp.twoSum(noSolution, 10).empty());
+    }
     
     // Test two sum
     vector<int> numbers = {2, 7, 11, 15};
     int target = 9;
     vector<int> result = tp.twoSum(numbers, target);
+    assert((result == vector<int>{1, 2}));
     cout << "Two sum indices: " << result[0] << ", " << result[1] << endl;
     
+    // three sum edge cases
+    {
+        vector<int> empty = {};
+        assert(tp.threeSum(empty).empty());
+
+        vector<int> single = {1};
+        assert(tp.threeSum(single).empty());
+
+        vector<int> two = {-1, 1};
+        assert(tp.threeSum(two).empty());
+
+        vector<int> zeros = {0, 0, 0, 0};
+        assert((tp.threeSum(zeros) == vector<vector<int>>{{0, 0, 0}}));
+
+        vector<int> noSolution = {1, 2, 3};
+        assert(tp.threeSum(noSolution).empty());
+
+        vector<int> mixed = {-1, 0, 1, 2, -1, -4};
+        assert((tp.threeSum(mixed) == vector<vector<int>>{{-1, -1, 2}, {-1, 0, 1}}));
+    }
+
     // Test three sum
     vector<int> nums = {-1, 0, 1, 2, -1, -4};
     vector<vector<int>> triplets = tp.threeSum(nums);
@@ -343,15 +383,15 @@ int main() {
     // Test container with most water
     vector<int> height = {1, 8, 6, 2, 5, 4, 8, 3, 7};
     cout << "Max water area: " << tp.maxArea(height) << endl;
-    
+
     // Test valid palindrome
     string s = "A man a plan a canal Panama";
     cout << "Is palindrome: " << (tp.isPalindrome(s) ? "Yes" : "No") << endl;
-    
+
     // Test trapping rain water
     vector<int> water = {0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1};
     cout << "Trapped water: " << tp.trap(water) << endl;
-    
+
     // Test sorted squares
     vector<int> squares = {-4, -1, 0, 3, 10};
     vector<int> result2 = tp.sortedSquares(squares);
