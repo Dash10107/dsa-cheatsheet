@@ -10,18 +10,19 @@ int main() {
     int n, q;
     if (scanf("%d %d", &n, &q) != 2) return 0;
 
-    vector<long long> prefix(n + 1, 0);
+    PrefixSum ps;
+    vector<long long> nums(n);
 
     for (int i = 0; i < n; i++) {
-        long long value;
-        scanf("%lld", &value);
-        prefix[i + 1] = prefix[i] + value;
+        scanf("%lld", &nums[i]);
     }
+
+    vector<long long> prefix = ps.buildPrefixSum(nums);
 
     while (q--) {
         int l, r;
         scanf("%d %d", &l, &r);
-        printf("%lld\n", prefix[r] - prefix[l]);
+        printf("%lld\n", ps.rangeSum(prefix, l, r - 1));
     }
 
     return 0;
