@@ -2,7 +2,7 @@
 
 **Heavy-Light Decomposition (HLD)** partitions a rooted tree into vertex-disjoint **heavy paths** so that any root-to-node path crosses at most $\lfloor \log_2 N \rfloor$ light edges. Combined with an iterative Euler/HLD tour where each node's heavy child is visited first, every tree path $(u, v)$ decomposes into $O(\log N)$ contiguous base-array intervals $[l, r]$, and every subtree $u$ maps to a single contiguous interval $[l, r] = [\text{pos}[u], \text{pos}[u] + \text{size}[u] - 1]$.
 
-Pairing HLD with a Fenwick Tree or Segment Tree supports dynamic path updates/queries and subtree updates/queries in $O(\log^2 N)$ (or $O(\log N)$ with a Fenwick Tree for path/subtree sums).
+Pairing HLD with a Fenwick Tree or Segment Tree supports dynamic path updates/queries in $O(\log^2 N)$ because each path spans $O(\log N)$ ranges. Subtree sum queries and point updates take $O(\log N)$ with a Fenwick Tree because each subtree is one contiguous range.
 
 ## When to Use (Recognition Signals)
 
