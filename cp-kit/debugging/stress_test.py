@@ -45,17 +45,33 @@ def stress_test(
     Returns (all_passed, executed_count).
     """
     for case_idx in range(1, runs + 1):
-        g_rc, test_input, g_err = run_cmd(gen_cmd, timeout=timeout)
-        if g_rc != 0:
-            print(f"[case {case_idx}] generator failed (rc={g_rc}): {g_err}", file=sys.stderr)
+        role = "generator"
+        try:
+            g_rc, test_input, g_err = run_cmd(gen_cmd, timeout=timeout)
+            if g_rc != 0:
+                print(f"[case {case_idx}] generator failed (rc={g_rc}): {g_err}", file=sys.stderr)
+                return False, case_idx
+
+            role = "brute"
+            b_rc, expected, b_err = run_cmd(brute_cmd, stdin_data=test_input, timeout=timeout)
+            if b_rc != 0:
+                print(f"[case {case_idx}] brute failed (rc={b_rc}): {b_err}", file=sys.stderr)
+                return False, case_idx
+
+            role = "solution"
+            s_rc, actual, s_err = run_cmd(sol_cmd, stdin_data=test_input, timeout=timeout)
+        except subprocess.TimeoutExpired as exc:
+            if role == "solution" and save_path is not None:
+                save_path.write_text(test_input, encoding="utf-8")
+            print(f"[case {case_idx}] {role} timed out after {timeout}s", file=sys.stderr)
+            for label, output in (("stdout", exc.stdout), ("stderr", exc.stderr)):
+                if output:
+                    # Partial output can be bytes even with text=True.
+                    if isinstance(output, bytes):
+                        output = output.decode(errors="replace")
+                    print(f"--- {label} ---\n{output.rstrip()}", file=sys.stderr)
             return False, case_idx
 
-        b_rc, expected, b_err = run_cmd(brute_cmd, stdin_data=test_input, timeout=timeout)
-        if b_rc != 0:
-            print(f"[case {case_idx}] brute failed (rc={b_rc}): {b_err}", file=sys.stderr)
-            return False, case_idx
-
-        s_rc, actual, s_err = run_cmd(sol_cmd, stdin_data=test_input, timeout=timeout)
         if s_rc != 0 or normalize_output(actual) != normalize_output(expected):
             if save_path is not None:
                 save_path.write_text(test_input, encoding="utf-8")
