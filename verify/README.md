@@ -17,7 +17,7 @@ Nothing is submitted to the judge. [`scripts/verify_judge.py`](../scripts/verify
 | [Dijkstra](../algorithms/graphs/template.cpp) | [shortest_path](https://judge.yosupo.jp/problem/shortest_path) | 29 |
 | [Tarjan SCC](../algorithms/graphs/template.cpp) | [scc](https://judge.yosupo.jp/problem/scc) | 12 |
 | [2-SAT](../algorithms/flow-and-2sat/template.cpp) | [two_sat](https://judge.yosupo.jp/problem/two_sat) | 18 |
-| [Prefix sum](../algorithms/prefix-sum/template.cpp) | [static_range_sum](https://judge.yosupo.jp/problem/static_range_sum) | 11 |
+| Prefix sum (`long long`) | [static_range_sum](https://judge.yosupo.jp/problem/static_range_sum) | 11 |
 
 ## Running it locally
 
