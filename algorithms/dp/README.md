@@ -62,3 +62,14 @@ Rule of thumb: only the current row (or a bounded window) is needed for most 2D 
 - [Edit Distance](https://leetcode.com/problems/edit-distance/)
 
 💬 **Discussion**: [LeetCode Dynamic Programming Guide](https://leetcode.com/discuss/post/662866/DP-for-Beginners-Problems-or-Patterns-or-Sample-Solutions/)
+
+---
+
+## ⚠️ Common Pitfalls
+
+- **Using the wrong iteration order:** In a 1D 0/1 knapsack, iterate capacity descending so each item is used at most once; ascending order silently turns it into the unbounded variant.
+- **Forgetting or mis-setting base cases:** Check the smallest inputs (empty input, `n = 0`, `n = 1`) explicitly — an incorrect base value propagates through every later state.
+- **Off-by-one table sizing:** A table indexed by prefix length or capacity usually needs `n + 1` / `W + 1` entries so the empty prefix is representable.
+- **Reusing a mutable default / shared row:** In Python, `[[0] * m] * n` aliases the same row; build rows with a comprehension instead.
+- **Choosing an impossible sentinel:** Initialize unreachable states with infinity (or `-inf` when maximizing) rather than `0`, which can make invalid transitions look valid.
+- **Space-optimizing too early:** Get the full-table version correct first, then compress — and re-check that every transition still reads the previous row's values, not values already overwritten in this iteration.
