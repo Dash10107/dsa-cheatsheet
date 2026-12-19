@@ -845,3 +845,106 @@ def test_python_node_cli_parity_info() -> None:
     node_miss = _run_node_cli("info", "nonexistent-template-xyz")
     assert py_miss.returncode == node_miss.returncode == 1
     assert _normalize_cli_output(py_miss.stderr) == _normalize_cli_output(node_miss.stderr)
+
+
+def test_python_cli_new_expected_flag(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    default_dir = tmp_path / "default"
+    assert cli_main(["new", str(default_dir), "A", "--lang", "py"]) == 0
+    assert (default_dir / "input.txt").read_text(encoding="utf-8") == "1\n3\n1 2 3\n"
+    assert not (default_dir / "expected.txt").exists()
+
+    long_dir = tmp_path / "long"
+    assert cli_main(["new", str(long_dir), "A", "--lang", "py", "--expected"]) == 0
+    assert (long_dir / "input.txt").read_text(encoding="utf-8") == "1\n3\n1 2 3\n"
+    assert (long_dir / "expected.txt").read_text(encoding="utf-8") == "6\n"
+
+    short_dir = tmp_path / "short"
+    assert cli_main(["new", str(short_dir), "-e", "A", "B", "--lang", "py"]) == 0
+    assert (short_dir / "A.py").exists() and (short_dir / "B.py").exists()
+    assert (short_dir / "expected.txt").read_text(encoding="utf-8") == "6\n"
+    capsys.readouterr()
+
+    # Overwrite behavior: do not clobber existing expected.txt without --force
+    (long_dir / "expected.txt").write_text("custom\n", encoding="utf-8")
+    assert cli_main(["new", str(long_dir), "A", "--lang", "py", "--expected"]) == 0
+    assert (long_dir / "expected.txt").read_text(encoding="utf-8") == "custom\n"
+    assert "No new files created" in capsys.readouterr().out
+
+    assert cli_main(["new", str(long_dir), "A", "--lang", "py", "--expected", "--force"]) == 0
+    assert (long_dir / "expected.txt").read_text(encoding="utf-8") == "6\n"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_python_node_cli_parity_new_expected(tmp_path: Path) -> None:
+    def _run_pair(sub_args: list[str], py_rel: str, node_rel: str):
+        py_res = subprocess.run(
+            [sys.executable, "-m", "dsa_cli", "new", py_rel, *sub_args],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            env={**os.environ, "PYTHONUTF8": "1"},
+        )
+        node_res = subprocess.run(
+            [shutil.which("node"), str(ROOT / "bin" / "dsa.mjs"), "new", node_rel, *sub_args],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            env={**os.environ, "PYTHONUTF8": "1"},
+        )
+        assert py_res.returncode == node_res.returncode == 0
+        py_out = _normalize_cli_output(py_res.stdout).replace(py_rel, "<DIR>").replace("\\", "/")
+        node_out = _normalize_cli_output(node_res.stdout).replace(node_rel, "<DIR>").replace("\\", "/")
+        assert py_out == node_out
+
+    # Without --expected: neither CLI creates expected.txt
+    _run_pair(["A", "--lang", "py"], "py-default", "node-default")
+    assert not (tmp_path / "py-default" / "expected.txt").exists()
+    assert not (tmp_path / "node-default" / "expected.txt").exists()
+
+    # With --expected
+    _run_pair(["A", "--lang", "py", "--expected"], "py-long", "node-long")
+    py_exp = (tmp_path / "py-long" / "expected.txt").read_text(encoding="utf-8")
+    node_exp = (tmp_path / "node-long" / "expected.txt").read_text(encoding="utf-8")
+    assert py_exp == node_exp == "6\n"
+
+    # With -e placed before problem names (must not swallow "A")
+    _run_pair(["-e", "A", "B", "--lang", "py"], "py-short", "node-short")
+    assert (tmp_path / "py-short" / "A.py").exists() and (tmp_path / "node-short" / "A.py").exists()
+    assert (tmp_path / "py-short" / "B.py").exists() and (tmp_path / "node-short" / "B.py").exists()
+    assert (tmp_path / "py-short" / "expected.txt").read_text(encoding="utf-8") == "6\n"
+    assert (tmp_path / "node-short" / "expected.txt").read_text(encoding="utf-8") == "6\n"
+
+    # Preserve existing expected.txt without --force, overwrite with --force
+    (tmp_path / "py-long" / "expected.txt").write_text("custom\n", encoding="utf-8")
+    (tmp_path / "node-long" / "expected.txt").write_text("custom\n", encoding="utf-8")
+    _run_pair(["A", "--lang", "py", "--expected"], "py-long", "node-long")
+    assert (tmp_path / "py-long" / "expected.txt").read_text(encoding="utf-8") == "custom\n"
+    assert (tmp_path / "node-long" / "expected.txt").read_text(encoding="utf-8") == "custom\n"
+
+    _run_pair(["A", "--lang", "py", "--expected", "--force"], "py-long", "node-long")
+    assert (tmp_path / "py-long" / "expected.txt").read_text(encoding="utf-8") == "6\n"
+    assert (tmp_path / "node-long" / "expected.txt").read_text(encoding="utf-8") == "6\n"
+
+    # Regression check: `dsa run --expected <file>` still treats --expected as a value option in Node
+    custom_exp = tmp_path / "custom-expected.txt"
+    custom_exp.write_text("6\n", encoding="utf-8")
+    r_run = subprocess.run(
+        [
+            shutil.which("node"),
+            str(ROOT / "bin" / "dsa.mjs"),
+            "run",
+            str(tmp_path / "node-default" / "A.py"),
+            "--expected",
+            str(custom_exp),
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert r_run.returncode == 0
+    assert "[PASS]" in r_run.stderr

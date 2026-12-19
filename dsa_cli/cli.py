@@ -237,6 +237,7 @@ def cmd_new(args: argparse.Namespace) -> int:
         lang=args.lang,
         fast_py=args.fast,
         include_stress=args.stress,
+        include_expected=args.expected,
         force=args.force,
     )
     if not created:
@@ -563,6 +564,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_new.add_argument("-l", "--lang", default="py", help="Language: py, cpp, java (default: py)")
     p_new.add_argument("--fast", action="store_true", help="Use full bulk fast-IO + @bootstrap Python starter")
     p_new.add_argument("--stress", action="store_true", help="Also copy stress_test.py into the folder")
+    p_new.add_argument(
+        "-e",
+        "--expected",
+        action="store_true",
+        help="Also create a starter expected.txt matching the default input.txt sample",
+    )
     p_new.add_argument("-f", "--force", action="store_true", help="Overwrite existing files")
     p_new.set_defaults(func=cmd_new)
 

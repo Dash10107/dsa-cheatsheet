@@ -268,10 +268,13 @@ function formatTable(items) {
   return lines.join("\n");
 }
 
-function parseFlags(argv) {
+function parseFlags(argv, extraBoolFlags = null) {
   const positional = [];
   const flags = {};
   const boolFlags = new Set(["copy", "full", "fast", "stress", "force", "prefix-only", "pypy", "non-interactive", "no-snippets", "no-practice", "json", "help", "version"]);
+  if (extraBoolFlags) {
+    for (const f of extraBoolFlags) boolFlags.add(f);
+  }
   for (let i = 0; i < argv.length; i++) {
     const tok = argv[i];
     if (tok.startsWith("--")) {
@@ -289,7 +292,7 @@ function parseFlags(argv) {
         }
       }
     } else if (tok.startsWith("-") && tok.length === 2) {
-      const map = { l: "lang", c: "copy", o: "output", f: "force", h: "help", V: "version" };
+      const map = { l: "lang", c: "copy", o: "output", f: "force", e: "expected", h: "help", V: "version" };
       const key = map[tok[1]] || tok[1];
       if (boolFlags.has(key)) {
         flags[key] = true;
@@ -309,7 +312,7 @@ function printHelp() {
 Usage:
   dsa init [--non-interactive] [--lang py|cpp|java] [--editor ...] [--dir PATH]
   dsa setup [--editor auto|vscode|cursor|windsurf|local] [--lang all|py|cpp|java] [--prefix-only]
-  dsa new <folder> [A B C D ...] [--lang py|cpp|java] [--fast] [--stress] [--force]
+  dsa new <folder> [A B C D ...] [--lang py|cpp|java] [--fast] [--stress] [--expected] [--force]
   dsa listen [--lang py|cpp|java] [--port 10043] [--dir PATH] [--fast] [--force]
   dsa run <file> [--in input.txt] [--expected expected.txt] [--pypy] [--timeout 5]
   dsa list [starter|data-structure|algorithm|math] [--json]
@@ -510,12 +513,23 @@ function cmdNew(positional, flags) {
     fs.writeFileSync(inp, "1\n3\n1 2 3\n", "utf8");
     created.push(path.relative(process.cwd(), inp));
   }
+  if (flags.expected) {
+    const exp = path.join(dir, "expected.txt");
+    if (!fs.existsSync(exp) || flags.force) {
+      fs.writeFileSync(exp, "6\n", "utf8");
+      created.push(path.relative(process.cwd(), exp));
+    }
+  }
   if (flags.stress) {
     const dst = path.join(dir, "stress_test.py");
     if (!fs.existsSync(dst) || flags.force) {
       fs.copyFileSync(path.join(ROOT, "cp-kit/debugging/stress_test.py"), dst);
       created.push(path.relative(process.cwd(), dst));
     }
+  }
+  if (!created.length) {
+    console.log(`No new files created in ${folder} (use --force to overwrite existing files).`);
+    return 0;
   }
   console.log(`Scaffolded contest workspace in ${folder}/:`);
   for (const p of created) console.log(`  + ${p}`);
@@ -995,7 +1009,8 @@ async function main() {
   }
 
   const cmd = args[0];
-  const { positional, flags } = parseFlags(args.slice(1));
+  const extraBoolFlags = cmd === "new" ? ["expected"] : null;
+  const { positional, flags } = parseFlags(args.slice(1), extraBoolFlags);
   if (flags.help) {
     printHelp();
     return 0;
