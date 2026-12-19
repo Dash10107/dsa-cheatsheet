@@ -60,14 +60,14 @@ public class Template {
         }
         
         // Subarray sum divisible by K
-        public static int subarraysDivByK(int[] nums, int k) {
+        public static long subarraysDivByK(int[] nums, int k) {
             if (k == 0) {
                 throw new IllegalArgumentException("divisor must be nonzero");
             }
-            Map<Long, Integer> remainderCount = new HashMap<>();
-            remainderCount.put(0L, 1);
+            Map<Long, Long> remainderCount = new HashMap<>();
+            remainderCount.put(0L, 1L);
             
-            int count = 0;
+            long count = 0;
             long prefixSum = 0;
             
             for (int num : nums) {
@@ -77,7 +77,7 @@ public class Template {
                 if (remainderCount.containsKey(remainder)) {
                     count += remainderCount.get(remainder);
                 }
-                remainderCount.put(remainder, remainderCount.getOrDefault(remainder, 0) + 1);
+                remainderCount.put(remainder, remainderCount.getOrDefault(remainder, 0L) + 1);
             }
             return count;
         }
@@ -270,6 +270,9 @@ public class Template {
         }
         if (PrefixSum.subarraysDivByK(new int[] {2}, 2147483647) != 0) {
             throw new AssertionError("overflow in the remainder must not create a false match");
+        }
+        if (PrefixSum.subarraysDivByK(new int[65536], 1) != 2147516416L) {
+            throw new AssertionError("Divisible-subarray count exceeds 32 bits");
         }
         System.out.println("Subarrays divisible by " + k2 + ": " + PrefixSum.subarraysDivByK(nums2, k2));
         

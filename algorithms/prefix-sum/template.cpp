@@ -79,14 +79,14 @@ public:
     }
     
     // Subarray sum divisible by K
-    int subarraysDivByK(vector<int>& nums, int k) {
+    long long subarraysDivByK(vector<int>& nums, int k) {
         if (k == 0) {
             throw invalid_argument("divisor must be nonzero");
         }
-        unordered_map<long long, int> remainderCount;
+        unordered_map<long long, long long> remainderCount;
         remainderCount[0] = 1;
         
-        int count = 0;
+        long long count = 0;
         long long prefixSum = 0;
         
         for (int num : nums) {
@@ -290,6 +290,8 @@ int main() {
     assert(ps.subarraysDivByK(bigSum, 3) == 0);
     vector<int> single = {2};
     assert(ps.subarraysDivByK(single, 2147483647) == 0);
+    vector<int> zeros(65536);
+    assert(ps.subarraysDivByK(zeros, 1) == 2147516416LL);
     cout << "Subarrays divisible by " << k2 << ": " << ps.subarraysDivByK(nums2, k2) << endl;
     
     // Test product except self
