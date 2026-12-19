@@ -18,14 +18,14 @@ public class AdvancedWindow {
         private void pruneLow() {
             while (!low.isEmpty() && delayed.getOrDefault(low.peek(), 0) > 0) {
                 int v = low.poll();
-                delayed.merge(v, -1, Integer::sum);
+                if (delayed.merge(v, -1, Integer::sum) == 0) delayed.remove(v);
             }
         }
 
         private void pruneHigh() {
             while (!high.isEmpty() && delayed.getOrDefault(high.peek(), 0) > 0) {
                 int v = high.poll();
-                delayed.merge(v, -1, Integer::sum);
+                if (delayed.merge(v, -1, Integer::sum) == 0) delayed.remove(v);
             }
         }
 
