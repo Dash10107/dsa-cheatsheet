@@ -153,7 +153,8 @@ public:
         assert(!built_);
         int u = 0;
         for (char ch : pattern) {
-            int c = ch - BASE;
+            int c = static_cast<unsigned char>(ch) - static_cast<unsigned char>(BASE);
+            assert(c >= 0 && c < ALPHA);
             if (nodes_[u].next[c] == -1) {
                 nodes_[u].next[c] = static_cast<int>(nodes_.size());
                 nodes_.emplace_back();
@@ -206,7 +207,9 @@ public:
         hits[0] = 1;
         int u = 0;
         for (char ch : text) {
-            u = nodes_[u].next[ch - BASE];
+            int c = static_cast<unsigned char>(ch) - static_cast<unsigned char>(BASE);
+            assert(c >= 0 && c < ALPHA);
+            u = nodes_[u].next[c];
             ++hits[u];
         }
         for (int i = static_cast<int>(order_.size()) - 1; i >= 0; --i) {
@@ -249,6 +252,12 @@ int main() {
     ac.build();
     assert(ac.countOccurrences("ushers") == (vector<long long>{1, 1, 1, 0, 1}));
     assert(ac.findPresent("ushers") == (vector<bool>{true, true, true, false, true}));
+
+    AhoCorasick<256, '\0'> byteAc;
+    byteAc.addPattern(string("\x80\xff", 2));
+    byteAc.addPattern(string("\xff", 1));
+    byteAc.build();
+    assert(byteAc.countOccurrences(string("a\x80\xff\xff", 4)) == (vector<long long>{1, 2}));
 
     cout << "String algorithms C++20 smoke test passed.\n";
     return 0;
