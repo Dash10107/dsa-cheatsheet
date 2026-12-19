@@ -1,3 +1,5 @@
+#include <cassert>
+#include <stdexcept>
 #include <iostream>
 #include <vector>
 #include <unordered_map>
@@ -77,16 +79,19 @@ public:
     }
     
     // Subarray sum divisible by K
-    int subarraysDivByK(vector<int>& nums, int k) {
-        unordered_map<int, int> remainderCount;
+    long long subarraysDivByK(vector<int>& nums, int k) {
+        if (k == 0) {
+            throw invalid_argument("divisor must be nonzero");
+        }
+        unordered_map<long long, long long> remainderCount;
         remainderCount[0] = 1;
         
-        int count = 0;
-        int prefixSum = 0;
+        long long count = 0;
+        long long prefixSum = 0;
         
         for (int num : nums) {
             prefixSum += num;
-            int remainder = ((prefixSum % k) + k) % k;
+            long long remainder = ((prefixSum % k) + k) % k;
             
             if (remainderCount.find(remainder) != remainderCount.end()) {
                 count += remainderCount[remainder];
@@ -256,6 +261,13 @@ int subarraySum(vector<int>& nums, int k) {
     return count;
 }
 
+inline void checkLargeDivisibleSubarrayCount([[maybe_unused]] PrefixSum& ps) {
+#ifndef NDEBUG
+    vector<int> zeros(65536);
+    assert(ps.subarraysDivByK(zeros, 1) == 2147516416LL);
+#endif
+}
+
 int main() {
     PrefixSum ps;
     
@@ -272,6 +284,20 @@ int main() {
     // Test subarray sum divisible by K
     vector<int> nums2 = {4, 5, 0, -2, -3, 1};
     int k2 = 5;
+    assert(ps.subarraysDivByK(nums2, k2) == 7);
+    vector<int> empty;
+    for (auto* input : {&empty, &nums2}) {
+        try {
+            ps.subarraysDivByK(*input, 0);
+            assert(false && "expected invalid_argument for a zero divisor");
+        } catch (const invalid_argument&) {
+        }
+    }
+    vector<int> bigSum = {2000000000, 2000000000};
+    assert(ps.subarraysDivByK(bigSum, 3) == 0);
+    vector<int> single = {2};
+    assert(ps.subarraysDivByK(single, 2147483647) == 0);
+    checkLargeDivisibleSubarrayCount(ps);
     cout << "Subarrays divisible by " << k2 << ": " << ps.subarraysDivByK(nums2, k2) << endl;
     
     // Test product except self
