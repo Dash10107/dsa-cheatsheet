@@ -33,7 +33,7 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 
 ---
 
-## 2. All 12 Commands at a Glance
+## 2. All 13 Commands at a Glance
 
 | Command | Example | What it does |
 | :--- | :--- | :--- |
@@ -46,6 +46,7 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 | **`dsa search`** | `dsa search xor` | Fuzzy-searches templates by algorithm name, tag, complexity keyword, or problem type (`--json` supported). |
 | **`dsa get`** | `dsa get bit --lang cpp --copy` | Prints, copies to clipboard (`--copy`), or writes (`-o file`) a clean, `main()`-free template ready to paste into a submission. |
 | **`dsa info`** | `dsa info bit` | Displays a compact metadata summary for a template (ID, name, category, supported languages, VS Code prefix, and README link) without dumping source code. |
+| **`dsa open`** | `dsa open segtree --print` | Opens the live handbook page for a template in your browser (or prints its URL with `--print`). |
 | **`dsa snippets`** | `dsa snippets path` / `uninstall` | Inspects detected editor snippet directories or removes installed snippet files cleanly. |
 | **`dsa stress`** | `dsa stress --gen "python3 gen.py" --sol "python3 sol.py" --brute "python3 brute.py" --runs 300` | Runs the bundled differential stress tester to find minimal counterexamples against a brute-force solution. |
 | **`dsa doctor`** | `dsa doctor` | Checks compilers (`python3`, `g++`, `javac`), clipboard utilities, and snippet installation health. |
@@ -164,6 +165,24 @@ Languages:  cpp, py
 Prefix:     dsa-bit (short: bit)
 README:     https://github.com/Dash10107/dsa-cheatsheet/blob/main/data-structures/fenwick-tree/README.md
 ```
+
+### Opening Handbook Docs (`dsa open`)
+
+Use `dsa open <id-or-prefix>` to jump directly to a template's live handbook page on GitHub Pages, or pass `--print` to print the URL without launching a browser:
+
+```bash
+dsa open segtree
+dsa open segtree --print
+dsa open bit --print
+```
+
+Example output for `dsa open segtree --print`:
+
+```text
+https://dash10107.github.io/dsa-cheatsheet/data-structures/segment-tree/
+```
+
+Both exact template IDs (e.g. `segtree`, `coord-compress`) and unambiguous prefixes/aliases (e.g. `bit`, `dsa-seg`) are supported. Unknown or ambiguous queries exit with status `1` and print suggestions to `stderr`.
 
 ### Competitive Companion Integration (`dsa listen`)
 

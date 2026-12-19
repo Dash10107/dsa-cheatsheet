@@ -19,6 +19,7 @@ const ROOT = path.resolve(__dirname, "..");
 
 const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 const REGISTRY = JSON.parse(fs.readFileSync(path.join(ROOT, "registry.json"), "utf8"));
+const DOCS_BASE_URL = "https://dash10107.github.io/dsa-cheatsheet";
 
 const LANG_ALIASES = {
   py: "py",
@@ -271,10 +272,12 @@ function formatTable(items) {
 function parseFlags(argv, extraBoolFlags = null) {
   const positional = [];
   const flags = {};
-  const boolFlags = new Set(["copy", "full", "fast", "stress", "force", "prefix-only", "pypy", "non-interactive", "no-snippets", "no-practice", "json", "help", "version"]);
+  
+  const boolFlags = new Set(["copy", "full", "fast", "stress", "force", "prefix-only", "pypy", "non-interactive", "no-snippets", "no-practice", "json", "print", "help", "version"]);
   if (extraBoolFlags) {
     for (const f of extraBoolFlags) boolFlags.add(f);
   }
+
   for (let i = 0; i < argv.length; i++) {
     const tok = argv[i];
     if (tok.startsWith("--")) {
@@ -319,6 +322,7 @@ Usage:
   dsa search <keyword...> [--json]
   dsa get <name> [--lang py|cpp|java] [--copy] [-o FILE] [--full]
   dsa info <template>
+  dsa open <id-or-prefix> [--print]
   dsa snippets <install|uninstall|path> [--editor ...] [--dir PATH]
   dsa stress --gen CMD --sol CMD --brute CMD [--runs 200]
   dsa doctor
@@ -407,12 +411,9 @@ function resolveTemplateOrError(query) {
   return null;
 }
 
-function getReadmeLink(item) {
-  const repo = String(REGISTRY.repository || "").replace(/\/+$/, "");
+function getReadmeRelPath(item) {
   if (typeof item.readme === "string" && item.readme.trim()) {
-    const rel = item.readme.trim();
-    if (/^https?:\/\//.test(rel)) return rel;
-    return repo ? `${repo}/blob/main/${rel.replace(/^\/+/, "")}` : rel;
+    return item.readme.trim();
   }
   const files = Object.values(item.files || {});
   if (files.length) {
@@ -421,11 +422,42 @@ function getReadmeLink(item) {
     for (const candidate of [`${parent}/README.md`, `${grandParent}/README.md`]) {
       const normalized = candidate.replace(/^\.\//, "");
       if (fs.existsSync(path.join(ROOT, normalized))) {
-        return repo ? `${repo}/blob/main/${normalized}` : normalized;
+        return normalized;
       }
     }
   }
-  return repo ? `${repo}/blob/main/README.md` : "README.md";
+  return "README.md";
+}
+
+function getReadmeLink(item) {
+  const repo = String(REGISTRY.repository || "").replace(/\/+$/, "");
+  const rel = getReadmeRelPath(item);
+  if (/^https?:\/\//.test(rel)) return rel;
+  return repo ? `${repo}/blob/main/${rel.replace(/^\/+/, "")}` : rel;
+}
+
+function getDocsUrl(item) {
+  const rel = getReadmeRelPath(item);
+  if (/^https?:\/\//.test(rel)) return rel;
+  let clean = rel.replace(/^\/+/, "");
+  if (clean === "README.md") return `${DOCS_BASE_URL}/`;
+  if (clean.endsWith("/README.md")) {
+    clean = clean.slice(0, -"/README.md".length);
+  } else if (clean.endsWith(".md")) {
+    clean = clean.slice(0, -3);
+  }
+  clean = clean.replace(/^\/+|\/+$/g, "");
+  return clean ? `${DOCS_BASE_URL}/${clean}/` : `${DOCS_BASE_URL}/`;
+}
+
+function openInBrowser(url) {
+  if (process.platform === "win32") {
+    const res = spawnSync("cmd", ["/c", "start", "", url], { stdio: "ignore", shell: false });
+    return !res.error && res.status === 0;
+  }
+  const opener = process.platform === "darwin" ? "open" : "xdg-open";
+  const res = spawnSync(opener, [url], { stdio: "ignore", shell: false });
+  return !res.error && res.status === 0;
 }
 
 function cmdGet(positional, flags) {
@@ -483,6 +515,26 @@ function cmdInfo(positional) {
   console.log(`Languages:  ${langs}`);
   console.log(`Prefix:     ${prefixStr}`);
   console.log(`README:     ${readmeLink}`);
+  return 0;
+}
+
+function cmdOpen(positional, flags) {
+  const query = positional[0];
+  if (!query) {
+    console.error("Usage: dsa open <id-or-prefix> [--print]");
+    return 1;
+  }
+  const item = resolveTemplateOrError(query);
+  if (!item) return 1;
+
+  const url = getDocsUrl(item);
+  console.log(url);
+  if (flags.print) return 0;
+
+  if (!openInBrowser(url)) {
+    console.error("Could not open a browser automatically; open the URL above manually.");
+    return 1;
+  }
   return 0;
 }
 
@@ -1040,6 +1092,7 @@ async function main() {
     }
     if (cmd === "get") return cmdGet(positional, flags);
     if (cmd === "info") return cmdInfo(positional);
+    if (cmd === "open") return cmdOpen(positional, flags);
     if (cmd === "new") return cmdNew(positional, flags);
     if (cmd === "listen") return await cmdListen(flags);
     if (cmd === "run") return cmdRun(positional, flags);

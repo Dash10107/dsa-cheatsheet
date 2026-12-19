@@ -948,3 +948,77 @@ def test_python_node_cli_parity_new_expected(tmp_path: Path) -> None:
     )
     assert r_run.returncode == 0
     assert "[PASS]" in r_run.stderr
+def test_python_cli_open(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    base = "https://dash10107.github.io/dsa-cheatsheet/"
+    opened_urls: list[str] = []
+
+    monkeypatch.setattr(
+        "dsa_cli.cli.webbrowser.open",
+        lambda url: opened_urls.append(url) or True,
+    )
+
+    # Exact ID with --print must NOT open browser
+    assert cli_main(["open", "segtree", "--print"]) == 0
+    out = capsys.readouterr().out.strip()
+    assert out == f"{base}data-structures/segment-tree/"
+    assert opened_urls == []
+
+    # Prefix / short alias with --print before positional arg
+    assert cli_main(["open", "--print", "bit"]) == 0
+    out_bit = capsys.readouterr().out.strip()
+    assert out_bit == f"{base}data-structures/fenwick-tree/"
+    assert opened_urls == []
+
+    # utils/ and cp-kit/ entries map cleanly to MkDocs Pages URLs
+    assert cli_main(["open", "coord-compress", "--print"]) == 0
+    assert capsys.readouterr().out.strip() == f"{base}utils/"
+    assert cli_main(["open", "cp-starter", "--print"]) == 0
+    assert capsys.readouterr().out.strip() == f"{base}cp-kit/"
+
+    # Without --print, calls webbrowser.open
+    assert cli_main(["open", "segtree"]) == 0
+    assert capsys.readouterr().out.strip() == f"{base}data-structures/segment-tree/"
+    assert opened_urls == [f"{base}data-structures/segment-tree/"]
+
+    # Ambiguous prefix fails consistently
+    assert cli_main(["open", "tree", "--print"]) == 1
+    err = capsys.readouterr().err
+    assert "Template 'tree' not found." in err
+    assert "Did you mean:" in err
+
+    # Unknown ID fails consistently
+    assert cli_main(["open", "nonexistent-template-xyz", "--print"]) == 1
+    err_none = capsys.readouterr().err
+    assert "Template 'nonexistent-template-xyz' not found." in err_none
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_python_node_cli_parity_open() -> None:
+    base = "https://dash10107.github.io/dsa-cheatsheet/"
+    for argv, expected in (
+        (["open", "segtree", "--print"], f"{base}data-structures/segment-tree/"),
+        (["open", "bit", "--print"], f"{base}data-structures/fenwick-tree/"),
+        (["open", "--print", "dsa-seg"], f"{base}data-structures/segment-tree/"),
+        (["open", "coord-compress", "--print"], f"{base}utils/"),
+        (["open", "cp-starter", "--print"], f"{base}cp-kit/"),
+    ):
+        py_res = _run_python_cli(*argv)
+        node_res = _run_node_cli(*argv)
+        assert py_res.returncode == node_res.returncode == 0
+        py_out = _normalize_cli_output(py_res.stdout)
+        node_out = _normalize_cli_output(node_res.stdout)
+        assert py_out == node_out == expected
+        assert py_out.startswith(base)
+
+    for bad_query in ("tree", "nonexistent-template-xyz"):
+        py_bad = _run_python_cli("open", bad_query, "--print")
+        node_bad = _run_node_cli("open", bad_query, "--print")
+        assert py_bad.returncode == node_bad.returncode == 1
+        assert _normalize_cli_output(py_bad.stdout) == ""
+        assert _normalize_cli_output(node_bad.stdout) == ""
+        py_err = _normalize_cli_output(py_bad.stderr)
+        node_err = _normalize_cli_output(node_bad.stderr)
+        assert py_err == node_err
+        assert f"Template '{bad_query}' not found." in py_err

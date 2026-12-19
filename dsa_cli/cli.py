@@ -10,6 +10,7 @@ Designed for beginners, First-Year Engineers (FEs), and competitive programmers:
 - `dsa search`      Search templates by keyword or tag (e.g., `dsa search xor`)
 - `dsa get`         Print, copy (`--copy`), or write (`-o`) any template
 - `dsa info`        Show compact metadata and README link for a template
+- `dsa open`        Open (or `--print`) the live handbook page for a template
 - `dsa snippets`    Install, uninstall, or inspect VS Code snippet paths
 - `dsa stress`      Run the bundled differential stress tester
 - `dsa doctor`      Check compilers, Python, editors, and snippet installation status
@@ -23,6 +24,7 @@ import platform
 import shutil
 import subprocess
 import sys
+import webbrowser
 from pathlib import Path
 
 from dsa_cli import __version__
@@ -43,6 +45,8 @@ from dsa_cli.snippets import (
     install_snippets,
     uninstall_snippets,
 )
+
+DOCS_BASE_URL = "https://dash10107.github.io/dsa-cheatsheet"
 
 CHEAT_CARD = """
 Quick-Start VS Code Cheat Card (type prefix + Tab):
@@ -160,14 +164,10 @@ def _resolve_template_or_error(name: str) -> dict | None:
     return None
 
 
-def _get_readme_link(item: dict, registry: dict, root: Path) -> str:
-    repo = str(registry.get("repository", "")).rstrip("/")
+def _get_readme_rel_path(item: dict, root: Path) -> str:
     readme = item.get("readme")
     if isinstance(readme, str) and readme.strip():
-        rel = readme.strip()
-        if rel.startswith(("http://", "https://")):
-            return rel
-        return f"{repo}/blob/main/{rel.lstrip('/')}" if repo else rel
+        return readme.strip()
 
     files = item.get("files", {})
     if files:
@@ -175,10 +175,32 @@ def _get_readme_link(item: dict, registry: dict, root: Path) -> str:
         parent = Path(first_file).parent
         for candidate in (parent / "README.md", parent.parent / "README.md"):
             if (root / candidate).exists():
-                rel = candidate.as_posix()
-                return f"{repo}/blob/main/{rel}" if repo else rel
+                return candidate.as_posix()
 
-    return f"{repo}/blob/main/README.md" if repo else "README.md"
+    return "README.md"
+
+
+def _get_readme_link(item: dict, registry: dict, root: Path) -> str:
+    repo = str(registry.get("repository", "")).rstrip("/")
+    rel = _get_readme_rel_path(item, root)
+    if rel.startswith(("http://", "https://")):
+        return rel
+    return f"{repo}/blob/main/{rel.lstrip('/')}" if repo else rel
+
+
+def _get_docs_url(item: dict, root: Path) -> str:
+    rel = _get_readme_rel_path(item, root)
+    if rel.startswith(("http://", "https://")):
+        return rel
+    clean = rel.lstrip("/")
+    if clean == "README.md":
+        return f"{DOCS_BASE_URL}/"
+    if clean.endswith("/README.md"):
+        clean = clean[: -len("/README.md")]
+    elif clean.endswith(".md"):
+        clean = clean[:-3]
+    clean = clean.strip("/")
+    return f"{DOCS_BASE_URL}/{clean}/" if clean else f"{DOCS_BASE_URL}/"
 
 
 def cmd_get(args: argparse.Namespace) -> int:
@@ -227,6 +249,25 @@ def cmd_info(args: argparse.Namespace) -> int:
     print(f"Languages:  {langs}")
     print(f"Prefix:     {prefix_str}")
     print(f"README:     {readme_link}")
+    return 0
+
+
+def cmd_open(args: argparse.Namespace) -> int:
+    item = _resolve_template_or_error(args.name)
+    if item is None:
+        return 1
+
+    url = _get_docs_url(item, get_asset_root())
+    print(url)
+    if args.print_url:
+        return 0
+
+    if not webbrowser.open(url):
+        print(
+            "Could not open a browser automatically; open the URL above manually.",
+            file=sys.stderr,
+        )
+        return 1
     return 0
 
 
@@ -556,6 +597,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_info = sub.add_parser("info", help="Show compact metadata and README link for a template")
     p_info.add_argument("name", help="Template ID, prefix, or short alias (e.g. fenwick, bit, sl, lca)")
     p_info.set_defaults(func=cmd_info)
+
+    # open
+    p_open = sub.add_parser("open", help="Open the live handbook page for a template in your browser")
+    p_open.add_argument("name", help="Template ID, prefix, or short alias (e.g. segtree, bit, sl, lca)")
+    p_open.add_argument(
+        "--print",
+        dest="print_url",
+        action="store_true",
+        help="Print the handbook URL without launching a browser",
+    )
+    p_open.set_defaults(func=cmd_open)
 
     # new
     p_new = sub.add_parser("new", help="Scaffold a contest folder (e.g. `dsa new round-999 A B C D`)")
