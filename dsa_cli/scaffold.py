@@ -94,6 +94,7 @@ def scaffold_contest(
     lang: str = "py",
     fast_py: bool = False,
     include_stress: bool = False,
+    include_expected: bool = False,
     force: bool = False,
 ) -> list[Path]:
     """Create a clean contest directory with ready-to-run starter files and input.txt."""
@@ -125,6 +126,12 @@ def scaffold_contest(
     if not inp.exists() or force:
         inp.write_text("1\n3\n1 2 3\n", encoding="utf-8")
         created.append(inp)
+
+    if include_expected:
+        exp = contest_dir / "expected.txt"
+        if not exp.exists() or force:
+            exp.write_text("6\n", encoding="utf-8")
+            created.append(exp)
 
     if include_stress:
         src_stress = root / "cp-kit" / "debugging" / "stress_test.py"

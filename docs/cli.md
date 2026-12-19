@@ -39,7 +39,7 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 | :--- | :--- | :--- |
 | **`dsa init`** | `dsa init` | Interactive beginner wizard: chooses your language (`py`/`cpp`/`java`), installs editor snippets, scaffolds `practice-1/`, and runs your first `[PASS]` check (`--non-interactive` supported). |
 | **`dsa setup`** | `dsa setup` | Auto-detects VS Code, Cursor & Windsurf and installs snippet files cleanly without touching your personal snippets. |
-| **`dsa new`** | `dsa new round-999 A B C D --lang py --stress` | Scaffolds a contest folder with fast I/O starter files (`A`–`D`), `input.txt`, and an optional stress tester. |
+| **`dsa new`** | `dsa new round-999 A B C D --lang py --expected --stress` | Scaffolds a contest folder with fast I/O starter files (`A`–`D`), `input.txt`, an optional starter `expected.txt` (`--expected` / `-e`), and an optional stress tester. |
 | **`dsa listen`** | `dsa listen --lang py --port 10043` | Listens on `http://127.0.0.1:<port>` for Competitive Companion browser extension `POST`s and scaffolds problem folders with starter code + `input1.txt`/`expected1.txt`, … |
 | **`dsa run`** | `dsa run round-999/A.cpp` | Compiles C++20 (`-std=c++20 -O2 -Wall -Wextra -DLOCAL`) or Java, feeds `input.txt`, prints runtime in ms, flags TLE, and diffs `expected.txt` if present. |
 | **`dsa list`** | `dsa list data-structure` | Lists all 30 curated templates with their IDs, VS Code triggers, and supported languages (`--json` supported). |
@@ -63,10 +63,11 @@ dsa init
 dsa setup
 
 # Step 2: Scaffold a new contest folder (use --lang cpp or --lang java if preferred)
+#         Add --expected (or -e) to also create a starter expected.txt matching input.txt
 dsa new cf-round-1000 A B C D --lang py
 
 # Step 3: Paste sample input into cf-round-1000/input.txt
-#         (Optional: paste expected output into cf-round-1000/expected.txt)
+#         (Optional: paste expected output into cf-round-1000/expected.txt, or pass -e above)
 
 # Step 4: Run, time in ms, and auto-check against expected.txt
 dsa run cf-round-1000/A.py
