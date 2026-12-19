@@ -12,6 +12,7 @@ Practical, copy-paste-ready contest templates, debugging harnesses, and language
 | [cheatsheets/python-cp-speed-guide.md](./cheatsheets/python-cp-speed-guide.md) | Proven PyPy3 / CPython3 techniques to pass $N = 2 \cdot 10^5$ tight TL problems without switching to C++ |
 | [cheatsheets/bitmask-tricks.md](./cheatsheets/bitmask-tricks.md) | Essential bit operations, $O(3^N)$ submask enumeration, Gosper's hack, and Python vs C++20 `<bit>` reference |
 | [cheatsheets/debugging-and-stress-testing.md](./cheatsheets/debugging-and-stress-testing.md) | Quick WA/TLE/RTE/MLE checklist, `dsa stress` walkthrough, C++ sanitizers, and Python `stderr` debugging |
+| [cheatsheets/constraints-to-complexity.md](./cheatsheets/constraints-to-complexity.md) | Map constraint sizes to target time complexity, with Python vs C++ guidance and memory notes |
 
 ## Quick Usage
 
