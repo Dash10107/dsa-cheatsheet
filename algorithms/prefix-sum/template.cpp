@@ -261,6 +261,11 @@ int subarraySum(vector<int>& nums, int k) {
     return count;
 }
 
+inline void checkLargeDivisibleSubarrayCount(PrefixSum& ps) {
+    vector<int> zeros(65536);
+    assert(ps.subarraysDivByK(zeros, 1) == 2147516416LL);
+}
+
 int main() {
     PrefixSum ps;
     
@@ -290,8 +295,7 @@ int main() {
     assert(ps.subarraysDivByK(bigSum, 3) == 0);
     vector<int> single = {2};
     assert(ps.subarraysDivByK(single, 2147483647) == 0);
-    vector<int> zeros(65536);
-    assert(ps.subarraysDivByK(zeros, 1) == 2147516416LL);
+    checkLargeDivisibleSubarrayCount(ps);
     cout << "Subarrays divisible by " << k2 << ": " << ps.subarraysDivByK(nums2, k2) << endl;
     
     // Test product except self

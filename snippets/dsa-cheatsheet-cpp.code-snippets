@@ -3818,6 +3818,11 @@
       "    }",
       "    return count;",
       "}",
+      "",
+      "inline void checkLargeDivisibleSubarrayCount(PrefixSum& ps) {",
+      "    vector<int> zeros(65536);",
+      "    assert(ps.subarraysDivByK(zeros, 1) == 2147516416LL);",
+      "}",
       "$0"
     ],
     "description": "1D/2D prefix sums and subarray-sum-equals-K templates"
