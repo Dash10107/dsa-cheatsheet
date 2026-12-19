@@ -6,6 +6,7 @@
 #include <iostream>
 #include <queue>
 #include <random>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -151,10 +152,15 @@ public:
     // Inserts `pattern` before `build()` and returns its 0-based ID (handles duplicates cleanly).
     int addPattern(const string& pattern) {
         assert(!built_);
+        for (char ch : pattern) {
+            int c = static_cast<unsigned char>(ch) - static_cast<unsigned char>(BASE);
+            if (c < 0 || c >= ALPHA) {
+                throw std::invalid_argument("character out of configured alphabet range");
+            }
+        }
         int u = 0;
         for (char ch : pattern) {
             int c = static_cast<unsigned char>(ch) - static_cast<unsigned char>(BASE);
-            assert(c >= 0 && c < ALPHA);
             if (nodes_[u].next[c] == -1) {
                 nodes_[u].next[c] = static_cast<int>(nodes_.size());
                 nodes_.emplace_back();
@@ -208,7 +214,10 @@ public:
         int u = 0;
         for (char ch : text) {
             int c = static_cast<unsigned char>(ch) - static_cast<unsigned char>(BASE);
-            assert(c >= 0 && c < ALPHA);
+            if (c < 0 || c >= ALPHA) {
+                u = 0;
+                continue;
+            }
             u = nodes_[u].next[c];
             ++hits[u];
         }
@@ -258,6 +267,19 @@ int main() {
     byteAc.addPattern(string("\xff", 1));
     byteAc.build();
     assert(byteAc.countOccurrences(string("a\x80\xff\xff", 4)) == (vector<long long>{1, 2}));
+
+    AhoCorasick<> rangeAc;
+    bool threwOutOfRange = false;
+    try {
+        rangeAc.addPattern("A");
+    } catch (const std::invalid_argument&) {
+        threwOutOfRange = true;
+    }
+    assert(threwOutOfRange);
+    (void)threwOutOfRange;
+    rangeAc.addPattern("ab");
+    rangeAc.build();
+    assert(rangeAc.countOccurrences("abAab") == (vector<long long>{2}));
 
     cout << "String algorithms C++20 smoke test passed.\n";
     return 0;
