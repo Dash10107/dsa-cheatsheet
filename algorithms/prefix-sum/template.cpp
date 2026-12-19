@@ -261,9 +261,11 @@ int subarraySum(vector<int>& nums, int k) {
     return count;
 }
 
-inline void checkLargeDivisibleSubarrayCount(PrefixSum& ps) {
+inline void checkLargeDivisibleSubarrayCount([[maybe_unused]] PrefixSum& ps) {
+#ifndef NDEBUG
     vector<int> zeros(65536);
     assert(ps.subarraysDivByK(zeros, 1) == 2147516416LL);
+#endif
 }
 
 int main() {
