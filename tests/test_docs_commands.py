@@ -71,8 +71,14 @@ def to_argv(command: str) -> list[str]:
         tokens = tokens[1:]
     if tokens and tokens[0] in {"npx", "uvx"}:
         tokens = tokens[1:]
+    if "|" in tokens:
+        tokens = tokens[: tokens.index("|")]
     assert tokens and tokens[0] in {"dsa", "dsa-templates"}, command
     return tokens[1:]
+
+
+def test_to_argv_ignores_shell_pipeline_after_cli_command() -> None:
+    assert to_argv("dsa completion fish | source") == ["completion", "fish"]
 
 
 DOC_COMMANDS = [

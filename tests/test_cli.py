@@ -19,6 +19,7 @@ import pytest
 
 from dsa_cli import listen as listen_mod
 from dsa_cli import runner
+from dsa_cli.cli import _generate_completion
 from dsa_cli.cli import main as cli_main
 from dsa_cli.listen import create_listener_server, scaffold_problem
 from dsa_cli.runner import PYPY_MISSING_HINT
@@ -1075,3 +1076,129 @@ def test_node_cli_run_timeout(tmp_path: Path) -> None:
         r_bad = _run_node_cli("run", str(fast), "--timeout", bad)
         assert r_bad.returncode == 1
         assert "Invalid --timeout value" in r_bad.stderr
+
+
+def test_python_cli_completion(capsys: pytest.CaptureFixture[str]) -> None:
+    registry = json.loads((ROOT / "registry.json").read_text(encoding="utf-8"))
+    template_ids = [item["id"] for item in registry["templates"]]
+    assert template_ids
+
+    shell_markers = {
+        "bash": ("_dsa_completion()", "complete -o default -F _dsa_completion dsa", "compgen -W"),
+        "zsh": ("#compdef dsa", "_dsa()", "compadd --", "compdef _dsa dsa"),
+        "fish": ("complete -c dsa", "__fish_seen_subcommand_from"),
+    }
+    expected_cmds = (
+        "init",
+        "setup",
+        "new",
+        "listen",
+        "run",
+        "list",
+        "search",
+        "get",
+        "info",
+        "open",
+        "snippets",
+        "stress",
+        "doctor",
+        "completion",
+    )
+
+    for shell, markers in shell_markers.items():
+        assert cli_main(["completion", shell]) == 0
+        out = capsys.readouterr().out
+        assert out.strip()
+        for marker in markers:
+            assert marker in out
+        for cmd in expected_cmds:
+            assert cmd in out
+        for tid in template_ids:
+            assert tid in out
+
+    # Missing shell returns non-zero with usage message
+    assert cli_main(["completion"]) == 1
+    assert "Usage: dsa completion <bash|zsh|fish>" in capsys.readouterr().err
+
+    # Unsupported shells return non-zero with error message
+    for bad_shell in ("powershell", "tcsh"):
+        assert cli_main(["completion", bad_shell]) == 1
+        err = capsys.readouterr().err
+        assert f"Unsupported shell '{bad_shell}'" in err
+        assert "bash, zsh, fish" in err
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_python_node_cli_parity_completion() -> None:
+    registry = json.loads((ROOT / "registry.json").read_text(encoding="utf-8"))
+    template_ids = [item["id"] for item in registry["templates"]]
+
+    for shell in ("bash", "zsh", "fish"):
+        py_res = _run_python_cli("completion", shell)
+        node_res = _run_node_cli("completion", shell)
+        assert py_res.returncode == node_res.returncode == 0
+        py_out = _normalize_cli_output(py_res.stdout)
+        node_out = _normalize_cli_output(node_res.stdout)
+        assert py_out == node_out
+        assert "completion" in node_out
+        for tid in template_ids:
+            assert tid in node_out
+
+    py_missing = _run_python_cli("completion")
+    node_missing = _run_node_cli("completion")
+    assert py_missing.returncode == node_missing.returncode == 1
+    assert _normalize_cli_output(py_missing.stderr) == _normalize_cli_output(node_missing.stderr)
+    assert "Usage: dsa completion <bash|zsh|fish>" in node_missing.stderr
+
+    for bad_shell in ("powershell", "tcsh"):
+        py_bad = _run_python_cli("completion", bad_shell)
+        node_bad = _run_node_cli("completion", bad_shell)
+        assert py_bad.returncode == node_bad.returncode == 1
+        assert _normalize_cli_output(py_bad.stdout) == ""
+        assert _normalize_cli_output(node_bad.stdout) == ""
+        py_err = _normalize_cli_output(py_bad.stderr)
+        node_err = _normalize_cli_output(node_bad.stderr)
+        assert py_err == node_err
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="Bash not installed")
+def test_bash_completion_handles_lang_option_and_keeps_filename_fallback() -> None:
+    script = _generate_completion("bash", ["graphs"])
+    for words, current, expected in (
+        ("dsa get --lang cpp graph", 4, ["graphs"]),
+        ("dsa get --lang cpp", 3, []),
+    ):
+        result = subprocess.run(
+            [
+                "bash",
+                "-c",
+                script
+                + f"\nCOMP_WORDS=({words}); COMP_CWORD={current}; "
+                + '_dsa_completion; printf "%s" "${COMPREPLY[@]}"',
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        assert result.stdout.splitlines() == expected
+
+
+def test_completion_treats_template_ids_as_shell_data() -> None:
+    template_id = "graphs$(printf INJECTED >&2)"
+    bash = _generate_completion("bash", [template_id])
+    fish = _generate_completion("fish", [template_id])
+
+    result = subprocess.run(
+        [
+            "bash",
+            "-c",
+            bash
+            + '\nCOMP_WORDS=(dsa get graph); COMP_CWORD=2; '
+            + '_dsa_completion',
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "INJECTED" not in result.stderr
+    assert "set -l __dsa_templates 'graphs$(printf INJECTED >&2)'" in fish

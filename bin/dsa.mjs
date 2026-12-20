@@ -20,6 +20,25 @@ const ROOT = path.resolve(__dirname, "..");
 const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 const REGISTRY = JSON.parse(fs.readFileSync(path.join(ROOT, "registry.json"), "utf8"));
 const DOCS_BASE_URL = "https://dash10107.github.io/dsa-cheatsheet";
+const SUPPORTED_SHELLS = ["bash", "zsh", "fish"];
+const SUBCOMMANDS = [
+  "init",
+  "setup",
+  "new",
+  "listen",
+  "run",
+  "list",
+  "search",
+  "get",
+  "info",
+  "open",
+  "snippets",
+  "stress",
+  "doctor",
+  "completion",
+];
+const CATEGORIES = ["starter", "data-structure", "algorithm", "math"];
+const SNIPPET_ACTIONS = ["install", "uninstall", "path"];
 
 const LANG_ALIASES = {
   py: "py",
@@ -326,6 +345,7 @@ Usage:
   dsa snippets <install|uninstall|path> [--editor ...] [--dir PATH]
   dsa stress --gen CMD --sol CMD --brute CMD [--runs 200]
   dsa doctor
+  dsa completion <bash|zsh|fish>
 
 Quick start for beginners:
   dsa init                           Interactive 60-second beginner setup wizard
@@ -864,6 +884,157 @@ async function cmdListen(flags) {
   });
 }
 
+function generateCompletion(shell, templateIds) {
+  const cmds = SUBCOMMANDS.join(" ");
+  const quotePosix = (value) => `'${value.replace(/'/g, "'\\''")}'`;
+  const quoteFish = (value) => `'${value.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
+  const templates = templateIds.map(quotePosix).join(" ");
+  const fishTemplates = templateIds.map(quoteFish).join(" ");
+  const categories = CATEGORIES.join(" ");
+  const snipActions = SNIPPET_ACTIONS.join(" ");
+  const shells = SUPPORTED_SHELLS.join(" ");
+
+  if (shell === "bash") {
+    return (
+      "# bash completion for dsa (dsa-templates)\n" +
+      "_dsa_completion() {\n" +
+      '    local cur="${COMP_WORDS[COMP_CWORD]}"\n' +
+      `    local commands="${cmds}"\n` +
+      `    local -a templates=(${templates})\n` +
+      "    local i positional_count=0\n" +
+      "\n" +
+      "    if [[ ${COMP_CWORD} -eq 1 ]]; then\n" +
+      '        COMPREPLY=( $(compgen -W "${commands}" -- "${cur}") )\n' +
+      "        return 0\n" +
+      "    fi\n" +
+      "\n" +
+      '    case "${COMP_WORDS[1]}" in\n' +
+      "        get|info|open)\n" +
+      "            for ((i = 2; i < COMP_CWORD; i++)); do\n" +
+      '                case "${COMP_WORDS[i]}" in\n' +
+      "                    --lang)\n" +
+      "                        if (( i + 1 == COMP_CWORD )); then\n" +
+      "                            positional_count=1\n" +
+      "                            break\n" +
+      "                        fi\n" +
+      "                        ((i += 1))\n" +
+      "                        ;;\n" +
+      "                    --*) ;;\n" +
+      "                    *) ((positional_count += 1)) ;;\n" +
+      "                esac\n" +
+      "            done\n" +
+      "            if [[ ${positional_count} -eq 0 ]]; then\n" +
+      "                COMPREPLY=()\n" +
+      "                local template\n" +
+      '                for template in "${templates[@]}"; do\n' +
+      '                    [[ "${template}" == "${cur}"* ]] && COMPREPLY+=("${template}")\n' +
+      "                done\n" +
+      "            fi\n" +
+      "            ;;\n" +
+      "        list)\n" +
+      "            if [[ ${COMP_CWORD} -eq 2 ]]; then\n" +
+      `                COMPREPLY=( $(compgen -W "${categories}" -- "\${cur}") )\n` +
+      "            fi\n" +
+      "            ;;\n" +
+      "        snippets)\n" +
+      "            if [[ ${COMP_CWORD} -eq 2 ]]; then\n" +
+      `                COMPREPLY=( $(compgen -W "${snipActions}" -- "\${cur}") )\n` +
+      "            fi\n" +
+      "            ;;\n" +
+      "        completion)\n" +
+      "            if [[ ${COMP_CWORD} -eq 2 ]]; then\n" +
+      `                COMPREPLY=( $(compgen -W "${shells}" -- "\${cur}") )\n` +
+      "            fi\n" +
+      "            ;;\n" +
+      "    esac\n" +
+      "}\n" +
+      "complete -o default -F _dsa_completion dsa\n"
+    );
+  }
+
+  if (shell === "zsh") {
+    return (
+      "#compdef dsa\n" +
+      "# zsh completion for dsa (dsa-templates)\n" +
+      "_dsa() {\n" +
+      "    local -a commands templates categories snippet_actions shells\n" +
+      "    local i positional_count=0\n" +
+      "    commands=(\n" +
+      `        ${cmds}\n` +
+      "    )\n" +
+      "    templates=(\n" +
+      `        ${templates}\n` +
+      "    )\n" +
+      `    categories=(${categories})\n` +
+      `    snippet_actions=(${snipActions})\n` +
+      `    shells=(${shells})\n` +
+      "\n" +
+      "    if (( CURRENT == 2 )); then\n" +
+      '        compadd -- "${commands[@]}"\n' +
+      "        return\n" +
+      "    fi\n" +
+      "\n" +
+      '    case "${words[2]}" in\n' +
+      "        get|info|open)\n" +
+      "            for (( i=3; i<CURRENT; i++ )); do\n" +
+      '                case "${words[i]}" in\n' +
+      "                    --lang)\n" +
+      "                        if (( i + 1 == CURRENT )); then\n" +
+      "                            positional_count=1\n" +
+      "                            break\n" +
+      "                        fi\n" +
+      "                        (( i += 1 ))\n" +
+      "                        ;;\n" +
+      "                    --*) ;;\n" +
+      "                    *) (( positional_count += 1 )) ;;\n" +
+      "                esac\n" +
+      "            done\n" +
+      '            (( positional_count == 0 )) && compadd -- "${templates[@]}"\n' +
+      "            ;;\n" +
+      "        list)\n" +
+      '            (( CURRENT == 3 )) && compadd -- "${categories[@]}"\n' +
+      "            ;;\n" +
+      "        snippets)\n" +
+      '            (( CURRENT == 3 )) && compadd -- "${snippet_actions[@]}"\n' +
+      "            ;;\n" +
+      "        completion)\n" +
+      '            (( CURRENT == 3 )) && compadd -- "${shells[@]}"\n' +
+      "            ;;\n" +
+      "    esac\n" +
+      "}\n" +
+      "compdef _dsa dsa\n"
+    );
+  }
+
+  return (
+    "# fish completion for dsa (dsa-templates)\n" +
+    `set -l __dsa_commands ${cmds}\n` +
+    `set -l __dsa_templates ${fishTemplates}\n` +
+    "\n" +
+    'complete -c dsa -f -n "not __fish_seen_subcommand_from $__dsa_commands" -a "$__dsa_commands"\n' +
+    'complete -c dsa -f -n "__fish_seen_subcommand_from get info open" -a "$__dsa_templates"\n' +
+    `complete -c dsa -f -n "__fish_seen_subcommand_from list" -a "${categories}"\n` +
+    `complete -c dsa -f -n "__fish_seen_subcommand_from snippets" -a "${snipActions}"\n` +
+    `complete -c dsa -f -n "__fish_seen_subcommand_from completion" -a "${shells}"\n`
+  );
+}
+
+function cmdCompletion(positional) {
+  const rawShell = positional[0];
+  if (!rawShell) {
+    console.error("Usage: dsa completion <bash|zsh|fish>");
+    return 1;
+  }
+  const shell = rawShell.trim().toLowerCase();
+  if (!SUPPORTED_SHELLS.includes(shell)) {
+    console.error(`Unsupported shell '${rawShell}'. Choose from: ${SUPPORTED_SHELLS.join(", ")}.`);
+    return 1;
+  }
+  const templateIds = (REGISTRY.templates || []).map((t) => t.id).sort();
+  process.stdout.write(generateCompletion(shell, templateIds));
+  return 0;
+}
+
 function cmdDoctor() {
   console.log(`dsa-templates v${PKG.version} (Node ${process.version}) environment check\n`);
   for (const exe of ["python3", "pypy3", "g++", "javac", "node"]) {
@@ -1130,6 +1301,7 @@ async function main() {
       return 1;
     }
     if (cmd === "doctor") return cmdDoctor();
+    if (cmd === "completion") return cmdCompletion(positional);
     console.error(`Unknown command '${cmd}'. Run \`dsa --help\` for usage.`);
     return 1;
   } catch (err) {

@@ -33,7 +33,7 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 
 ---
 
-## 2. All 13 Commands at a Glance
+## 2. All 14 Commands at a Glance
 
 | Command | Example | What it does |
 | :--- | :--- | :--- |
@@ -50,6 +50,7 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 | **`dsa snippets`** | `dsa snippets path` / `uninstall` | Inspects detected editor snippet directories or removes installed snippet files cleanly. |
 | **`dsa stress`** | `dsa stress --gen "python3 gen.py" --sol "python3 sol.py" --brute "python3 brute.py" --runs 300` | Runs the bundled differential stress tester to find minimal counterexamples against a brute-force solution. |
 | **`dsa doctor`** | `dsa doctor` | Checks compilers (`python3`, `g++`, `javac`), clipboard utilities, and snippet installation health. |
+| **`dsa completion`** | `dsa completion bash` | Prints a shell completion script (`bash`, `zsh`, or `fish`) for all subcommands and template IDs from `registry.json`. |
 
 ---
 
@@ -198,6 +199,35 @@ You can then test any sample immediately with `dsa run`:
 ```bash
 dsa run a-two-sum/solution.py --in a-two-sum/input1.txt --expected a-two-sum/expected1.txt
 ```
+
+### Shell Completions (`dsa completion`)
+
+Generate tab-completion scripts for all subcommands, categories, snippet actions, `completion` shells, and template IDs (for `dsa get`, `dsa info`, and `dsa open`) from `registry.json`:
+
+=== "bash"
+
+    ```bash
+    # Enable for the current session (add to ~/.bashrc to persist)
+    eval "$(dsa completion bash)"
+    ```
+
+=== "zsh"
+
+    ```zsh
+    # Enable for the current session (add to ~/.zshrc to persist)
+    autoload -Uz compinit
+    compinit
+    eval "$(dsa completion zsh)"
+    ```
+
+=== "fish"
+
+    ```fish
+    # Enable for the current session (add to ~/.config/fish/config.fish to persist)
+    dsa completion fish | source
+    ```
+
+Unsupported or missing shells print an error message to `stderr` and exit with status `1`. Both the Python and Node.js CLIs emit identical completion scripts.
 
 ---
 
