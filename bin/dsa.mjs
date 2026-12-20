@@ -606,7 +606,13 @@ function cmdRun(positional, flags) {
   const inFile = flags.in ? path.resolve(flags.in) : fs.existsSync(autoIn) ? autoIn : null;
   const expFile = flags.expected ? path.resolve(flags.expected) : fs.existsSync(autoExp) ? autoExp : null;
   const stdinData = inFile && fs.existsSync(inFile) ? fs.readFileSync(inFile, "utf8") : undefined;
-  const timeoutMs = Math.max(100, Number(flags.timeout || 5) * 1000);
+  const rawTimeout = flags.timeout === undefined ? 5.0 : flags.timeout;
+  const timeoutSec = Number(rawTimeout);
+  if (rawTimeout === true || rawTimeout === "" || !Number.isFinite(timeoutSec) || timeoutSec <= 0) {
+    console.error(`Invalid --timeout value '${flags.timeout}'. Must be a positive number of seconds.`);
+    return 1;
+  }
+  const timeoutMs = Math.max(1, Math.round(timeoutSec * 1000));
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "dsa_run_"));
   try {
@@ -655,7 +661,7 @@ function cmdRun(positional, flags) {
     const ms = (performance.now() - t0).toFixed(1);
 
     if (res.error?.code === "ETIMEDOUT") {
-      console.error(`[TLE] ${path.basename(filePath)} exceeded ${(timeoutMs / 1000).toFixed(1)}s timeout.`);
+      console.error(`[TLE] ${path.basename(filePath)} exceeded ${timeoutSec.toFixed(1)}s timeout.`);
       return 124;
     }
     if (res.stderr) process.stderr.write(res.stderr);

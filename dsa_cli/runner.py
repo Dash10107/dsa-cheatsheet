@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import shutil
 import subprocess
 import sys
@@ -32,6 +33,10 @@ def run_solution(
     Compile (if C++/Java) and execute a contest solution against stdin or `input.txt`,
     printing elapsed time in milliseconds and optional PASS/FAIL diff against `expected.txt`.
     """
+    if not math.isfinite(timeout) or timeout <= 0:
+        print(f"Invalid --timeout value '{timeout}'. Must be a positive number of seconds.", file=sys.stderr)
+        return 1
+
     if not file_path.exists():
         print(f"File not found: {file_path}", file=sys.stderr)
         return 1
