@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Java graph algorithms template with shortest paths, topological sorting, MST, SCC, and bridge detection (#24).
+
 ## [0.1.2] - 2026-12-08
 
 ### Added
