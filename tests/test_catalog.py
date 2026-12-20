@@ -7,7 +7,13 @@ from typing import Any
 import pytest
 
 from dsa_cli import catalog
-from dsa_cli.catalog import find_template, load_registry, normalize_lang, search_templates
+from dsa_cli.catalog import (
+    find_template,
+    load_registry,
+    normalize_lang,
+    search_templates,
+    suggest_templates,
+)
 
 TEMPLATES: list[dict[str, Any]] = load_registry()["templates"]
 CATEGORIES = sorted({item["category"] for item in TEMPLATES})
@@ -154,10 +160,24 @@ def test_no_suggestions_for_unrelated_name(capsys: pytest.CaptureFixture[str]) -
     assert "Did you mean:" not in capsys.readouterr().err
 
 
-def test_typo_currently_gets_no_suggestion() -> None:
-    # Documents current behaviour: suggestions are substring-based, so a
-    # misspelling such as "fenwik" (for "fenwick") produces no suggestion.
-    assert search_templates("fenwik") == []
+def test_suggest_templates_fuzzy_matches_typo() -> None:
+    suggestions = suggest_templates("fenwik")
+
+    assert suggestions
+    assert suggestions[0]["id"] == "fenwick"
+
+
+def test_suggest_templates_returns_no_match_for_unrelated_query() -> None:
+    assert suggest_templates("zzzz-not-a-template") == []
+
+
+def test_typo_gets_cli_suggestion(capsys: pytest.CaptureFixture[str]) -> None:
+    from dsa_cli.cli import _resolve_template_or_error
+
+    assert _resolve_template_or_error("fenwik") is None
+    err = capsys.readouterr().err
+    assert "Did you mean:" in err
+    assert "fenwick" in err
 
 
 # ---------------------------------------------------------------------------
