@@ -37,7 +37,10 @@ public:
     }
     
     // 2D Prefix Sum
-    vector<vector<int>> build2DPrefixSum(vector<vector<int>>& matrix) {
+    static vector<vector<int>> build2DPrefixSum(vector<vector<int>>& matrix) {
+        if (matrix.empty() || matrix[0].empty()) {
+            return {};
+        }
         int m = matrix.size();
         int n = matrix[0].size();
         vector<vector<int>> prefix(m + 1, vector<int>(n + 1, 0));
@@ -53,7 +56,10 @@ public:
         return prefix;
     }
     
-    int rangeSum2D(vector<vector<int>>& prefix, int row1, int col1, int row2, int col2) {
+    static int rangeSum2D(vector<vector<int>>& prefix, int row1, int col1, int row2, int col2) {
+        if (prefix.empty()) {
+            throw invalid_argument("cannot query an empty matrix");
+        }
         return prefix[row2 + 1][col2 + 1] - 
                prefix[row1][col2 + 1] - 
                prefix[row2 + 1][col1] + 
@@ -147,26 +153,10 @@ public:
         vector<vector<int>> prefix;
         
     public:
-        NumMatrix(vector<vector<int>>& matrix) {
-            int m = matrix.size();
-            int n = matrix[0].size();
-            prefix = vector<vector<int>>(m + 1, vector<int>(n + 1, 0));
-            
-            for (int i = 1; i <= m; i++) {
-                for (int j = 1; j <= n; j++) {
-                    prefix[i][j] = matrix[i - 1][j - 1] + 
-                                  prefix[i - 1][j] + 
-                                  prefix[i][j - 1] - 
-                                  prefix[i - 1][j - 1];
-                }
-            }
-        }
+        NumMatrix(vector<vector<int>>& matrix) : prefix(build2DPrefixSum(matrix)) {}
         
         int sumRegion(int row1, int col1, int row2, int col2) {
-            return prefix[row2 + 1][col2 + 1] - 
-                   prefix[row1][col2 + 1] - 
-                   prefix[row2 + 1][col1] + 
-                   prefix[row1][col1];
+            return rangeSum2D(prefix, row1, col1, row2, col2);
         }
     };
     
@@ -308,6 +298,29 @@ int main() {
     cout << endl;
     
     // Test 2D prefix sum
+    for (int rows : {1, 2, 0}) {
+        vector<vector<int>> input(rows);
+        auto emptyPrefix = ps.build2DPrefixSum(input);
+        if (!emptyPrefix.empty()) {
+            cerr << "Expected an empty 2D prefix table\n";
+            return 1;
+        }
+        PrefixSum::NumMatrix emptyMatrix(input);
+        try {
+            ps.rangeSum2D(emptyPrefix, 0, 0, 0, 0);
+            return 1;
+        } catch (const invalid_argument&) {
+        }
+        try {
+            emptyMatrix.sumRegion(0, 0, 0, 0);
+            return 1;
+        } catch (const invalid_argument&) {
+        }
+    }
+    vector<vector<int>> cell = {{-7}};
+    auto singlePrefix = ps.build2DPrefixSum(cell);
+    assert(ps.rangeSum2D(singlePrefix, 0, 0, 0, 0) == -7);
+    assert(PrefixSum::NumMatrix(cell).sumRegion(0, 0, 0, 0) == -7);
     vector<vector<int>> matrix = {
         {3, 0, 1, 4, 2},
         {5, 6, 3, 2, 1},
@@ -316,6 +329,8 @@ int main() {
         {1, 0, 3, 0, 5}
     };
     auto prefix2D = ps.build2DPrefixSum(matrix);
+    assert(ps.rangeSum2D(prefix2D, 2, 1, 4, 3) == 8);
+    assert(PrefixSum::NumMatrix(matrix).sumRegion(2, 1, 4, 3) == 8);
     cout << "2D range sum: " << ps.rangeSum2D(prefix2D, 2, 1, 4, 3) << endl;
 
     // Large all-zero test exceeding 32-bit int max (5,000,050,000)

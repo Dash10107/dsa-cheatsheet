@@ -30,6 +30,14 @@ def test_range_sum_1d_random() -> None:
                 )
 
 
+@pytest.mark.parametrize("matrix", [[], [[]], [[], []]])
+def test_range_sum_2d_rejects_queries_without_cells(matrix: list[list[int]]) -> None:
+    prefix = mod.build_prefix_sum_2d(matrix)
+    assert prefix == []
+    with pytest.raises(ValueError, match="empty matrix"):
+        mod.range_sum_2d(prefix, 0, 0, 0, 0)
+
+
 def test_range_sum_2d() -> None:
     matrix = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
     prefix = mod.build_prefix_sum_2d(matrix)

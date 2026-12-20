@@ -39,6 +39,7 @@ To find the sum of elements from index `L` to `R` (inclusive), you can use the p
 * **Missing hashmap initialization:** When counting subarrays with sum equal to `K`, initialize the frequency map with `{0: 1}` to account for subarrays starting at index `0`. Query the map before updating it to avoid counting empty subarrays when `K = 0`.
 
 * **Double subtraction in 2D prefix sums:** Subtracting the top and left regions removes their overlapping top-left region twice. Add it back once using the inclusion-exclusion principle.
+* **Empty matrices:** With zero rows or zero columns, the 2D builder returns an empty table. Construction of `NumMatrix` also succeeds. A rectangle query then raises `ValueError` in Python, `std::invalid_argument` in C++, or `IllegalArgumentException` in Java.
 
 ---
 
