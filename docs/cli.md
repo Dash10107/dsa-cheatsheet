@@ -215,6 +215,8 @@ Generate tab-completion scripts for all subcommands, categories, snippet actions
 
     ```zsh
     # Enable for the current session (add to ~/.zshrc to persist)
+    autoload -Uz compinit
+    compinit
     eval "$(dsa completion zsh)"
     ```
 

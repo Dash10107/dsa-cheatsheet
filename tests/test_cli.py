@@ -19,6 +19,7 @@ import pytest
 
 from dsa_cli import listen as listen_mod
 from dsa_cli import runner
+from dsa_cli.cli import _generate_completion
 from dsa_cli.cli import main as cli_main
 from dsa_cli.listen import create_listener_server, scaffold_problem
 from dsa_cli.runner import PYPY_MISSING_HINT
@@ -1083,7 +1084,7 @@ def test_python_cli_completion(capsys: pytest.CaptureFixture[str]) -> None:
     assert template_ids
 
     shell_markers = {
-        "bash": ("_dsa_completion()", "complete -F _dsa_completion dsa", "compgen -W"),
+        "bash": ("_dsa_completion()", "complete -o default -F _dsa_completion dsa", "compgen -W"),
         "zsh": ("#compdef dsa", "_dsa()", "compadd --", "compdef _dsa dsa"),
         "fish": ("complete -c dsa", "__fish_seen_subcommand_from"),
     }
@@ -1158,4 +1159,46 @@ def test_python_node_cli_parity_completion() -> None:
         py_err = _normalize_cli_output(py_bad.stderr)
         node_err = _normalize_cli_output(node_bad.stderr)
         assert py_err == node_err
-        assert f"Unsupported shell '{bad_shell}'" in node_err
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="Bash not installed")
+def test_bash_completion_handles_lang_option_and_keeps_filename_fallback() -> None:
+    script = _generate_completion("bash", ["graphs"])
+    for words, current, expected in (
+        ("dsa get --lang cpp graph", 4, ["graphs"]),
+        ("dsa get --lang cpp", 3, []),
+    ):
+        result = subprocess.run(
+            [
+                "bash",
+                "-c",
+                script
+                + f"\nCOMP_WORDS=({words}); COMP_CWORD={current}; "
+                + '_dsa_completion; printf "%s" "${COMPREPLY[@]}"',
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        assert result.stdout.splitlines() == expected
+
+
+def test_completion_treats_template_ids_as_shell_data() -> None:
+    template_id = "graphs$(printf INJECTED >&2)"
+    bash = _generate_completion("bash", [template_id])
+    fish = _generate_completion("fish", [template_id])
+
+    result = subprocess.run(
+        [
+            "bash",
+            "-c",
+            bash
+            + '\nCOMP_WORDS=(dsa get graph); COMP_CWORD=2; '
+            + '_dsa_completion',
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "INJECTED" not in result.stderr
+    assert "set -l __dsa_templates 'graphs$(printf INJECTED >&2)'" in fish

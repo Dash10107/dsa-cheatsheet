@@ -520,7 +520,7 @@ def cmd_init(args: argparse.Namespace) -> int:
 
 def _generate_completion(shell: str, template_ids: list[str]) -> str:
     cmds = " ".join(SUBCOMMANDS)
-    templates = " ".join(template_ids)
+    templates = " ".join(_quote_completion_word(template_id, shell) for template_id in template_ids)
     categories = " ".join(CATEGORIES)
     snip_actions = " ".join(SNIPPET_ACTIONS)
     shells = " ".join(SUPPORTED_SHELLS)
@@ -531,7 +531,8 @@ def _generate_completion(shell: str, template_ids: list[str]) -> str:
             "_dsa_completion() {\n"
             '    local cur="${COMP_WORDS[COMP_CWORD]}"\n'
             f'    local commands="{cmds}"\n'
-            f'    local templates="{templates}"\n'
+            f"    local -a templates=({templates})\n"
+            "    local i positional_count=0\n"
             "\n"
             "    if [[ ${COMP_CWORD} -eq 1 ]]; then\n"
             '        COMPREPLY=( $(compgen -W "${commands}" -- "${cur}") )\n'
@@ -540,8 +541,25 @@ def _generate_completion(shell: str, template_ids: list[str]) -> str:
             "\n"
             '    case "${COMP_WORDS[1]}" in\n'
             "        get|info|open)\n"
-            "            if [[ ${COMP_CWORD} -eq 2 ]]; then\n"
-            '                COMPREPLY=( $(compgen -W "${templates}" -- "${cur}") )\n'
+            "            for ((i = 2; i < COMP_CWORD; i++)); do\n"
+            '                case "${COMP_WORDS[i]}" in\n'
+            "                    --lang)\n"
+            "                        if (( i + 1 == COMP_CWORD )); then\n"
+            "                            positional_count=1\n"
+            "                            break\n"
+            "                        fi\n"
+            "                        ((i += 1))\n"
+            "                        ;;\n"
+            "                    --*) ;;\n"
+            "                    *) ((positional_count += 1)) ;;\n"
+            "                esac\n"
+            "            done\n"
+            "            if [[ ${positional_count} -eq 0 ]]; then\n"
+            "                COMPREPLY=()\n"
+            '                local template\n'
+            '                for template in "${templates[@]}"; do\n'
+            '                    [[ "${template}" == "${cur}"* ]] && COMPREPLY+=("${template}")\n'
+            "                done\n"
             "            fi\n"
             "            ;;\n"
             "        list)\n"
@@ -561,7 +579,7 @@ def _generate_completion(shell: str, template_ids: list[str]) -> str:
             "            ;;\n"
             "    esac\n"
             "}\n"
-            "complete -F _dsa_completion dsa\n"
+            "complete -o default -F _dsa_completion dsa\n"
         )
 
     if shell == "zsh":
@@ -570,6 +588,7 @@ def _generate_completion(shell: str, template_ids: list[str]) -> str:
             "# zsh completion for dsa (dsa-templates)\n"
             "_dsa() {\n"
             "    local -a commands templates categories snippet_actions shells\n"
+            "    local i positional_count=0\n"
             "    commands=(\n"
             f"        {cmds}\n"
             "    )\n"
@@ -587,7 +606,20 @@ def _generate_completion(shell: str, template_ids: list[str]) -> str:
             "\n"
             '    case "${words[2]}" in\n'
             "        get|info|open)\n"
-            '            (( CURRENT == 3 )) && compadd -- "${templates[@]}"\n'
+            "            for (( i=3; i<CURRENT; i++ )); do\n"
+            '                case "${words[i]}" in\n'
+            "                    --lang)\n"
+            "                        if (( i + 1 == CURRENT )); then\n"
+            "                            positional_count=1\n"
+            "                            break\n"
+            "                        fi\n"
+            "                        (( i += 1 ))\n"
+            "                        ;;\n"
+            "                    --*) ;;\n"
+            "                    *) (( positional_count += 1 )) ;;\n"
+            "                esac\n"
+            "            done\n"
+            '            (( positional_count == 0 )) && compadd -- "${templates[@]}"\n'
             "            ;;\n"
             "        list)\n"
             '            (( CURRENT == 3 )) && compadd -- "${categories[@]}"\n'
@@ -606,7 +638,7 @@ def _generate_completion(shell: str, template_ids: list[str]) -> str:
     return (
         "# fish completion for dsa (dsa-templates)\n"
         f"set -l __dsa_commands {cmds}\n"
-        f"set -l __dsa_templates {templates}\n"
+        f"set -l __dsa_templates {' '.join(_quote_completion_word(template_id, shell) for template_id in template_ids)}\n"
         "\n"
         'complete -c dsa -f -n "not __fish_seen_subcommand_from $__dsa_commands" -a "$__dsa_commands"\n'
         'complete -c dsa -f -n "__fish_seen_subcommand_from get info open" -a "$__dsa_templates"\n'
@@ -614,6 +646,12 @@ def _generate_completion(shell: str, template_ids: list[str]) -> str:
         f'complete -c dsa -f -n "__fish_seen_subcommand_from snippets" -a "{snip_actions}"\n'
         f'complete -c dsa -f -n "__fish_seen_subcommand_from completion" -a "{shells}"\n'
     )
+
+
+def _quote_completion_word(value: str, shell: str) -> str:
+    if shell in {"bash", "zsh"}:
+        return "'" + value.replace("'", "'\\''") + "'"
+    return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
 
 
 def cmd_completion(args: argparse.Namespace) -> int:
