@@ -205,5 +205,15 @@ def test_normalize_lang_rejects_unknown() -> None:
         normalize_lang("rust")
 
 
+def test_java_graph_template_hides_smoke_test_main_unless_full() -> None:
+    item = find_template("graphs")
+    clean = catalog.read_template_code(item, "java")
+    full = catalog.read_template_code(item, "java", full=True)
+
+    assert "public static long[][] floydWarshall" in clean
+    assert "public static void main(" not in clean
+    assert "public static void main(" in full
+
+
 def test_registry_is_found_from_checkout() -> None:
     assert (catalog.get_asset_root() / "registry.json").exists()

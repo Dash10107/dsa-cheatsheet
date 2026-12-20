@@ -10,10 +10,22 @@ import java.util.*;
  * 5. Kruskal's MST (with Disjoint Set Union)
  * 6. Tarjan's SCC (Strongly Connected Components, iterative DFS)
  * 7. Edge-ID-safe Tarjan's Bridges (handles parallel edges, iterative DFS)
+ * 8. Floyd-Warshall (all-pairs shortest paths)
  */
 public class Template {
 
-    static final long INF = (long) 4e18;
+    static final long INF = Long.MAX_VALUE;
+
+    // Reserve Long.MAX_VALUE for unreachable paths and fail on unrepresentable negative sums.
+    private static long addDistance(long distance, long weight) {
+        if (weight > 0 && distance > Long.MAX_VALUE - weight) {
+            return INF;
+        }
+        if (weight < 0 && distance < Long.MIN_VALUE - weight) {
+            throw new ArithmeticException("path distance underflows long");
+        }
+        return distance + weight;
+    }
 
     public static class Edge {
         public final int to;
@@ -65,8 +77,9 @@ public class Template {
             if (d != dist[u]) continue;
 
             for (Edge e : adj.get(u)) {
-                if (dist[u] + e.weight < dist[e.to]) {
-                    dist[e.to] = dist[u] + e.weight;
+                long candidate = addDistance(dist[u], e.weight);
+                if (candidate < dist[e.to]) {
+                    dist[e.to] = candidate;
                     pq.offer(new long[]{dist[e.to], e.to});
                 }
             }
@@ -135,8 +148,10 @@ public class Template {
         for (int i = 0; i < n; i++) {
             lastUpdated = -1;
             for (WeightedEdge e : edges) {
-                if (dist[e.u] < INF && dist[e.u] + e.weight < dist[e.v]) {
-                    dist[e.v] = Math.max(-INF, dist[e.u] + e.weight);
+                if (dist[e.u] != INF) {
+                    long candidate = addDistance(dist[e.u], e.weight);
+                    if (candidate >= dist[e.v]) continue;
+                    dist[e.v] = candidate;
                     parent[e.v] = e.u;
                     lastUpdated = e.v;
                 }
@@ -164,7 +179,32 @@ public class Template {
     }
 
     // =========================================================================
-    // 4. Kahn's Topological Sort
+    // 4. Floyd-Warshall (all-pairs shortest paths)
+    // Time Complexity: O(V^3)
+    // =========================================================================
+    public static long[][] floydWarshall(int n, List<WeightedEdge> edges) {
+        long[][] dist = new long[n][n];
+        for (long[] row : dist) Arrays.fill(row, INF);
+        for (int i = 0; i < n; i++) dist[i][i] = 0;
+        for (WeightedEdge edge : edges) {
+            dist[edge.u][edge.v] = Math.min(dist[edge.u][edge.v], edge.weight);
+        }
+
+        for (int k = 0; k < n; k++) {
+            for (int i = 0; i < n; i++) {
+                if (dist[i][k] == INF) continue;
+                for (int j = 0; j < n; j++) {
+                    if (dist[k][j] == INF) continue;
+                    long candidate = addDistance(dist[i][k], dist[k][j]);
+                    if (candidate < dist[i][j]) dist[i][j] = candidate;
+                }
+            }
+        }
+        return dist;
+    }
+
+    // =========================================================================
+    // 5. Kahn's Topological Sort
     // Time Complexity: O(V + E)
     // Returns empty list if the graph contains a cycle.
     // =========================================================================
@@ -196,7 +236,7 @@ public class Template {
     }
 
     // =========================================================================
-    // 5. Kruskal's MST (with Disjoint Set Union / DSU)
+    // 6. Kruskal's MST (with Disjoint Set Union / DSU)
     // Time Complexity: O(E log E)
     // Throws IllegalStateException if the graph is disconnected (no MST exists).
     // =========================================================================
@@ -268,7 +308,7 @@ public class Template {
     }
 
     // =========================================================================
-    // 6. Tarjan's SCC (Strongly Connected Components) - Iterative DFS
+    // 7. Tarjan's SCC (Strongly Connected Components) - Iterative DFS
     // Time Complexity: O(V + E)
     // =========================================================================
     public static class TarjanSCC {
@@ -280,7 +320,11 @@ public class Template {
         private int compCount = 0;
 
         public TarjanSCC(int n, List<List<Integer>> adj) {
-            this.adj = adj;
+            List<List<Integer>> normalizedAdj = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) {
+                normalizedAdj.add(new ArrayList<>(adj.get(i)));
+            }
+            this.adj = normalizedAdj;
             this.disc = new int[n];
             this.low = new int[n];
             this.compId = new int[n];
@@ -347,7 +391,7 @@ public class Template {
     }
 
     // =========================================================================
-    // 7. Edge-ID-safe Tarjan's Bridges (handles parallel edges) - Iterative DFS
+    // 8. Edge-ID-safe Tarjan's Bridges (handles parallel edges) - Iterative DFS
     // Time Complexity: O(V + E)
     // Each undirected edge (u, v) must be added to both adj[u] and adj[v]
     // with the SAME unique edge id.
@@ -359,13 +403,15 @@ public class Template {
         private int timer = 0;
 
         public TarjanBridges(int n, List<List<Edge>> adj) {
-            this.adj = adj;
+            List<List<Edge>> normalizedAdj = new ArrayList<>(n);
             this.disc = new int[n];
             this.low = new int[n];
             Arrays.fill(disc, -1);
 
             Map<Integer, Integer> edgeIdCounts = new HashMap<>();
-            for (List<Edge> neighbors : adj) {
+            for (int i = 0; i < n; i++) {
+                List<Edge> neighbors = adj.get(i);
+                normalizedAdj.add(new ArrayList<>(neighbors));
                 for (Edge edge : neighbors) {
                     if (edge.id == -1) {
                         throw new IllegalArgumentException(
@@ -374,6 +420,7 @@ public class Template {
                     edgeIdCounts.merge(edge.id, 1, Integer::sum);
                 }
             }
+            this.adj = normalizedAdj;
             for (int count : edgeIdCounts.values()) {
                 if (count != 2) {
                     throw new IllegalArgumentException(
@@ -429,6 +476,7 @@ public class Template {
         }
     }
 
+    // BEGIN TEMPLATE SMOKE TESTS
     public static void main(String[] args) {
         List<List<Edge>> weighted = new ArrayList<>();
         for (int i = 0; i < 4; i++) weighted.add(new ArrayList<>());
@@ -438,6 +486,19 @@ public class Template {
         weighted.get(1).add(new Edge(3, 1));
         weighted.get(2).add(new Edge(3, 5));
         require(Arrays.equals(dijkstra(4, weighted, 0), new long[]{0, 3, 1, 4}), "Dijkstra");
+        require(Arrays.equals(
+                dijkstra(3, List.of(
+                        List.of(new Edge(1, 3_000_000_000_000_000_000L)),
+                        List.of(new Edge(2, 3_000_000_000_000_000_000L)),
+                        List.of()), 0),
+                new long[]{0, 3_000_000_000_000_000_000L, 6_000_000_000_000_000_000L}),
+                "Dijkstra large path");
+        require(Arrays.equals(
+                dijkstra(3, List.of(
+                        List.of(new Edge(1, 1), new Edge(2, 2)),
+                        List.of(new Edge(2, Long.MAX_VALUE)),
+                        List.of()), 0),
+                new long[]{0, 1, 2}), "Dijkstra positive overflow candidate");
 
         List<List<Edge>> binaryWeighted = new ArrayList<>();
         for (int i = 0; i < 4; i++) binaryWeighted.add(new ArrayList<>());
@@ -457,6 +518,33 @@ public class Template {
                 && bellmanFord.negativeCycle.get(0).equals(
                         bellmanFord.negativeCycle.get(bellmanFord.negativeCycle.size() - 1)),
                 "Bellman-Ford negative cycle");
+        BellmanFordResult acyclicLarge = bellmanFord(
+                3,
+                List.of(new WeightedEdge(0, 1, 1), new WeightedEdge(0, 2, 2),
+                        new WeightedEdge(1, 2, Long.MAX_VALUE)),
+                0);
+        require(!acyclicLarge.hasNegativeCycle() && acyclicLarge.dist[2] == 2,
+                "Bellman-Ford positive overflow candidate");
+        BellmanFordResult acyclicNegative = bellmanFord(
+                2, List.of(new WeightedEdge(0, 1, -4_000_000_000_000_000_001L)), 0);
+        require(!acyclicNegative.hasNegativeCycle()
+                && acyclicNegative.dist[1] == -4_000_000_000_000_000_001L,
+                "Bellman-Ford large negative acyclic path");
+        boolean rejectedUnderflow = false;
+        try {
+            bellmanFord(3, List.of(
+                    new WeightedEdge(0, 1, Long.MIN_VALUE),
+                    new WeightedEdge(1, 2, -1)), 0);
+        } catch (ArithmeticException expected) {
+            rejectedUnderflow = true;
+        }
+        require(rejectedUnderflow, "Bellman-Ford rejects unrepresentable path");
+
+        long[][] allPairs = floydWarshall(3, List.of(
+                new WeightedEdge(0, 1, 3_000_000_000_000_000_000L),
+                new WeightedEdge(1, 2, 3_000_000_000_000_000_000L)));
+        require(allPairs[0][2] == 6_000_000_000_000_000_000L && allPairs[2][0] == INF,
+                "Floyd-Warshall");
 
         List<List<Integer>> dag = List.of(List.of(1, 2), List.of(3), List.of(3), List.of());
         List<Integer> order = kahnTopoSort(4, dag);
@@ -473,8 +561,12 @@ public class Template {
                 new WeightedEdge(2, 3, 3), new WeightedEdge(0, 3, 10)));
         require(mst.totalWeight == 6 && mst.edges.size() == 3, "Kruskal MST");
 
-        TarjanSCC scc = new TarjanSCC(4, List.of(
-                List.of(1), List.of(2), List.of(0, 3), List.of()));
+        List<List<Integer>> linkedAdj = new ArrayList<>();
+        linkedAdj.add(new LinkedList<>(List.of(1)));
+        linkedAdj.add(new LinkedList<>(List.of(2)));
+        linkedAdj.add(new LinkedList<>(List.of(0, 3)));
+        linkedAdj.add(new LinkedList<>());
+        TarjanSCC scc = new TarjanSCC(4, linkedAdj);
         int[] componentIds = scc.getComponentIds();
         require(scc.getComponentCount() == 2
                 && componentIds[0] == componentIds[1]
@@ -482,7 +574,7 @@ public class Template {
                 && componentIds[2] != componentIds[3], "Tarjan SCC");
 
         List<List<Edge>> undirected = new ArrayList<>();
-        for (int i = 0; i < 3; i++) undirected.add(new ArrayList<>());
+        for (int i = 0; i < 3; i++) undirected.add(new LinkedList<>());
         undirected.get(0).add(new Edge(1, 1, 10));
         undirected.get(1).add(new Edge(0, 1, 10));
         undirected.get(0).add(new Edge(1, 1, 11));
@@ -507,4 +599,5 @@ public class Template {
     private static void require(boolean condition, String algorithm) {
         if (!condition) throw new AssertionError(algorithm + " smoke test failed");
     }
+    // END TEMPLATE SMOKE TESTS
 }

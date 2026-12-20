@@ -131,6 +131,12 @@ def strip_smoke_main(code: str, lang: str) -> str:
         match = re.search(r"\nint\s+main\s*\([^)]*\)\s*\{", text)
         if match:
             text = text[: match.start()].rstrip()
+    elif lang == "java":
+        start = text.find("\n    // BEGIN TEMPLATE SMOKE TESTS")
+        end = text.find("\n    // END TEMPLATE SMOKE TESTS", start)
+        if start != -1 and end != -1:
+            marker_end = end + len("\n    // END TEMPLATE SMOKE TESTS")
+            text = (text[:start] + text[marker_end:]).rstrip()
     return text + "\n"
 
 

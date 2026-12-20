@@ -222,7 +222,7 @@
     },
     {
       "id": "graphs",
-      "name": "Graph Algorithms (Dijkstra, 0-1 BFS, Bellman-Ford, MST, SCC, Bridges)",
+      "name": "Graph Algorithms (Dijkstra, 0-1 BFS, Bellman-Ford, Floyd-Warshall, MST, SCC, Bridges)",
       "category": "algorithm",
       "prefix": "dsa-graph",
       "short_prefix": "dijkstra",
@@ -232,6 +232,7 @@
         "bellman-ford",
         "negative-cycle",
         "floyd",
+        "floyd-warshall",
         "topo",
         "mst",
         "kruskal",
@@ -239,7 +240,7 @@
         "tarjan",
         "bridges"
       ],
-      "description": "Dijkstra, 0-1 BFS, Bellman-Ford negative cycle, Floyd, Kahn Topo, Kruskal MST, Tarjan SCC & Bridges",
+      "description": "Dijkstra, 0-1 BFS, Bellman-Ford negative cycle, Floyd-Warshall, Kahn Topo, Kruskal MST, Tarjan SCC & Bridges",
       "files": {
         "py": "algorithms/graphs/template.py",
         "cpp": "algorithms/graphs/template.cpp",
