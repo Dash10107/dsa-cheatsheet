@@ -14,6 +14,7 @@ Designed for beginners, First-Year Engineers (FEs), and competitive programmers:
 - `dsa snippets`    Install, uninstall, or inspect VS Code snippet paths
 - `dsa stress`      Run the bundled differential stress tester
 - `dsa doctor`      Check compilers, Python, editors, and snippet installation status
+- `dsa completion`  Print shell completion script for bash, zsh, or fish
 """
 
 from __future__ import annotations
@@ -47,6 +48,26 @@ from dsa_cli.snippets import (
 )
 
 DOCS_BASE_URL = "https://dash10107.github.io/dsa-cheatsheet"
+
+SUPPORTED_SHELLS = ("bash", "zsh", "fish")
+SUBCOMMANDS = (
+    "init",
+    "setup",
+    "new",
+    "listen",
+    "run",
+    "list",
+    "search",
+    "get",
+    "info",
+    "open",
+    "snippets",
+    "stress",
+    "doctor",
+    "completion",
+)
+CATEGORIES = ("starter", "data-structure", "algorithm", "math")
+SNIPPET_ACTIONS = ("install", "uninstall", "path")
 
 CHEAT_CARD = """
 Quick-Start VS Code Cheat Card (type prefix + Tab):
@@ -494,6 +515,124 @@ def cmd_init(args: argparse.Namespace) -> int:
     return 0
 
 
+def _generate_completion(shell: str, template_ids: list[str]) -> str:
+    cmds = " ".join(SUBCOMMANDS)
+    templates = " ".join(template_ids)
+    categories = " ".join(CATEGORIES)
+    snip_actions = " ".join(SNIPPET_ACTIONS)
+    shells = " ".join(SUPPORTED_SHELLS)
+
+    if shell == "bash":
+        return (
+            "# bash completion for dsa (dsa-templates)\n"
+            "_dsa_completion() {\n"
+            '    local cur="${COMP_WORDS[COMP_CWORD]}"\n'
+            f'    local commands="{cmds}"\n'
+            f'    local templates="{templates}"\n'
+            "\n"
+            "    if [[ ${COMP_CWORD} -eq 1 ]]; then\n"
+            '        COMPREPLY=( $(compgen -W "${commands}" -- "${cur}") )\n'
+            "        return 0\n"
+            "    fi\n"
+            "\n"
+            '    case "${COMP_WORDS[1]}" in\n'
+            "        get|info|open)\n"
+            "            if [[ ${COMP_CWORD} -eq 2 ]]; then\n"
+            '                COMPREPLY=( $(compgen -W "${templates}" -- "${cur}") )\n'
+            "            fi\n"
+            "            ;;\n"
+            "        list)\n"
+            "            if [[ ${COMP_CWORD} -eq 2 ]]; then\n"
+            f'                COMPREPLY=( $(compgen -W "{categories}" -- "${{cur}}") )\n'
+            "            fi\n"
+            "            ;;\n"
+            "        snippets)\n"
+            "            if [[ ${COMP_CWORD} -eq 2 ]]; then\n"
+            f'                COMPREPLY=( $(compgen -W "{snip_actions}" -- "${{cur}}") )\n'
+            "            fi\n"
+            "            ;;\n"
+            "        completion)\n"
+            "            if [[ ${COMP_CWORD} -eq 2 ]]; then\n"
+            f'                COMPREPLY=( $(compgen -W "{shells}" -- "${{cur}}") )\n'
+            "            fi\n"
+            "            ;;\n"
+            "    esac\n"
+            "}\n"
+            "complete -F _dsa_completion dsa\n"
+        )
+
+    if shell == "zsh":
+        return (
+            "#compdef dsa\n"
+            "# zsh completion for dsa (dsa-templates)\n"
+            "_dsa() {\n"
+            "    local -a commands templates categories snippet_actions shells\n"
+            "    commands=(\n"
+            f"        {cmds}\n"
+            "    )\n"
+            "    templates=(\n"
+            f"        {templates}\n"
+            "    )\n"
+            f"    categories=({categories})\n"
+            f"    snippet_actions=({snip_actions})\n"
+            f"    shells=({shells})\n"
+            "\n"
+            "    if (( CURRENT == 2 )); then\n"
+            '        compadd -- "${commands[@]}"\n'
+            "        return\n"
+            "    fi\n"
+            "\n"
+            '    case "${words[2]}" in\n'
+            "        get|info|open)\n"
+            '            (( CURRENT == 3 )) && compadd -- "${templates[@]}"\n'
+            "            ;;\n"
+            "        list)\n"
+            '            (( CURRENT == 3 )) && compadd -- "${categories[@]}"\n'
+            "            ;;\n"
+            "        snippets)\n"
+            '            (( CURRENT == 3 )) && compadd -- "${snippet_actions[@]}"\n'
+            "            ;;\n"
+            "        completion)\n"
+            '            (( CURRENT == 3 )) && compadd -- "${shells[@]}"\n'
+            "            ;;\n"
+            "    esac\n"
+            "}\n"
+            "compdef _dsa dsa\n"
+        )
+
+    return (
+        "# fish completion for dsa (dsa-templates)\n"
+        f"set -l __dsa_commands {cmds}\n"
+        f"set -l __dsa_templates {templates}\n"
+        "\n"
+        'complete -c dsa -f -n "not __fish_seen_subcommand_from $__dsa_commands" -a "$__dsa_commands"\n'
+        'complete -c dsa -f -n "__fish_seen_subcommand_from get info open" -a "$__dsa_templates"\n'
+        f'complete -c dsa -f -n "__fish_seen_subcommand_from list" -a "{categories}"\n'
+        f'complete -c dsa -f -n "__fish_seen_subcommand_from snippets" -a "{snip_actions}"\n'
+        f'complete -c dsa -f -n "__fish_seen_subcommand_from completion" -a "{shells}"\n'
+    )
+
+
+def cmd_completion(args: argparse.Namespace) -> int:
+    raw_shell = args.shell
+    if not raw_shell:
+        print("Usage: dsa completion <bash|zsh|fish>", file=sys.stderr)
+        return 1
+
+    shell = raw_shell.strip().lower()
+    if shell not in SUPPORTED_SHELLS:
+        print(
+            f"Unsupported shell '{raw_shell}'. Choose from: {', '.join(SUPPORTED_SHELLS)}.",
+            file=sys.stderr,
+        )
+        return 1
+
+    registry = load_registry()
+    template_ids = sorted(item["id"] for item in registry.get("templates", []))
+    sys.stdout.write(_generate_completion(shell, template_ids))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="dsa",
@@ -688,6 +827,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_listen.add_argument("-f", "--force", action="store_true", help="Overwrite existing files")
     p_listen.set_defaults(func=cmd_listen)
+
+    # completion
+    p_comp = sub.add_parser(
+        "completion",
+        help="Print shell completion script for bash, zsh, or fish",
+    )
+    p_comp.add_argument(
+        "shell",
+        nargs="?",
+        help="Target shell: bash, zsh, or fish",
+    )
+    p_comp.set_defaults(func=cmd_completion)
 
     return parser
 
