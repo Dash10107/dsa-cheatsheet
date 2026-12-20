@@ -3672,6 +3672,8 @@
       "pref"
     ],
     "body": [
+      "#include <cassert>",
+      "#include <stdexcept>",
       "#include <iostream>",
       "#include <vector>",
       "#include <unordered_map>",
@@ -3752,6 +3754,9 @@
       "    ",
       "    // Subarray sum divisible by K",
       "    long long subarraysDivByK(vector<int>& nums, int k) {",
+      "        if (k == 0) {",
+      "            throw invalid_argument(\"divisor must be nonzero\");",
+      "        }",
       "        unordered_map<long long, long long> remainderCount;",
       "        remainderCount[0] = 1;",
       "        ",
@@ -3928,6 +3933,13 @@
       "        prefixCount[prefixSum]++;",
       "    }",
       "    return count;",
+      "}",
+      "",
+      "inline void checkLargeDivisibleSubarrayCount([[maybe_unused]] PrefixSum& ps) {",
+      "#ifndef NDEBUG",
+      "    vector<int> zeros(65536);",
+      "    assert(ps.subarraysDivByK(zeros, 1) == 2147516416LL);",
+      "#endif",
       "}",
       "$0"
     ],

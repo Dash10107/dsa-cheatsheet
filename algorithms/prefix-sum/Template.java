@@ -61,6 +61,9 @@ public class Template {
         
         // Subarray sum divisible by K
         public static long subarraysDivByK(int[] nums, int k) {
+            if (k == 0) {
+                throw new IllegalArgumentException("divisor must be nonzero");
+            }
             Map<Long, Long> remainderCount = new HashMap<>();
             remainderCount.put(0L, 1L);
             
@@ -251,6 +254,26 @@ public class Template {
         // Test subarray sum divisible by K
         int[] nums2 = {4, 5, 0, -2, -3, 1};
         int k2 = 5;
+        if (PrefixSum.subarraysDivByK(nums2, k2) != 7) {
+            throw new AssertionError("mixed-sign array should have seven divisible subarrays");
+        }
+        for (int[] input : new int[][] { {}, nums2 }) {
+            try {
+                PrefixSum.subarraysDivByK(input, 0);
+                throw new AssertionError("expected IllegalArgumentException for a zero divisor");
+            } catch (IllegalArgumentException expected) {
+                // Zero is not a divisor, even for an empty array.
+            }
+        }
+        if (PrefixSum.subarraysDivByK(new int[] {2000000000, 2000000000}, 3) != 0) {
+            throw new AssertionError("overflow in the prefix sum must not create a false match");
+        }
+        if (PrefixSum.subarraysDivByK(new int[] {2}, 2147483647) != 0) {
+            throw new AssertionError("overflow in the remainder must not create a false match");
+        }
+        if (PrefixSum.subarraysDivByK(new int[65536], 1) != 2147516416L) {
+            throw new AssertionError("Divisible-subarray count exceeds 32 bits");
+        }
         System.out.println("Subarrays divisible by " + k2 + ": " + PrefixSum.subarraysDivByK(nums2, k2));
         
         // Test product except self

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import random
 
+import pytest
+
 from tests._loader import load_module
 
 mod = load_module("algorithms/prefix-sum/template.py")
@@ -105,3 +107,20 @@ def test_max_subarray_sum_circular() -> None:
     assert mod.max_subarray_sum_circular([5, -3, 5]) == 10
     assert mod.max_subarray_sum_circular([-3, -2, -3]) == -2
     assert mod.max_subarray_sum_circular([7]) == 7
+
+
+@pytest.mark.parametrize("nums", [[], [4, -4]])
+def test_divisible_subarrays_reject_zero(nums: list[int]) -> None:
+    with pytest.raises(ValueError, match="nonzero"):
+        mod.subarrays_div_by_k(nums, 0)
+
+
+@pytest.mark.parametrize(("divisor", "expected"), [(5, 7), (-5, 7), (1, 21)])
+def test_divisible_subarrays(divisor: int, expected: int) -> None:
+    assert mod.subarrays_div_by_k([4, 5, 0, -2, -3, 1], divisor) == expected
+    assert mod.subarrays_div_by_k([], divisor) == 0
+
+
+@pytest.mark.parametrize(("nums", "k"), [([2000000000, 2000000000], 3), ([2], 2147483647)])
+def test_divisible_subarrays_no_overflow(nums: list[int], k: int) -> None:
+    assert mod.subarrays_div_by_k(nums, k) == 0

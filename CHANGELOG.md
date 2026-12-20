@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add a Java prefix trie and binary XOR trie template (#12).
 
 ### Fixed
+- Reject zero divisors in the prefix-sum subarray counters, and expose the same count in Python (#254).
+- Use 64-bit prefix sums and result counts in the C++ and Java divisible-subarray counters.
 - Fix int overflow in the Java binary search template's median, k-th smallest (an infinite loop) and k closest methods, reject the median of two empty arrays, and add always-on edge-case checks (#159).
 - Report the command and case on stress tester timeouts and save the input when the solution times out (#242).
 - Return zero for non-positive window sizes in the Python sliding window template and cover all four helpers with boundary tests (#193).
