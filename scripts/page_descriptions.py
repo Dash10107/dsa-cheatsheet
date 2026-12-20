@@ -32,7 +32,7 @@ PAGE_DESCRIPTIONS: dict[str, str] = {
     "data-structures/sparse-table.md": "Sparse table in Python and C++ for O(1) static range minimum, maximum, GCD, AND and OR queries after O(N log N) preprocessing.",
     "data-structures/stack.md": "Stack templates in Python, C++ and Java: bracket matching, expression evaluation, min stack and next greater element.",
     "data-structures/strings.md": "String techniques in Python, C++ and Java: frequency counts, palindromes, anagrams and character windows, with practice problems.",
-    "data-structures/trie.md": "Trie in Python and C++: prefix counting with deletion, and a binary XOR trie for maximum and minimum XOR queries.",
+    "data-structures/trie.md": "Trie in Python, C++ and Java: prefix counting with deletion, and a binary XOR trie for maximum and minimum XOR queries.",
     # Algorithms
     "algorithms/backtracking.md": "Backtracking templates in Python, C++ and Java: permutations, combinations, subsets, N-Queens and Sudoku, with practice problems.",
     "algorithms/binary-search.md": "Binary search in Python, C++ and Java: lower and upper bound, binary search on the answer, real-valued search and ternary search.",
@@ -53,6 +53,7 @@ PAGE_DESCRIPTIONS: dict[str, str] = {
     # Contest kit and roadmaps
     "cp-kit/README.md": "A competitive programming kit: fast I/O starters for Python and C++, a stress tester, and guides to Python speed and C++ pitfalls.",
     "cp-kit/cheatsheets/bitmask-tricks.md": "Bitmask tricks for competitive programming: subset enumeration, lowest set bit, popcount and common bit manipulation identities.",
+    "cp-kit/cheatsheets/constraints-to-complexity.md": "Map competitive programming constraint sizes to target time complexity, with worked examples, Python vs C++ guidance, and memory notes.",
     "cp-kit/cheatsheets/cpp-pitfalls-and-memory.md": "Common C++ mistakes in competitive programming (overflow, undefined behaviour, slow I/O) and how to estimate memory usage against limits.",
     "cp-kit/cheatsheets/debugging-and-stress-testing.md": "How to debug WA, TLE, RTE and MLE in Python, C++ and Java, run dsa stress against a brute-force solution, and use sanitizers and stderr printing.",
     "cp-kit/cheatsheets/python-cp-speed-guide.md": "How to make Python fast enough for competitive programming: fast input, PyPy, avoiding recursion limits and anti-hash tests.",

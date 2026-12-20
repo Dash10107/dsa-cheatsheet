@@ -4,6 +4,7 @@
 #include <iostream>
 #include <stack>
 #include <vector>
+#include <cassert>
 using namespace std;
 
 class MonotonicQueue {
@@ -90,7 +91,7 @@ public:
     vector<int> nextGreaterElement(vector<int>& nums) {
         int n = nums.size();
         vector<int> result(n, -1);
-        MonotonicStack st;
+        stack<int> st;
         
         for (int i = 0; i < n; i++) {
             while (!st.empty() && nums[st.top()] < nums[i]) {
@@ -328,5 +329,24 @@ int main() {
     for (int val : days) cout << val << " ";
     cout << endl;
     
+    // verify existing examples
+    assert((result == vector<int>{3, 3, 5, 5, 6, 7}));
+    assert((nge == vector<int>{5, 10, 10, -1, -1}));
+
+    // sliding window edge cases
+    vector<int> empty = {};
+    assert(mo.maxSlidingWindow(empty, 1).empty());
+
+    vector<int> single = {-5};
+    assert(mo.maxSlidingWindow(single, 1) == single);
+
+    vector<int> duplicates = {-2, -2, -4, -3};
+    assert((mo.maxSlidingWindow(duplicates, 2) == vector<int>{-2, -2, -3}));
+
+    assert(mo.largestRectangleArea(heights) == 10);
+    assert(mo.trap(water) == 6);
+    assert((days == vector<int>{1, 1, 4, 2, 1, 1, 0, 0}));
+
+    assert(mo.maxSlidingWindow(single, 2).empty());
     return 0;
 }

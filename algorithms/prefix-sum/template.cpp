@@ -59,12 +59,12 @@ public:
     }
     
     // Subarray sum equals K
-    int subarraySum(vector<int>& nums, int k) {
-        unordered_map<int, int> prefixCount;
+    long long subarraySum(vector<int>& nums, int k) {
+        unordered_map<long long, long long> prefixCount;
         prefixCount[0] = 1;
         
-        int count = 0;
-        int prefixSum = 0;
+        long long count = 0;
+        long long prefixSum = 0;
         
         for (int num : nums) {
             prefixSum += num;
@@ -77,16 +77,16 @@ public:
     }
     
     // Subarray sum divisible by K
-    int subarraysDivByK(vector<int>& nums, int k) {
-        unordered_map<int, int> remainderCount;
+    long long subarraysDivByK(vector<int>& nums, int k) {
+        unordered_map<long long, long long> remainderCount;
         remainderCount[0] = 1;
         
-        int count = 0;
-        int prefixSum = 0;
+        long long count = 0;
+        long long prefixSum = 0;
         
         for (int num : nums) {
             prefixSum += num;
-            int remainder = ((prefixSum % k) + k) % k;
+            long long remainder = ((prefixSum % k) + k) % k;
             
             if (remainderCount.find(remainder) != remainderCount.end()) {
                 count += remainderCount[remainder];
@@ -166,11 +166,11 @@ public:
     };
     
     // Count number of nice subarrays
-    int numberOfSubarrays(vector<int>& nums, int k) {
-        unordered_map<int, int> count;
+    long long numberOfSubarrays(vector<int>& nums, int k) {
+        unordered_map<int, long long> count;
         count[0] = 1;
         
-        int result = 0;
+        long long result = 0;
         int oddCount = 0;
         
         for (int num : nums) {
@@ -242,10 +242,10 @@ int findMaxLength(vector<int>& nums) {
 }
 
 // LeetCode 560: Subarray Sum Equals K
-int subarraySum(vector<int>& nums, int k) {
-    unordered_map<int, int> prefixCount;
+long long subarraySum(vector<int>& nums, int k) {
+    unordered_map<long long, long long> prefixCount;
     prefixCount[0] = 1;
-    int count = 0, prefixSum = 0;
+    long long count = 0, prefixSum = 0;
     for (int num : nums) {
         prefixSum += num;
         if (prefixCount.count(prefixSum - k)) {
@@ -291,6 +291,18 @@ int main() {
     };
     auto prefix2D = ps.build2DPrefixSum(matrix);
     cout << "2D range sum: " << ps.rangeSum2D(prefix2D, 2, 1, 4, 3) << endl;
+
+    // Large all-zero test exceeding 32-bit int max (5,000,050,000)
+    vector<int> zeros(100000, 0);
+    long long expected = 100000LL * 100001LL / 2;
+    if (ps.subarraySum(zeros, 0) != expected
+            || ps.subarraysDivByK(zeros, 1) != expected
+            || ps.numberOfSubarrays(zeros, 0) != expected
+            || subarraySum(zeros, 0) != expected) {
+        cerr << "Large all-zero test failed\n";
+        return 1;
+    }
+    cout << "Large all-zero subarray count: " << expected << endl;
     
     return 0;
 }
