@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Java graph algorithms template with shortest paths, including Floyd-Warshall, topological sorting, MST, SCC, and bridge detection (#24).
 - Add a Java prefix trie and binary XOR trie template (#12).
 
 ### Fixed

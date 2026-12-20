@@ -183,15 +183,16 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "id": "graphs",
-        "name": "Graph Algorithms (Dijkstra, 0-1 BFS, Bellman-Ford, MST, SCC, Bridges)",
+        "name": "Graph Algorithms (Dijkstra, 0-1 BFS, Bellman-Ford, Floyd-Warshall, MST, SCC, Bridges)",
         "category": "algorithm",
         "prefix": "dsa-graph",
         "short_prefix": "dijkstra",
-        "tags": ["dijkstra", "bfs", "bellman-ford", "negative-cycle", "floyd", "topo", "mst", "kruskal", "scc", "tarjan", "bridges"],
-        "description": "Dijkstra, 0-1 BFS, Bellman-Ford negative cycle, Floyd, Kahn Topo, Kruskal MST, Tarjan SCC & Bridges",
+        "tags": ["dijkstra", "bfs", "bellman-ford", "negative-cycle", "floyd", "floyd-warshall", "topo", "mst", "kruskal", "scc", "tarjan", "bridges"],
+        "description": "Dijkstra, 0-1 BFS, Bellman-Ford negative cycle, Floyd-Warshall, Kahn Topo, Kruskal MST, Tarjan SCC & Bridges",
         "files": {
             "py": "algorithms/graphs/template.py",
             "cpp": "algorithms/graphs/template.cpp",
+            "java": "algorithms/graphs/Template.java",
         },
     },
     {
@@ -588,6 +589,12 @@ def strip_smoke_main(code: str, lang: str, keep_main: bool = False) -> str:
         match = re.search(r"\nint\s+main\s*\([^)]*\)\s*\{", text)
         if match:
             text = text[: match.start()].rstrip()
+    elif lang == "java":
+        start = text.find("\n    // BEGIN TEMPLATE SMOKE TESTS")
+        end = text.find("\n    // END TEMPLATE SMOKE TESTS", start)
+        if start != -1 and end != -1:
+            marker_end = end + len("\n    // END TEMPLATE SMOKE TESTS")
+            text = (text[:start] + text[marker_end:]).rstrip()
     return text
 
 

@@ -40,7 +40,7 @@ PAGE_DESCRIPTIONS: dict[str, str] = {
     "algorithms/divide-and-conquer.md": "Divide and conquer in Python, C++ and Java: merge sort, quicksort, counting inversions and maximum subarray.",
     "algorithms/dp.md": "Dynamic programming templates in Python, C++ and Java: 1D and 2D DP, LIS in O(N log N), knapsack variants, bitmask, digit and interval DP.",
     "algorithms/flow-and-2sat.md": "Dinic's maximum flow and minimum cut in Python and C++, plus a 2-SAT solver using strongly connected components.",
-    "algorithms/graphs.md": "Graph algorithms in Python and C++: Dijkstra, 0-1 BFS, Bellman-Ford, Floyd-Warshall, topological sort, Kruskal's MST, SCC and bridges.",
+    "algorithms/graphs.md": "Graph algorithms in Python, C++ and Java: Dijkstra, 0-1 BFS, Bellman-Ford, Floyd-Warshall, topological sort, Kruskal's MST, SCC and bridges.",
     "algorithms/greedy.md": "Greedy algorithm templates in Python, C++ and Java: interval scheduling, jump game, gas station and exchange-argument problems.",
     "algorithms/monotonic-queue.md": "Monotonic queue (deque) in Python, C++ and Java for sliding window minimum and maximum in O(N) and for optimising DP transitions.",
     "algorithms/monotonic-stack.md": "Monotonic stack in Python, C++ and Java: next greater and smaller element, largest rectangle in a histogram and stock span.",

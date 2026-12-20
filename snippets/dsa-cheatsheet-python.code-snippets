@@ -1607,7 +1607,7 @@
     ],
     "description": "100% iterative Heavy-Light Decomposition with LCA, path_ranges, and subtree_range"
   },
-  "Graph Algorithms (Dijkstra, 0-1 BFS, Bellman-Ford, MST, SCC, Bridges)": {
+  "Graph Algorithms (Dijkstra, 0-1 BFS, Bellman-Ford, Floyd-Warshall, MST, SCC, Bridges)": {
     "scope": "python",
     "prefix": [
       "dsa-graph",
@@ -1915,7 +1915,7 @@
       "    return bridges, [i for i, flag in enumerate(is_ap) if flag]",
       "$0"
     ],
-    "description": "Dijkstra, 0-1 BFS, Bellman-Ford negative cycle, Floyd, Kahn Topo, Kruskal MST, Tarjan SCC & Bridges"
+    "description": "Dijkstra, 0-1 BFS, Bellman-Ford negative cycle, Floyd-Warshall, Kahn Topo, Kruskal MST, Tarjan SCC & Bridges"
   },
   "Tree Algorithms (Binary Lifting LCA, Euler Tour, Rerooting, Small-to-Large)": {
     "scope": "python",
