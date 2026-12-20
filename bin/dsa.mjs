@@ -6,10 +6,12 @@
  */
 
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import readline from "node:readline/promises";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -17,6 +19,7 @@ const ROOT = path.resolve(__dirname, "..");
 
 const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 const REGISTRY = JSON.parse(fs.readFileSync(path.join(ROOT, "registry.json"), "utf8"));
+const DOCS_BASE_URL = "https://dash10107.github.io/dsa-cheatsheet";
 
 const LANG_ALIASES = {
   py: "py",
@@ -122,6 +125,26 @@ Quick-Start VS Code Cheat Card (type prefix + Tab):
 Next step: run \`npx dsa-templates new round-1 A B C D --lang py\` and \`npx dsa-templates run round-1/A.py\`!
 `;
 
+const DEFAULT_LISTEN_PORT = 10043;
+const LISTEN_STARTER_FILENAMES = {
+  py: "solution.py",
+  cpp: "solution.cpp",
+  java: "Main.java",
+};
+
+function getStarterContent(lang, { fastPy = false, className = "Main" } = {}) {
+  const norm = normalizeLang(lang);
+  if (norm === "py") {
+    return fastPy
+      ? fs.readFileSync(path.join(ROOT, "cp-kit/templates/starter_fast_io.py"), "utf8")
+      : BEGINNER_PY_STARTER;
+  }
+  if (norm === "cpp") {
+    return fs.readFileSync(path.join(ROOT, "cp-kit/templates/starter_cpp20.cpp"), "utf8");
+  }
+  return beginnerJavaStarter(className);
+}
+
 function normalizeLang(raw) {
   const key = String(raw || "py").trim().toLowerCase();
   if (!(key in LANG_ALIASES)) {
@@ -137,6 +160,12 @@ function normalizeOutput(text) {
     .map((l) => l.trimEnd())
     .join("\n");
 }
+
+const PYPY_MISSING_HINT =
+  "[pypy] pypy3 not found on PATH; running with CPython instead (timings will be slower).\n" +
+  "Install PyPy 3 from https://pypy.org/download.html " +
+  "(or: `brew install pypy3`, `sudo apt install pypy3`, `conda install -c conda-forge pypy`).\n" +
+  "Run `dsa doctor` to check your setup.";
 
 function whichExe(bin) {
   const cmd = process.platform === "win32" ? "where" : "which";
@@ -213,6 +242,16 @@ function copyToClipboard(text) {
   return false;
 }
 
+function serializeTemplateEntry(item) {
+  return {
+    id: item.id,
+    name: item.name,
+    category: item.category,
+    prefix: item.prefix,
+    languages: Object.keys(item.files || {}).sort(),
+  };
+}
+
 function formatTable(items) {
   if (!items.length) return "No matching templates found. Try `dsa list` to see everything.";
   const lines = [
@@ -230,10 +269,15 @@ function formatTable(items) {
   return lines.join("\n");
 }
 
-function parseFlags(argv) {
+function parseFlags(argv, extraBoolFlags = null) {
   const positional = [];
   const flags = {};
-  const boolFlags = new Set(["copy", "full", "fast", "stress", "force", "prefix-only", "pypy", "help", "version"]);
+  
+  const boolFlags = new Set(["copy", "full", "fast", "stress", "force", "prefix-only", "pypy", "non-interactive", "no-snippets", "no-practice", "json", "print", "help", "version"]);
+  if (extraBoolFlags) {
+    for (const f of extraBoolFlags) boolFlags.add(f);
+  }
+
   for (let i = 0; i < argv.length; i++) {
     const tok = argv[i];
     if (tok.startsWith("--")) {
@@ -251,7 +295,7 @@ function parseFlags(argv) {
         }
       }
     } else if (tok.startsWith("-") && tok.length === 2) {
-      const map = { l: "lang", c: "copy", o: "output", f: "force", h: "help", V: "version" };
+      const map = { l: "lang", c: "copy", o: "output", f: "force", e: "expected", h: "help", V: "version" };
       const key = map[tok[1]] || tok[1];
       if (boolFlags.has(key)) {
         flags[key] = true;
@@ -269,17 +313,22 @@ function printHelp() {
   console.log(`dsa-templates v${PKG.version} — Beginner-friendly DSA & CP CLI + VS Code Snippets
 
 Usage:
+  dsa init [--non-interactive] [--lang py|cpp|java] [--editor ...] [--dir PATH]
   dsa setup [--editor auto|vscode|cursor|windsurf|local] [--lang all|py|cpp|java] [--prefix-only]
-  dsa new <folder> [A B C D ...] [--lang py|cpp|java] [--fast] [--stress] [--force]
+  dsa new <folder> [A B C D ...] [--lang py|cpp|java] [--fast] [--stress] [--expected] [--force]
+  dsa listen [--lang py|cpp|java] [--port 10043] [--dir PATH] [--fast] [--force]
   dsa run <file> [--in input.txt] [--expected expected.txt] [--pypy] [--timeout 5]
-  dsa list [starter|data-structure|algorithm|math]
-  dsa search <keyword...>
+  dsa list [starter|data-structure|algorithm|math] [--json]
+  dsa search <keyword...> [--json]
   dsa get <name> [--lang py|cpp|java] [--copy] [-o FILE] [--full]
+  dsa info <template>
+  dsa open <id-or-prefix> [--print]
   dsa snippets <install|uninstall|path> [--editor ...] [--dir PATH]
   dsa stress --gen CMD --sol CMD --brute CMD [--runs 200]
   dsa doctor
 
 Quick start for beginners:
+  dsa init                           Interactive 60-second beginner setup wizard
   dsa setup                          Install VS Code / Cursor / Windsurf snippets
   dsa new round-1 A B C D --lang py  Scaffold contest files + input.txt
   dsa run round-1/A.py               Compile (if C++/Java), run with input.txt, time in ms
@@ -322,32 +371,103 @@ function cmdSetup(flags) {
   return 0;
 }
 
+function findTemplate(query) {
+  const q = query.trim().toLowerCase();
+  const exact = REGISTRY.templates.find(
+    (t) =>
+      t.id.toLowerCase() === q ||
+      t.prefix.toLowerCase() === q ||
+      (t.short_prefix || "").toLowerCase() === q
+  );
+  if (exact) return exact;
+
+  const partial = REGISTRY.templates.filter(
+    (t) =>
+      t.id.toLowerCase().includes(q) ||
+      t.prefix.toLowerCase().includes(q) ||
+      (t.short_prefix || "").toLowerCase().includes(q)
+  );
+  return partial.length === 1 ? partial[0] : null;
+}
+
+function searchTemplates(query) {
+  const q = String(query || "").trim().toLowerCase();
+  return REGISTRY.templates.filter((t) =>
+    [t.id, t.name, t.prefix, t.short_prefix || "", t.description, ...(t.tags || [])]
+      .join(" ")
+      .toLowerCase()
+      .includes(q)
+  );
+}
+
+function resolveTemplateOrError(query) {
+  const item = findTemplate(query);
+  if (item) return item;
+  const suggestions = searchTemplates(query);
+  console.error(`Template '${query}' not found.`);
+  if (suggestions.length) {
+    console.error(`Did you mean: ${suggestions.slice(0, 5).map((s) => s.id).join(", ")}`);
+  }
+  return null;
+}
+
+function getReadmeRelPath(item) {
+  if (typeof item.readme === "string" && item.readme.trim()) {
+    return item.readme.trim();
+  }
+  const files = Object.values(item.files || {});
+  if (files.length) {
+    const parent = path.posix.dirname(files[0]);
+    const grandParent = path.posix.dirname(parent);
+    for (const candidate of [`${parent}/README.md`, `${grandParent}/README.md`]) {
+      const normalized = candidate.replace(/^\.\//, "");
+      if (fs.existsSync(path.join(ROOT, normalized))) {
+        return normalized;
+      }
+    }
+  }
+  return "README.md";
+}
+
+function getReadmeLink(item) {
+  const repo = String(REGISTRY.repository || "").replace(/\/+$/, "");
+  const rel = getReadmeRelPath(item);
+  if (/^https?:\/\//.test(rel)) return rel;
+  return repo ? `${repo}/blob/main/${rel.replace(/^\/+/, "")}` : rel;
+}
+
+function getDocsUrl(item) {
+  const rel = getReadmeRelPath(item);
+  if (/^https?:\/\//.test(rel)) return rel;
+  let clean = rel.replace(/^\/+/, "");
+  if (clean === "README.md") return `${DOCS_BASE_URL}/`;
+  if (clean.endsWith("/README.md")) {
+    clean = clean.slice(0, -"/README.md".length);
+  } else if (clean.endsWith(".md")) {
+    clean = clean.slice(0, -3);
+  }
+  clean = clean.replace(/^\/+|\/+$/g, "");
+  return clean ? `${DOCS_BASE_URL}/${clean}/` : `${DOCS_BASE_URL}/`;
+}
+
+function openInBrowser(url) {
+  if (process.platform === "win32") {
+    const res = spawnSync("cmd", ["/c", "start", "", url], { stdio: "ignore", shell: false });
+    return !res.error && res.status === 0;
+  }
+  const opener = process.platform === "darwin" ? "open" : "xdg-open";
+  const res = spawnSync(opener, [url], { stdio: "ignore", shell: false });
+  return !res.error && res.status === 0;
+}
+
 function cmdGet(positional, flags) {
   const query = positional[0];
   if (!query) {
     console.error("Usage: dsa get <name> [--lang py|cpp|java] [--copy] [-o file]");
     return 1;
   }
-  const q = query.trim().toLowerCase();
-  let item = REGISTRY.templates.find(
-    (t) =>
-      t.id.toLowerCase() === q ||
-      t.prefix.toLowerCase() === q ||
-      (t.short_prefix || "").toLowerCase() === q
-  );
-  if (!item) {
-    const partial = REGISTRY.templates.filter(
-      (t) =>
-        t.id.toLowerCase().includes(q) ||
-        t.prefix.toLowerCase().includes(q) ||
-        (t.short_prefix || "").toLowerCase().includes(q)
-    );
-    if (partial.length === 1) item = partial[0];
-  }
-  if (!item) {
-    console.error(`Template '${query}' not found. Run \`dsa list\` to browse available templates.`);
-    return 1;
-  }
+  const item = resolveTemplateOrError(query);
+  if (!item) return 1;
   const lang = normalizeLang(flags.lang || "py");
   if (!item.files[lang]) {
     console.error(
@@ -376,6 +496,48 @@ function cmdGet(positional, flags) {
   return 0;
 }
 
+function cmdInfo(positional) {
+  const query = positional[0];
+  if (!query) {
+    console.error("Usage: dsa info <template>");
+    return 1;
+  }
+  const item = resolveTemplateOrError(query);
+  if (!item) return 1;
+
+  const langs = Object.keys(item.files || {}).sort().join(", ");
+  const prefixStr = item.short_prefix ? `${item.prefix} (short: ${item.short_prefix})` : item.prefix;
+  const readmeLink = getReadmeLink(item);
+
+  console.log(`ID:         ${item.id}`);
+  console.log(`Name:       ${item.name}`);
+  console.log(`Category:   ${item.category}`);
+  console.log(`Languages:  ${langs}`);
+  console.log(`Prefix:     ${prefixStr}`);
+  console.log(`README:     ${readmeLink}`);
+  return 0;
+}
+
+function cmdOpen(positional, flags) {
+  const query = positional[0];
+  if (!query) {
+    console.error("Usage: dsa open <id-or-prefix> [--print]");
+    return 1;
+  }
+  const item = resolveTemplateOrError(query);
+  if (!item) return 1;
+
+  const url = getDocsUrl(item);
+  console.log(url);
+  if (flags.print) return 0;
+
+  if (!openInBrowser(url)) {
+    console.error("Could not open a browser automatically; open the URL above manually.");
+    return 1;
+  }
+  return 0;
+}
+
 function cmdNew(positional, flags) {
   const folder = positional[0];
   if (!folder) {
@@ -388,20 +550,13 @@ function cmdNew(positional, flags) {
   fs.mkdirSync(dir, { recursive: true });
 
   const ext = { py: ".py", cpp: ".cpp", java: ".java" }[lang];
-  const starter =
-    lang === "py"
-      ? flags.fast
-        ? fs.readFileSync(path.join(ROOT, "cp-kit/templates/starter_fast_io.py"), "utf8")
-        : BEGINNER_PY_STARTER
-      : lang === "cpp"
-        ? fs.readFileSync(path.join(ROOT, "cp-kit/templates/starter_cpp20.cpp"), "utf8")
-        : "";
+  const starter = lang === "java" ? "" : getStarterContent(lang, { fastPy: Boolean(flags.fast) });
 
   const created = [];
   for (const prob of probs) {
     const target = path.join(dir, `${prob}${ext}`);
     if (fs.existsSync(target) && !flags.force) continue;
-    const content = lang === "java" ? beginnerJavaStarter(prob) : starter;
+    const content = lang === "java" ? getStarterContent(lang, { className: prob }) : starter;
     fs.writeFileSync(target, content, "utf8");
     created.push(path.relative(process.cwd(), target));
   }
@@ -410,12 +565,23 @@ function cmdNew(positional, flags) {
     fs.writeFileSync(inp, "1\n3\n1 2 3\n", "utf8");
     created.push(path.relative(process.cwd(), inp));
   }
+  if (flags.expected) {
+    const exp = path.join(dir, "expected.txt");
+    if (!fs.existsSync(exp) || flags.force) {
+      fs.writeFileSync(exp, "6\n", "utf8");
+      created.push(path.relative(process.cwd(), exp));
+    }
+  }
   if (flags.stress) {
     const dst = path.join(dir, "stress_test.py");
     if (!fs.existsSync(dst) || flags.force) {
       fs.copyFileSync(path.join(ROOT, "cp-kit/debugging/stress_test.py"), dst);
       created.push(path.relative(process.cwd(), dst));
     }
+  }
+  if (!created.length) {
+    console.log(`No new files created in ${folder} (use --force to overwrite existing files).`);
+    return 0;
   }
   console.log(`Scaffolded contest workspace in ${folder}/:`);
   for (const p of created) console.log(`  + ${p}`);
@@ -440,13 +606,23 @@ function cmdRun(positional, flags) {
   const inFile = flags.in ? path.resolve(flags.in) : fs.existsSync(autoIn) ? autoIn : null;
   const expFile = flags.expected ? path.resolve(flags.expected) : fs.existsSync(autoExp) ? autoExp : null;
   const stdinData = inFile && fs.existsSync(inFile) ? fs.readFileSync(inFile, "utf8") : undefined;
-  const timeoutMs = Math.max(100, Number(flags.timeout || 5) * 1000);
+  const rawTimeout = flags.timeout === undefined ? 5.0 : flags.timeout;
+  const timeoutSec = Number(rawTimeout);
+  if (rawTimeout === true || rawTimeout === "" || !Number.isFinite(timeoutSec) || timeoutSec <= 0) {
+    console.error(`Invalid --timeout value '${flags.timeout}'. Must be a positive number of seconds.`);
+    return 1;
+  }
+  const timeoutMs = Math.max(1, Math.round(timeoutSec * 1000));
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "dsa_run_"));
   try {
     let bin, runArgs;
     if (ext === ".py") {
-      bin = flags.pypy && whichExe("pypy3") ? "pypy3" : whichExe("python3") ? "python3" : "python";
+      bin = flags.pypy ? whichExe("pypy3") : null;
+      if (!bin) {
+        if (flags.pypy) console.error(PYPY_MISSING_HINT);
+        bin = whichExe("python3") ? "python3" : "python";
+      }
       runArgs = [filePath];
     } else if ([".cpp", ".cc", ".cxx"].includes(ext)) {
       const compiler = whichExe("g++") || whichExe("clang++");
@@ -485,7 +661,7 @@ function cmdRun(positional, flags) {
     const ms = (performance.now() - t0).toFixed(1);
 
     if (res.error?.code === "ETIMEDOUT") {
-      console.error(`[TLE] ${path.basename(filePath)} exceeded ${(timeoutMs / 1000).toFixed(1)}s timeout.`);
+      console.error(`[TLE] ${path.basename(filePath)} exceeded ${timeoutSec.toFixed(1)}s timeout.`);
       return 124;
     }
     if (res.stderr) process.stderr.write(res.stderr);
@@ -546,6 +722,148 @@ function cmdStress(flags) {
   return res.status ?? 1;
 }
 
+function sanitizeProblemName(name) {
+  const slug = String(name || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug || "problem";
+}
+
+function safeChildPath(parentDir, filename) {
+  const resolvedParent = path.resolve(parentDir);
+  const child = path.resolve(resolvedParent, filename);
+  if (!child.startsWith(resolvedParent + path.sep)) {
+    throw new Error(`Invalid file path: ${filename}`);
+  }
+  return child;
+}
+
+function scaffoldProblem(payload, baseDir, { lang = "py", fastPy = false, force = false } = {}) {
+  const norm = normalizeLang(lang);
+  const name = String(payload.name || "problem");
+  const slug = sanitizeProblemName(name);
+  const resolvedBaseDir = path.resolve(baseDir);
+  const problemDir = path.resolve(resolvedBaseDir, slug);
+  if (!problemDir.startsWith(resolvedBaseDir + path.sep)) {
+    throw new Error("Invalid problem directory path");
+  }
+  fs.mkdirSync(problemDir, { recursive: true });
+
+  const starterPath = safeChildPath(problemDir, LISTEN_STARTER_FILENAMES[norm]);
+  if (!fs.existsSync(starterPath) || force) {
+    const content = getStarterContent(norm, { fastPy, className: "Main" });
+    fs.writeFileSync(starterPath, content, "utf8");
+  }
+
+  let testCount = 0;
+  if (Array.isArray(payload.tests)) {
+    payload.tests.forEach((tc, i) => {
+      if (!tc || typeof tc !== "object" || Array.isArray(tc)) return;
+      testCount++;
+      const idx = i + 1;
+      const inPath = safeChildPath(problemDir, `input${idx}.txt`);
+      const expPath = safeChildPath(problemDir, `expected${idx}.txt`);
+      if (!fs.existsSync(inPath) || force) {
+        fs.writeFileSync(inPath, String(tc.input ?? ""), "utf8");
+      }
+      if (!fs.existsSync(expPath) || force) {
+        fs.writeFileSync(expPath, String(tc.output ?? ""), "utf8");
+      }
+    });
+  }
+
+  return { problemDir, testCount };
+}
+
+function sendJson(res, status, body) {
+  const raw = Buffer.from(JSON.stringify(body), "utf8");
+  res.writeHead(status, {
+    "Content-Type": "application/json",
+    "Content-Length": raw.length,
+  });
+  res.end(raw);
+}
+
+async function cmdListen(flags) {
+  const lang = normalizeLang(flags.lang || "py");
+  const port = flags.port !== undefined ? Number(flags.port) : DEFAULT_LISTEN_PORT;
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    console.error(`Invalid port '${flags.port}'. Must be an integer between 0 and 65535.`);
+    return 1;
+  }
+  const baseDir = path.resolve(flags.dir || ".");
+  const fastPy = Boolean(flags.fast);
+  const force = Boolean(flags.force);
+
+  const server = http.createServer((req, res) => {
+    if (req.method !== "POST") {
+      sendJson(res, 405, { error: "Method not allowed; send POST" });
+      return;
+    }
+    const chunks = [];
+    req.on("data", (chunk) => chunks.push(chunk));
+    req.on("end", () => {
+      let payload;
+      try {
+        payload = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      } catch {
+        sendJson(res, 400, { error: "Invalid JSON payload" });
+        return;
+      }
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+        sendJson(res, 400, { error: "JSON payload must be an object" });
+        return;
+      }
+      let result;
+      try {
+        result = scaffoldProblem(payload, baseDir, { lang, fastPy, force });
+      } catch (err) {
+        sendJson(res, 400, { error: err.message || String(err) });
+        return;
+      }
+      const { problemDir, testCount } = result;
+      const name = payload.name || path.basename(problemDir);
+      console.log(`[listen] ${name} -> ${problemDir} (${testCount} test(s))`);
+      sendJson(res, 200, { status: "ok" });
+    });
+  });
+
+  return await new Promise((resolve, reject) => {
+    let settled = false;
+    const shutdown = () => {
+      if (settled) return;
+      settled = true;
+      process.off("SIGINT", shutdown);
+      process.off("SIGTERM", shutdown);
+      server.close(() => {
+        console.log("\nListener stopped.");
+        resolve(0);
+      });
+    };
+
+    server.on("error", (err) => {
+      if (settled) return;
+      settled = true;
+      process.off("SIGINT", shutdown);
+      process.off("SIGTERM", shutdown);
+      reject(err);
+    });
+
+    process.on("SIGINT", shutdown);
+    process.on("SIGTERM", shutdown);
+
+    server.listen(port, "127.0.0.1", () => {
+      const addr = server.address();
+      const boundPort = typeof addr === "object" && addr ? addr.port : port;
+      console.log(
+        `Listening for Competitive Companion on http://127.0.0.1:${boundPort} (lang=${lang}, dir=${baseDir})...`
+      );
+    });
+  });
+}
+
 function cmdDoctor() {
   console.log(`dsa-templates v${PKG.version} (Node ${process.version}) environment check\n`);
   for (const exe of ["python3", "pypy3", "g++", "javac", "node"]) {
@@ -568,7 +886,176 @@ function cmdDoctor() {
   return 0;
 }
 
-function main() {
+function createLinePrompter() {
+  if (process.stdin.isTTY) {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    return {
+      async ask(question) {
+        return await rl.question(question);
+      },
+      close() {
+        rl.close();
+      },
+    };
+  }
+  const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
+  const it = rl[Symbol.asyncIterator]();
+  return {
+    async ask(question) {
+      process.stdout.write(question);
+      const { value, done } = await it.next();
+      return done ? "" : value;
+    },
+    close() {
+      rl.close();
+    },
+  };
+}
+
+async function cmdInit(flags) {
+  const folder = flags.folder || "practice-1";
+  let lang;
+  let installSnips;
+  let createPractice;
+
+  let defaultLang;
+  try {
+    defaultLang = normalizeLang(flags.lang || "py");
+  } catch (err) {
+    console.error(err.message);
+    return 1;
+  }
+
+  if (flags["non-interactive"]) {
+    lang = defaultLang;
+    installSnips = !flags["no-snippets"];
+    createPractice = !flags["no-practice"];
+  } else {
+    console.log("Welcome to dsa-templates! Let's get you set up in 3 quick steps.\n");
+    const prompter = createLinePrompter();
+    try {
+      while (true) {
+        const rawLang = (
+          await prompter.ask(`1/3 Preferred language (py / cpp / java) [${defaultLang}]: `)
+        ).trim();
+        if (!rawLang) {
+          lang = defaultLang;
+          break;
+        }
+        try {
+          lang = normalizeLang(rawLang);
+          break;
+        } catch (err) {
+          console.log(`${err.message} Please try again.`);
+        }
+      }
+
+      while (true) {
+        const rawSnip = (
+          await prompter.ask("2/3 Install VS Code / Cursor / Windsurf snippets now? [Y/n]: ")
+        )
+          .trim()
+          .toLowerCase();
+        if (!rawSnip || rawSnip === "y" || rawSnip === "yes") {
+          installSnips = true;
+          break;
+        }
+        if (rawSnip === "n" || rawSnip === "no") {
+          installSnips = false;
+          break;
+        }
+        console.log("Please enter 'y' or 'n'.");
+      }
+
+      while (true) {
+        const rawPrac = (
+          await prompter.ask(`3/3 Create sample ${folder}/ folder and run a first test? [Y/n]: `)
+        )
+          .trim()
+          .toLowerCase();
+        if (!rawPrac || rawPrac === "y" || rawPrac === "yes") {
+          createPractice = true;
+          break;
+        }
+        if (rawPrac === "n" || rawPrac === "no") {
+          createPractice = false;
+          break;
+        }
+        console.log("Please enter 'y' or 'n'.");
+      }
+    } finally {
+      prompter.close();
+    }
+    console.log("");
+  }
+
+  if (installSnips) {
+    const setupRc = cmdSetup({
+      lang: "all",
+      editor: flags.editor || "auto",
+      dir: flags.dir || null,
+      "prefix-only": false,
+    });
+    if (setupRc !== 0) return setupRc;
+    console.log("");
+  }
+
+  if (createPractice) {
+    const dir = path.resolve(folder);
+    fs.mkdirSync(dir, { recursive: true });
+    const ext = { py: ".py", cpp: ".cpp", java: ".java" }[lang];
+    const starter =
+      lang === "py"
+        ? BEGINNER_PY_STARTER
+        : lang === "cpp"
+          ? fs.readFileSync(path.join(ROOT, "cp-kit/templates/starter_cpp20.cpp"), "utf8")
+          : beginnerJavaStarter("A");
+
+    const created = [];
+    const targetFile = path.join(dir, `A${ext}`);
+    if (!fs.existsSync(targetFile) || flags.force) {
+      fs.writeFileSync(targetFile, starter, "utf8");
+      created.push(path.relative(process.cwd(), targetFile));
+    }
+    const inpFile = path.join(dir, "input.txt");
+    if (!fs.existsSync(inpFile) || flags.force) {
+      fs.writeFileSync(inpFile, "1\n3\n1 2 3\n", "utf8");
+      created.push(path.relative(process.cwd(), inpFile));
+    }
+    const expFile = path.join(dir, "expected.txt");
+    if (!fs.existsSync(expFile) || flags.force) {
+      fs.writeFileSync(expFile, "6\n", "utf8");
+      created.push(path.relative(process.cwd(), expFile));
+    }
+
+    console.log(`Scaffolded sample workspace in ${folder}/:`);
+    for (const p of created) console.log(`  + ${p}`);
+
+    const relTarget = path.join(folder, `A${ext}`);
+    if (lang === "cpp" && !(whichExe("g++") || whichExe("clang++"))) {
+      console.log(
+        `Note: C++ compiler (g++/clang++) not found locally — install one and run \`dsa run ${relTarget}\` (check with \`dsa doctor\`).`
+      );
+      return 0;
+    }
+    if (lang === "java" && !whichExe("javac")) {
+      console.log(
+        `Note: Java compiler (javac) not found locally — install JDK 17+ and run \`dsa run ${relTarget}\` (check with \`dsa doctor\`).`
+      );
+      return 0;
+    }
+
+    console.log(`\nRunning your first test (\`dsa run ${relTarget}\`)...`);
+    return cmdRun([relTarget], {});
+  }
+
+  if (!installSnips) {
+    console.log("Setup complete! Run `dsa --help` anytime to explore commands.");
+  }
+  return 0;
+}
+
+async function main() {
   const args = process.argv.slice(2);
   if (!args.length || args[0] === "-h" || args[0] === "--help") {
     printHelp();
@@ -580,33 +1067,40 @@ function main() {
   }
 
   const cmd = args[0];
-  const { positional, flags } = parseFlags(args.slice(1));
+  const extraBoolFlags = cmd === "new" ? ["expected"] : null;
+  const { positional, flags } = parseFlags(args.slice(1), extraBoolFlags);
   if (flags.help) {
     printHelp();
     return 0;
   }
 
   try {
+    if (cmd === "init") return await cmdInit(flags);
     if (cmd === "setup") return cmdSetup(flags);
     if (cmd === "list") {
       const cat = positional[0]?.toLowerCase();
       const items = cat ? REGISTRY.templates.filter((t) => t.category === cat) : REGISTRY.templates;
+      if (flags.json) {
+        console.log(JSON.stringify(items.map(serializeTemplateEntry), null, 2));
+        return 0;
+      }
       console.log(formatTable(items));
       return 0;
     }
     if (cmd === "search") {
-      const q = positional.join(" ").toLowerCase();
-      const items = REGISTRY.templates.filter((t) =>
-        [t.id, t.name, t.prefix, t.short_prefix || "", t.description, ...(t.tags || [])]
-          .join(" ")
-          .toLowerCase()
-          .includes(q)
-      );
+      const items = searchTemplates(positional.join(" "));
+      if (flags.json) {
+        console.log(JSON.stringify(items.map(serializeTemplateEntry), null, 2));
+        return 0;
+      }
       console.log(formatTable(items));
       return 0;
     }
     if (cmd === "get") return cmdGet(positional, flags);
+    if (cmd === "info") return cmdInfo(positional);
+    if (cmd === "open") return cmdOpen(positional, flags);
     if (cmd === "new") return cmdNew(positional, flags);
+    if (cmd === "listen") return await cmdListen(flags);
     if (cmd === "run") return cmdRun(positional, flags);
     if (cmd === "stress") return cmdStress(flags);
     if (cmd === "snippets") {
@@ -644,4 +1138,4 @@ function main() {
   }
 }
 
-process.exit(main());
+process.exit(await main());

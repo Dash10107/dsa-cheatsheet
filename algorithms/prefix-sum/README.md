@@ -28,6 +28,21 @@ To find the sum of elements from index `L` to `R` (inclusive), you can use the p
 
 ---
 
+### ⚠️ Common Pitfalls & Edge Cases
+
+* **Off-by-one indexing:** Without a leading zero, `P[L-1]` is invalid when `L = 0`. Use a prefix array of size `n + 1` with `pref[0] = 0` and construct it using `pref[i+1] = pref[i] + A[i]`. The sum of a 0-based inclusive range `[L, R]` then becomes `pref[R+1] - pref[L]`.
+
+* **Integer overflow:** Summing `10^5` elements of value `10^9` can result in `10^14`, exceeding the 32-bit integer limit. Use `long long` in C++ or `long` in Java for prefix sums.
+
+* **Divisor zero:** The divisible-subarray count requires a nonzero divisor, even for an empty input. To count subarrays whose sum is zero, use the exact-sum helper with target zero instead.
+
+* **Missing hashmap initialization:** When counting subarrays with sum equal to `K`, initialize the frequency map with `{0: 1}` to account for subarrays starting at index `0`. Query the map before updating it to avoid counting empty subarrays when `K = 0`.
+
+* **Double subtraction in 2D prefix sums:** Subtracting the top and left regions removes their overlapping top-left region twice. Add it back once using the inclusion-exclusion principle.
+* **Empty matrices:** With zero rows or zero columns, the 2D builder returns an empty table. Construction of `NumMatrix` also succeeds. A rectangle query then raises `ValueError` in Python, `std::invalid_argument` in C++, or `IllegalArgumentException` in Java.
+
+---
+
 ## 🔥 LeetCode Problems
 
 ### Easy

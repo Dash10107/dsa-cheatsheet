@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
+import math
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
+
+PYPY_MISSING_HINT = (
+    "[pypy] pypy3 not found on PATH; running with CPython instead (timings will be slower).\n"
+    "Install PyPy 3 from https://pypy.org/download.html "
+    "(or: `brew install pypy3`, `sudo apt install pypy3`, `conda install -c conda-forge pypy`).\n"
+    "Run `dsa doctor` to check your setup."
+)
 
 
 def _normalize(text: str) -> str:
@@ -25,6 +33,10 @@ def run_solution(
     Compile (if C++/Java) and execute a contest solution against stdin or `input.txt`,
     printing elapsed time in milliseconds and optional PASS/FAIL diff against `expected.txt`.
     """
+    if not math.isfinite(timeout) or timeout <= 0:
+        print(f"Invalid --timeout value '{timeout}'. Must be a positive number of seconds.", file=sys.stderr)
+        return 1
+
     if not file_path.exists():
         print(f"File not found: {file_path}", file=sys.stderr)
         return 1
@@ -48,7 +60,13 @@ def run_solution(
     with tempfile.TemporaryDirectory(prefix="dsa_run_") as tmpdir:
         tmp = Path(tmpdir)
         if ext == ".py":
-            interpreter = "pypy3" if (use_pypy and shutil.which("pypy3")) else sys.executable
+            interpreter = sys.executable
+            if use_pypy:
+                pypy = shutil.which("pypy3")
+                if pypy:
+                    interpreter = pypy
+                else:
+                    print(PYPY_MISSING_HINT, file=sys.stderr)
             run_cmd = [interpreter, str(file_path)]
         elif ext in {".cpp", ".cc", ".cxx"}:
             compiler = shutil.which("g++") or shutil.which("clang++")

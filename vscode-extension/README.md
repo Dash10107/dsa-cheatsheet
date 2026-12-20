@@ -8,7 +8,8 @@ The templates come from [dsa-cheatsheet](https://github.com/Dash10107/dsa-cheats
 
 ## Usage
 
-Open a Python, C++ or Java file, type a trigger and press `Tab` (or pick it from the suggestion list).
+1. **Command Palette (no triggers to memorize):** Press `Cmd+Shift+P` (`Ctrl+Shift+P` on Windows/Linux) and run **`DSA: Search & Insert Template`**. Fuzzy-search any template by name, prefix, or language (your active editor language is prioritized automatically) and press `Enter` to insert it at your cursor.
+2. **Inline Triggers:** Open a Python, C++ or Java file, type a short trigger below, and press `Tab` (or pick it from the suggestion list).
 
 | Trigger | Inserts | Languages |
 | :--- | :--- | :--- |
@@ -46,6 +47,6 @@ If you previously installed the snippets with `dsa setup`, run `dsa snippets uni
 
 ## About this extension
 
-- It only adds snippets. It contains no code, runs nothing in the background and makes no network requests.
+- Lightweight and zero-dependency: activates lazily only when you run a command, runs nothing in the background, and makes no network requests.
 - Found a bug in a template? Please [open an issue](https://github.com/Dash10107/dsa-cheatsheet/issues/new/choose) with a failing input.
 - MIT licensed. You can use the templates in contest submissions, projects and courses.

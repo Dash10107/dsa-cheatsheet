@@ -36,6 +36,9 @@
 - name: "lang:java"
   color: b07219
   description: Java templates or Java ports
+- name: "lang:typescript"
+  color: 3178c6
+  description: TypeScript or JavaScript (VS Code extension, Node CLI)
 
 # Area
 - name: "area:data-structures"
@@ -56,3 +59,9 @@
 - name: "area:docs"
   color: 1d76db
   description: Root README, governance docs, and documentation site
+- name: "area:vscode-extension"
+  color: 007acc
+  description: VS Code / Open VSX extension commands, settings, and packaging
+- name: "area:cli"
+  color: 0e8a16
+  description: Zero-dependency Python (dsa_cli) and Node (bin/dsa.mjs) CLI

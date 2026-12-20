@@ -9,6 +9,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Java graph algorithms template with shortest paths, topological sorting, MST, SCC, and bridge detection (#24).
+- Add a Java prefix trie and binary XOR trie template (#12).
+
+### Fixed
+- Handle zero rows or columns in the Python, C++ and Java 2D prefix-sum templates and reject queries on empty matrices (#252).
+- Reject zero divisors in the prefix-sum subarray counters, and expose the same count in Python (#254).
+- Use 64-bit prefix sums and result counts in the C++ and Java divisible-subarray counters.
+- Fix int overflow in the Java binary search template's median, k-th smallest (an infinite loop) and k closest methods, reject the median of two empty arrays, and add always-on edge-case checks (#159).
+- Report the command and case on stress tester timeouts and save the input when the solution times out (#242).
+- Return zero for non-positive window sizes in the Python sliding window template and cover all four helpers with boundary tests (#193).
+- Fix unsigned underflow in the C++ threeSum template for inputs with fewer than three elements (#152).
+- Fix incorrect next greater element results in the C++ monotonic queue template (#213).
+
+## [0.1.5] - 2026-12-13
+
+### Added
+- Interactive VS Code Command Palette action **`DSA: Search & Insert Template`** (`vscode-extension/extension.js`) to fuzzy-search all 73 Python, C++20, and Java templates with active-language prioritization and snippet tab-stop insertion (#128, #226).
+- Unit and randomized differential tests for every function in `algorithms/binary-search/template.py` (#207, @pkray2012), `data-structures/linked-list/template.py` (#205, @YJuDeAd), `data-structures/hashmap/template.py` (#206, @YJuDeAd), and `data-structures/disjoint-set/template.py` (#209, @veeda241).
+- Common pitfalls sections for `algorithms/monotonic-stack/README.md` and `algorithms/monotonic-queue/README.md` (#208, @8Ashwinee).
+- Upgraded contributor bots (`PR Title Lint`, `Welcome Contributors`, `PR Coordinator & CI Helper`, and `/help` in `/take`) removing `pull_request_target` startup failures and adding automated `build_registry.py` CI hints (#210), plus Node 24-native GitHub Actions (#226).
+
+### Fixed
+- Edge cases in `algorithms/binary-search/template.py`: `find_peak_element([])` returns `-1` instead of index `0`, `find_minimum_rotated([])` and `sqrt_binary_search` on a negative number raise `ValueError`, and docstrings clarify preconditions (#207, @pkray2012).
+- Explicit `strict=False` on `zip(...)` in `data-structures/disjoint-set/template.py` (#209, @veeda241).
+
+## [0.1.4] - 2026-12-12
+
+### Added
+- Competitive Companion listener (`dsa listen` in Python and Node CLIs) to auto-import problems and sample test cases directly from Codeforces, AtCoder, CSES, and LeetCode (#182, @YJuDeAd).
+- Comprehensive unit & randomized test suites for `arrays/implementation.py` (#181), `dp/framework.py` (#180), `utils/*` (#179), `divide-and-conquer` (#183), `bst` (#184), `dp` (#185), `dfs-bfs` (#186), `queue` (#189), and `monotonic-queue` (#190) (@YJuDeAd).
+- Java edge-case self-tests for `data-structures/binary-tree/Template.java` (#188, @jay23606).
+- Time & space complexity tables in `algorithms/dfs-bfs/README.md` and `algorithms/dp/README.md` (#178, @flaviomartil), plus Common Pitfalls & Edge Cases in `algorithms/backtracking/README.md` (#187, @8Ashwinee).
+
+### Fixed
+- Boundary and edge-case bugs uncovered by the new test suites in `data-structures/arrays/implementation.py`, `algorithms/dp/framework.py`, `algorithms/dfs-bfs/template.py`, `data-structures/queue/template.py`, `algorithms/monotonic-queue/template.py`, and `utils/*.py` (#179–#190, @YJuDeAd).
+
+## [0.1.3] - 2026-12-11
+
+### Added
+- Interactive beginner setup wizard `dsa init` (Python and Node CLIs) to configure default language, VS Code snippets, and a practice workspace in one step (#140, @etolip).
+- Comprehensive unit tests for Python stack (#102, @Weverton-Correia), binary tree (#104, @TheNinoDev), backtracking (#105, @loveyadav8478-blip), and greedy (#141, @8Ashwinee) templates.
+- Common pitfalls and edge-cases guide for `algorithms/greedy/README.md` (#103, @8Ashwinee).
+- Index READMEs for `data-structures/` and `algorithms/`, per-topic CLI/VS Code tips across handbook pages, live download badges, Contributors grid, and stale-claim auto-unassign automation (#106, #126).
+
+### Changed
+- `dsa run --pypy` (Python and Node CLIs) runs `.py` files with `pypy3`; when `pypy3` is not installed it now prints an install hint before falling back to CPython, instead of falling back silently (#142, @pkray2012).
+
+### Fixed
+- Implemented the stubbed `next_greater_element` in `data-structures/stack/template.py` using a monotonic stack and added unit tests in `tests/test_stack.py` (#101, @fkalsasx).
+- Replaced legacy `actions/first-interaction@v1` in `Welcome Contributors` with SHA-pinned `actions/github-script@v9` (#125).
 
 ## [0.1.2] - 2026-12-08
 
@@ -64,6 +113,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed `ZeroDivisionError` in `utils/array_utils.py` on empty arrays.
 - Fixed all 9 broken `./patterns/*` links in root `README.md` and added `patterns/README.md` redirect pointer.
 
-[Unreleased]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.5...HEAD
+[0.1.5]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.4...v0.1.5
+[0.1.4]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.3...v0.1.4
+[0.1.3]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.2...v0.1.3
+[0.1.2]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Dash10107/dsa-cheatsheet/releases/tag/v0.1.0

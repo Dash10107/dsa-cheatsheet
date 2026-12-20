@@ -61,3 +61,14 @@ Contributions and suggestions welcome to make this a complete DSA toolkit!
 3. Learn to recognize when to use these utilities
 4. Understand the mathematical principles
 5. Practice with different number ranges
+
+---
+
+## ⚠️ Common Pitfalls
+
+- **Modular inverse without checking coprimality:** `a` has an inverse modulo `m` only when `gcd(a, m) = 1`; check this first instead of assuming the extended Euclidean algorithm always yields an inverse.
+- **Negative results from `%` and extended gcd:** In languages where `%` can return a negative remainder, normalize with `((x % m) + m) % m`; likewise, extended-gcd coefficients may be negative and need the same treatment.
+- **Overflow before the modulo:** Multiplying two large residues can overflow fixed-width integers before `% m` is applied — use a wider type or reduce intermediate products.
+- **Floating-point factorials / nCr:** Factorials grow extremely fast and floats lose integer precision; prefer exact integer arithmetic, and use modular inverses (with a prime modulus) for nCr under a modulus.
+- **Bit tricks on signed / negative values:** Right-shifting or masking negative numbers behaves differently across languages; mask to the intended width (e.g. `x & 0xFFFFFFFF`) before counting bits.
+- **Edge inputs:** Test `0`, `1`, negative values, and a modulus of `1` — gcd, primality, and modular helpers often break exactly there.

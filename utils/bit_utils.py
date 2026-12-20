@@ -7,6 +7,7 @@ This module provides common bit manipulation functions for DSA and competitive p
 
 def count_set_bits(n):
     """Count the number of set bits (1s) in integer n."""
+    n = abs(n)
     count = 0
     while n:
         n &= n - 1
@@ -41,11 +42,7 @@ def highest_set_bit(n):
     """Return the value of the highest set bit in n (e.g., 12 -> 8)."""
     if n == 0:
         return 0
-    msb = 0
-    while n:
-        msb = n
-        n &= n - 1
-    return msb
+    return 1 << (abs(n).bit_length() - 1)
 
 def bit_length(n):
     """Return the number of bits needed to represent n in binary."""

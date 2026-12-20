@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from difflib import get_close_matches
 from pathlib import Path
 from typing import Any
 
@@ -92,6 +93,29 @@ def search_templates(query: str = "", category: str | None = None) -> list[dict[
                 continue
         results.append(item)
     return results
+
+
+def suggest_templates(query: str, limit: int = 5) -> list[dict[str, Any]]:
+    """Suggest templates whose IDs or prefixes are close to a misspelled query."""
+    q = query.strip().lower()
+    if not q or limit <= 0:
+        return []
+
+    aliases: dict[str, dict[str, Any]] = {}
+    for item in load_registry()["templates"]:
+        for alias in (item["id"], item["prefix"], item.get("short_prefix", "")):
+            if alias:
+                aliases.setdefault(alias.lower(), item)
+
+    matches = get_close_matches(q, list(aliases), n=limit, cutoff=0.6)
+    suggestions: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for match in matches:
+        item = aliases[match]
+        if item["id"] not in seen:
+            suggestions.append(item)
+            seen.add(item["id"])
+    return suggestions
 
 
 def strip_smoke_main(code: str, lang: str) -> str:

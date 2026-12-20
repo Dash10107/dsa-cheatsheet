@@ -16,7 +16,7 @@ def fixed_size_window(arr, k):
     Returns:
         Result based on the specific problem
     """
-    if len(arr) < k:
+    if k <= 0 or len(arr) < k:
         return 0  # or appropriate default
     
     # Calculate initial window

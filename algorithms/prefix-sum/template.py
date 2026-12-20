@@ -44,9 +44,12 @@ def build_prefix_sum_2d(matrix):
         matrix: 2D input matrix
     
     Returns:
-        2D prefix sum matrix (1-indexed)
+        2D prefix sum matrix (1-indexed), or [] if there are no cells.
     """
-    rows, cols = len(matrix), len(matrix[0])
+    rows = len(matrix)
+    cols = len(matrix[0]) if rows else 0
+    if cols == 0:
+        return []
     prefix = [[0] * (cols + 1) for _ in range(rows + 1)]
     
     for i in range(rows):
@@ -70,7 +73,9 @@ def range_sum_2d(prefix, row1, col1, row2, col2):
     Returns:
         Sum of elements in rectangle
     """
-    return (prefix[row2 + 1][col2 + 1] - 
+    if len(prefix) == 0:
+        raise ValueError("cannot query an empty matrix")
+    return (prefix[row2 + 1][col2 + 1] -
             prefix[row1][col2 + 1] - 
             prefix[row2 + 1][col1] + 
             prefix[row1][col1])
@@ -101,6 +106,21 @@ def subarray_sum_equals_k(nums, k):
         # Update count for current prefix sum
         sum_count[prefix_sum] = sum_count.get(prefix_sum, 0) + 1
     
+    return count
+
+
+def subarrays_div_by_k(nums, k):
+    """Count contiguous subarrays whose sum is divisible by a nonzero k."""
+    if k == 0:
+        raise ValueError("divisor must be nonzero")
+
+    frequencies = {0: 1}
+    remainder = count = 0
+    for num in nums:
+        remainder = (remainder + num) % k
+        previous = frequencies.get(remainder, 0)
+        count += previous
+        frequencies[remainder] = previous + 1
     return count
 
 

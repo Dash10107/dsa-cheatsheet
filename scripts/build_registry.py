@@ -95,10 +95,11 @@ CATALOG: list[dict[str, Any]] = [
         "prefix": "dsa-trie",
         "short_prefix": "trie",
         "tags": ["prefix-tree", "xor", "bitwise", "max-xor", "lazy-delete"],
-        "description": "Multiplicity Prefix Trie + flat-array Binary XOR Trie with deletion",
+        "description": "Multiplicity Prefix Trie + Binary XOR Trie with lazy deletion",
         "files": {
             "py": "data-structures/trie/template.py",
             "cpp": "data-structures/trie/template.cpp",
+            "java": "data-structures/trie/Template.java",
         },
     },
     {
@@ -138,6 +139,46 @@ CATALOG: list[dict[str, Any]] = [
         "files": {
             "py": "data-structures/segment-tree/template.py",
             "cpp": "data-structures/segment-tree/template.cpp",
+        },
+    },
+    {
+        "id": "li-chao-tree",
+        "name": "Li Chao Tree (Dynamic CHT)",
+        "category": "data-structure",
+        "prefix": "dsa-lichao",
+        "short_prefix": "lichao",
+        "tags": [
+            "li-chao",
+            "convex-hull-trick",
+            "cht",
+            "lines",
+            "dp-optimization",
+            "sparse-segment-tree",
+        ],
+        "description": "Dynamic sparse Li Chao Tree for online min/max linear function queries in O(log X)",
+        "files": {
+            "py": "data-structures/li-chao-tree/template.py",
+            "cpp": "data-structures/li-chao-tree/template.cpp",
+        },
+    },
+    {
+        "id": "hld",
+        "name": "Heavy-Light Decomposition (HLD)",
+        "category": "data-structure",
+        "prefix": "dsa-hld",
+        "short_prefix": "hld",
+        "tags": [
+            "hld",
+            "heavy-light-decomposition",
+            "tree",
+            "lca",
+            "path-queries",
+            "subtree",
+        ],
+        "description": "100% iterative Heavy-Light Decomposition with LCA, path_ranges, and subtree_range",
+        "files": {
+            "py": "data-structures/heavy-light-decomposition/template.py",
+            "cpp": "data-structures/heavy-light-decomposition/template.cpp",
         },
     },
     {

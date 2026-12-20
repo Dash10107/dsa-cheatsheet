@@ -29,6 +29,14 @@ For a greedy algorithm to guarantee a globally optimal solution, the problem mus
 
 ---
 
+## ⚠️ Common Pitfalls & Edge Cases
+
+1. **Incorrect Sorting for Activity Selection:** Sort intervals by their ending time, not their starting time. Selecting the interval that finishes earliest leaves the most room for subsequent activities and supports the greedy choice. Sorting by start time can produce fewer non-overlapping activities.
+
+2. **Assuming Every Greedy Choice Is Optimal:** A locally optimal choice does not always produce a globally optimal solution. For example, with coin denominations `{1, 3, 4}` and a target of `6`, choosing the largest coin first gives `4 + 1 + 1` (3 coins), while the optimal solution is `3 + 3` (2 coins). Verify the greedy choice property, typically using an exchange argument, before applying a greedy strategy.
+
+3. **Incorrect Handling of Equal Endpoints:** Define interval boundaries consistently when checking whether two activities overlap. For half-open intervals `[start, end)`, an activity can start when the previous one ends (`start >= last_end`). For closed intervals `[start, end]`, it must start strictly later (`start > last_end`). Handle equal endpoints according to the problem's interval convention to avoid off-by-one errors.
+
 ## 🔥 LeetCode Problems
 
 ### Easy

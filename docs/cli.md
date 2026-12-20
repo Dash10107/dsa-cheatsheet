@@ -33,16 +33,20 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 
 ---
 
-## 2. All 9 Commands at a Glance
+## 2. All 13 Commands at a Glance
 
 | Command | Example | What it does |
 | :--- | :--- | :--- |
+| **`dsa init`** | `dsa init` | Interactive beginner wizard: chooses your language (`py`/`cpp`/`java`), installs editor snippets, scaffolds `practice-1/`, and runs your first `[PASS]` check (`--non-interactive` supported). |
 | **`dsa setup`** | `dsa setup` | Auto-detects VS Code, Cursor & Windsurf and installs snippet files cleanly without touching your personal snippets. |
-| **`dsa new`** | `dsa new round-999 A B C D --lang py --stress` | Scaffolds a contest folder with fast I/O starter files (`A`–`D`), `input.txt`, and an optional stress tester. |
+| **`dsa new`** | `dsa new round-999 A B C D --lang py --expected --stress` | Scaffolds a contest folder with fast I/O starter files (`A`–`D`), `input.txt`, an optional starter `expected.txt` (`--expected` / `-e`), and an optional stress tester. |
+| **`dsa listen`** | `dsa listen --lang py --port 10043` | Listens on `http://127.0.0.1:<port>` for Competitive Companion browser extension `POST`s and scaffolds problem folders with starter code + `input1.txt`/`expected1.txt`, … |
 | **`dsa run`** | `dsa run round-999/A.cpp` | Compiles C++20 (`-std=c++20 -O2 -Wall -Wextra -DLOCAL`) or Java, feeds `input.txt`, prints runtime in ms, flags TLE, and diffs `expected.txt` if present. |
-| **`dsa list`** | `dsa list data-structure` | Lists all 30 curated templates with their IDs, VS Code triggers, and supported languages. |
-| **`dsa search`** | `dsa search xor` | Fuzzy-searches templates by algorithm name, tag, complexity keyword, or problem type. |
+| **`dsa list`** | `dsa list data-structure` | Lists all 30 curated templates with their IDs, VS Code triggers, and supported languages (`--json` supported). |
+| **`dsa search`** | `dsa search xor` | Fuzzy-searches templates by algorithm name, tag, complexity keyword, or problem type (`--json` supported). |
 | **`dsa get`** | `dsa get bit --lang cpp --copy` | Prints, copies to clipboard (`--copy`), or writes (`-o file`) a clean, `main()`-free template ready to paste into a submission. |
+| **`dsa info`** | `dsa info bit` | Displays a compact metadata summary for a template (ID, name, category, supported languages, VS Code prefix, and README link) without dumping source code. |
+| **`dsa open`** | `dsa open segtree --print` | Opens the live handbook page for a template in your browser (or prints its URL with `--print`). |
 | **`dsa snippets`** | `dsa snippets path` / `uninstall` | Inspects detected editor snippet directories or removes installed snippet files cleanly. |
 | **`dsa stress`** | `dsa stress --gen "python3 gen.py" --sol "python3 sol.py" --brute "python3 brute.py" --runs 300` | Runs the bundled differential stress tester to find minimal counterexamples against a brute-force solution. |
 | **`dsa doctor`** | `dsa doctor` | Checks compilers (`python3`, `g++`, `javac`), clipboard utilities, and snippet installation health. |
@@ -52,14 +56,18 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 ## 3. Your first contest
 
 ```bash
+# Fastest 60-second start (interactive wizard: language + snippets + practice-1/ + first [PASS] run):
+dsa init
+
 # Step 1: One-time editor snippet install (VS Code, Cursor, Windsurf)
 dsa setup
 
 # Step 2: Scaffold a new contest folder (use --lang cpp or --lang java if preferred)
+#         Add --expected (or -e) to also create a starter expected.txt matching input.txt
 dsa new cf-round-1000 A B C D --lang py
 
 # Step 3: Paste sample input into cf-round-1000/input.txt
-#         (Optional: paste expected output into cf-round-1000/expected.txt)
+#         (Optional: paste expected output into cf-round-1000/expected.txt, or pass -e above)
 
 # Step 4: Run, time in ms, and auto-check against expected.txt
 dsa run cf-round-1000/A.py
@@ -72,13 +80,124 @@ Example output from `dsa run`:
 [PASS] A.py < input.txt matched expected.txt (18.4 ms)
 ```
 
-If your answer differs from `expected.txt`, `dsa run` prints a clear side-by-side diff (`[FAIL]`) and exits non-zero. If your code hangs past `--timeout` (default `3.0` seconds), it stops cleanly with `[TLE]`.
+If your answer differs from `expected.txt`, `dsa run` prints a clear side-by-side diff (`[FAIL]`) and exits non-zero. If your code hangs past `--timeout <seconds>` (default `5.0`), it stops cleanly with `[TLE]` and exits with code `124`.
 
 ### Useful `dsa run` Flags
 
-- `--input sample2.txt` (or `-i`) — feed a custom input file instead of auto-detected `input.txt`
-- `--expected out2.txt` (or `-e`) — compare stdout against a custom expected output file
-- `--timeout 2.0` (or `-t`) — change the time limit in seconds (default `3.0`)
+- `--in sample2.txt` — feed a custom input file instead of auto-detected `input.txt`
+- `--expected out2.txt` — compare stdout against a custom expected output file
+- `--timeout <seconds>` — change the time limit in seconds (default `5.0`), e.g. `dsa run A.py --timeout 2.0`
+- `--pypy` — run `.py` files with `pypy3` instead of CPython, to check timing the way Codeforces PyPy3 submissions run (other languages ignore it)
+
+```bash
+dsa run A.py --timeout 2.0
+dsa run cf-round-1000/A.py --pypy
+```
+
+If `pypy3` is not on your `PATH`, `dsa run --pypy` prints an install hint ([pypy.org/download](https://pypy.org/download.html), `brew install pypy3`, `sudo apt install pypy3` or `conda install -c conda-forge pypy`) and runs your file with CPython instead, so the exit code is still your program's own result. `dsa doctor` shows whether `pypy3` is found. The Python and Node.js CLIs behave the same way.
+
+### Machine-Readable Output (`--json`)
+
+Both `dsa list` and `dsa search` accept `--json` (before or after positional arguments) to emit a clean JSON array to `stdout` with no banners or footers, and `[]` (exit code `0`) when no entries match:
+
+```bash
+dsa list --json
+dsa list data-structure --json
+dsa search segtree --json
+```
+
+Each entry in the JSON array has the following keys:
+
+- `id` — template identifier (e.g., `"segtree"`)
+- `name` — human-readable template title
+- `category` — template category (`"starter"`, `"data-structure"`, `"algorithm"`, or `"math"`)
+- `prefix` — primary VS Code snippet prefix (e.g., `"dsa-seg"`)
+- `languages` — sorted array of supported language keys (e.g., `["cpp", "py"]`)
+
+Example output for `dsa search segtree --json`:
+
+```json
+[
+  {
+    "id": "coord-compress",
+    "name": "Coordinate Compression",
+    "category": "math",
+    "prefix": "dsa-compress",
+    "languages": [
+      "cpp",
+      "py"
+    ]
+  },
+  {
+    "id": "segtree",
+    "name": "Segment Tree (Iterative Monoid & Lazy)",
+    "category": "data-structure",
+    "prefix": "dsa-seg",
+    "languages": [
+      "cpp",
+      "py"
+    ]
+  }
+]
+```
+
+### Template Metadata (`dsa info`)
+
+Use `dsa info <template>` to inspect a template's metadata without printing its source code:
+
+```bash
+dsa info fenwick
+```
+
+It displays:
+
+- `ID` — template identifier
+- `Name` — human-readable template title
+- `Category` — template category (`starter`, `data-structure`, `algorithm`, or `math`)
+- `Languages` — supported language keys
+- `Prefix` — VS Code snippet prefix (and short alias, if any)
+- `README` — link to the template's documentation README
+
+```text
+ID:         fenwick
+Name:       Fenwick Tree (BIT & RangeFenwick)
+Category:   data-structure
+Languages:  cpp, py
+Prefix:     dsa-bit (short: bit)
+README:     https://github.com/Dash10107/dsa-cheatsheet/blob/main/data-structures/fenwick-tree/README.md
+```
+
+### Opening Handbook Docs (`dsa open`)
+
+Use `dsa open <id-or-prefix>` to jump directly to a template's live handbook page on GitHub Pages, or pass `--print` to print the URL without launching a browser:
+
+```bash
+dsa open segtree
+dsa open segtree --print
+dsa open bit --print
+```
+
+Example output for `dsa open segtree --print`:
+
+```text
+https://dash10107.github.io/dsa-cheatsheet/data-structures/segment-tree/
+```
+
+Both exact template IDs (e.g. `segtree`, `coord-compress`) and unambiguous prefixes/aliases (e.g. `bit`, `dsa-seg`) are supported. Unknown or ambiguous queries exit with status `1` and print suggestions to `stderr`.
+
+### Competitive Companion Integration (`dsa listen`)
+
+```bash
+dsa listen --lang py [--port 10043] [--dir .] [--fast] [--force]
+```
+
+Start `dsa listen` in your contest directory, then click the **Competitive Companion** browser extension on any Codeforces, AtCoder, or CSES problem page. For each incoming problem payload, `dsa listen` creates a kebab-case folder (e.g. `a-two-sum/`), scaffolds `solution.py` / `solution.cpp` / `Main.java`, writes 1-indexed `input1.txt` / `expected1.txt`, `input2.txt` / `expected2.txt`, …, and keeps listening until you press `Ctrl+C`.
+
+You can then test any sample immediately with `dsa run`:
+
+```bash
+dsa run a-two-sum/solution.py --in a-two-sum/input1.txt --expected a-two-sum/expected1.txt
+```
 
 ---
 

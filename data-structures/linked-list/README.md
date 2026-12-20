@@ -1,6 +1,7 @@
 # Linked List Data Structure
 
 > **Templates:** [Python (`template.py`)](./template.py) · [C++20 (`template.cpp`)](./template.cpp) · [Java (`Template.java`)](./Template.java)
+> **Fast setup:** Install [**DSA Templates** for VS Code](https://marketplace.visualstudio.com/items?itemName=dash10107.dsa-templates) (`ext install dash10107.dsa-templates`) or the CLI (`pip install dsa-templates` · `npx dsa-templates setup`).
 
 A Linked List chains dynamically allocated nodes via `next` (and optionally `prev`) pointers, enabling $O(1)$ splice/delete once a node pointer is known—most famously paired with a HashMap in **LRU / LFU Cache** designs.
 

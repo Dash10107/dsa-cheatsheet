@@ -2,11 +2,15 @@
 Command-line interface for `dsa-templates` (`dsa` / `dsa-templates`).
 
 Designed for beginners, First-Year Engineers (FEs), and competitive programmers:
+- `dsa init`        Interactive 60-second beginner setup wizard
 - `dsa setup`       One-command VS Code / Cursor / Windsurf snippet setup + quick cheat card
 - `dsa new`         Scaffold a contest folder (A.py, B.py, C.py, D.py, input.txt)
+- `dsa listen`      Listen for Competitive Companion browser extension POSTs
 - `dsa list`        Browse all available templates and VS Code prefixes
 - `dsa search`      Search templates by keyword or tag (e.g., `dsa search xor`)
 - `dsa get`         Print, copy (`--copy`), or write (`-o`) any template
+- `dsa info`        Show compact metadata and README link for a template
+- `dsa open`        Open (or `--print`) the live handbook page for a template
 - `dsa snippets`    Install, uninstall, or inspect VS Code snippet paths
 - `dsa stress`      Run the bundled differential stress tester
 - `dsa doctor`      Check compilers, Python, editors, and snippet installation status
@@ -15,20 +19,25 @@ Designed for beginners, First-Year Engineers (FEs), and competitive programmers:
 from __future__ import annotations
 
 import argparse
+import json
 import platform
 import shutil
 import subprocess
 import sys
+import webbrowser
 from pathlib import Path
 
 from dsa_cli import __version__
 from dsa_cli.catalog import (
     find_template,
     get_asset_root,
+    load_registry,
     normalize_lang,
     read_template_code,
     search_templates,
+    suggest_templates,
 )
+from dsa_cli.listen import DEFAULT_PORT, run_listener
 from dsa_cli.runner import run_solution
 from dsa_cli.scaffold import scaffold_contest
 from dsa_cli.snippets import (
@@ -37,6 +46,8 @@ from dsa_cli.snippets import (
     install_snippets,
     uninstall_snippets,
 )
+
+DOCS_BASE_URL = "https://dash10107.github.io/dsa-cheatsheet"
 
 CHEAT_CARD = """
 Quick-Start VS Code Cheat Card (type prefix + Tab):
@@ -72,6 +83,21 @@ def copy_to_clipboard(text: str) -> bool:
             if proc.returncode == 0:
                 return True
     return False
+
+
+def _serialize_template_entry(item: dict) -> dict:
+    return {
+        "id": item["id"],
+        "name": item["name"],
+        "category": item["category"],
+        "prefix": item["prefix"],
+        "languages": sorted(item.get("files", {}).keys()),
+    }
+
+
+def _print_json_entries(items: list[dict]) -> None:
+    payload = [_serialize_template_entry(item) for item in items]
+    print(json.dumps(payload, indent=2, ensure_ascii=False))
 
 
 def format_table(items: list[dict]) -> str:
@@ -110,6 +136,9 @@ def cmd_setup(args: argparse.Namespace) -> int:
 
 def cmd_list(args: argparse.Namespace) -> int:
     items = search_templates(category=args.category)
+    if args.json:
+        _print_json_entries(items)
+        return 0
     print(format_table(items))
     print(f"\nTotal: {len(items)} templates. Run `dsa get <id> --lang py --copy` to grab any template.")
     return 0
@@ -118,17 +147,68 @@ def cmd_list(args: argparse.Namespace) -> int:
 def cmd_search(args: argparse.Namespace) -> int:
     query = " ".join(args.query)
     items = search_templates(query=query)
+    if args.json:
+        _print_json_entries(items)
+        return 0
     print(format_table(items))
     return 0
 
 
+def _resolve_template_or_error(name: str) -> dict | None:
+    item = find_template(name)
+    if item is not None:
+        return item
+    suggestions = search_templates(query=name)
+    if not suggestions:
+        suggestions = suggest_templates(name)
+    print(f"Template '{name}' not found.", file=sys.stderr)
+    if suggestions:
+        print("Did you mean:", ", ".join(s["id"] for s in suggestions[:5]), file=sys.stderr)
+    return None
+
+
+def _get_readme_rel_path(item: dict, root: Path) -> str:
+    readme = item.get("readme")
+    if isinstance(readme, str) and readme.strip():
+        return readme.strip()
+
+    files = item.get("files", {})
+    if files:
+        first_file = next(iter(files.values()))
+        parent = Path(first_file).parent
+        for candidate in (parent / "README.md", parent.parent / "README.md"):
+            if (root / candidate).exists():
+                return candidate.as_posix()
+
+    return "README.md"
+
+
+def _get_readme_link(item: dict, registry: dict, root: Path) -> str:
+    repo = str(registry.get("repository", "")).rstrip("/")
+    rel = _get_readme_rel_path(item, root)
+    if rel.startswith(("http://", "https://")):
+        return rel
+    return f"{repo}/blob/main/{rel.lstrip('/')}" if repo else rel
+
+
+def _get_docs_url(item: dict, root: Path) -> str:
+    rel = _get_readme_rel_path(item, root)
+    if rel.startswith(("http://", "https://")):
+        return rel
+    clean = rel.lstrip("/")
+    if clean == "README.md":
+        return f"{DOCS_BASE_URL}/"
+    if clean.endswith("/README.md"):
+        clean = clean[: -len("/README.md")]
+    elif clean.endswith(".md"):
+        clean = clean[:-3]
+    clean = clean.strip("/")
+    return f"{DOCS_BASE_URL}/{clean}/" if clean else f"{DOCS_BASE_URL}/"
+
+
 def cmd_get(args: argparse.Namespace) -> int:
-    item = find_template(args.name)
+    item = _resolve_template_or_error(args.name)
     if item is None:
-        suggestions = search_templates(query=args.name)
-        print(f"Template '{args.name}' not found.", file=sys.stderr)
-        if suggestions:
-            print("Did you mean:", ", ".join(s["id"] for s in suggestions[:5]), file=sys.stderr)
         return 1
 
     try:
@@ -154,6 +234,46 @@ def cmd_get(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_info(args: argparse.Namespace) -> int:
+    item = _resolve_template_or_error(args.name)
+    if item is None:
+        return 1
+
+    registry = load_registry()
+    root = get_asset_root()
+    langs = ", ".join(sorted(item.get("files", {}).keys()))
+    short_prefix = item.get("short_prefix", "")
+    prefix_str = f"{item['prefix']} (short: {short_prefix})" if short_prefix else item["prefix"]
+    readme_link = _get_readme_link(item, registry, root)
+
+    print(f"ID:         {item['id']}")
+    print(f"Name:       {item['name']}")
+    print(f"Category:   {item['category']}")
+    print(f"Languages:  {langs}")
+    print(f"Prefix:     {prefix_str}")
+    print(f"README:     {readme_link}")
+    return 0
+
+
+def cmd_open(args: argparse.Namespace) -> int:
+    item = _resolve_template_or_error(args.name)
+    if item is None:
+        return 1
+
+    url = _get_docs_url(item, get_asset_root())
+    print(url)
+    if args.print_url:
+        return 0
+
+    if not webbrowser.open(url):
+        print(
+            "Could not open a browser automatically; open the URL above manually.",
+            file=sys.stderr,
+        )
+        return 1
+    return 0
+
+
 def cmd_new(args: argparse.Namespace) -> int:
     created = scaffold_contest(
         contest_dir=Path(args.folder),
@@ -161,6 +281,7 @@ def cmd_new(args: argparse.Namespace) -> int:
         lang=args.lang,
         fast_py=args.fast,
         include_stress=args.stress,
+        include_expected=args.expected,
         force=args.force,
     )
     if not created:
@@ -227,6 +348,20 @@ def cmd_run(args: argparse.Namespace) -> int:
     )
 
 
+def cmd_listen(args: argparse.Namespace) -> int:
+    try:
+        return run_listener(
+            port=args.port,
+            base_dir=Path(args.dir) if args.dir else None,
+            lang=args.lang,
+            fast_py=args.fast,
+            force=args.force,
+        )
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+
+
 def cmd_doctor(_args: argparse.Namespace) -> int:
     print(f"dsa-templates v{__version__} environment check\n")
     tools = [
@@ -253,14 +388,125 @@ def cmd_doctor(_args: argparse.Namespace) -> int:
     return 0
 
 
+def _prompt_choice(prompt: str, default: str) -> str:
+    try:
+        raw = input(prompt).strip()
+    except EOFError:
+        return default
+    return raw if raw else default
+
+
+def _prompt_yes_no(prompt: str, default: bool = True) -> bool:
+    while True:
+        try:
+            raw = input(prompt).strip().lower()
+        except EOFError:
+            return default
+        if not raw:
+            return default
+        if raw in ("y", "yes"):
+            return True
+        if raw in ("n", "no"):
+            return False
+        print("Please enter 'y' or 'n'.")
+
+
+def cmd_init(args: argparse.Namespace) -> int:
+    try:
+        default_lang = normalize_lang(args.lang or "py")
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+
+    if args.non_interactive:
+        lang = default_lang
+        install_snips = not args.no_snippets
+        create_practice = not args.no_practice
+    else:
+        print("Welcome to dsa-templates! Let's get you set up in 3 quick steps.\n")
+        while True:
+            raw_lang = _prompt_choice(
+                f"1/3 Preferred language (py / cpp / java) [{default_lang}]: ",
+                default_lang,
+            )
+            try:
+                lang = normalize_lang(raw_lang)
+                break
+            except ValueError as exc:
+                print(f"{exc} Please try again.")
+
+        install_snips = _prompt_yes_no(
+            "2/3 Install VS Code / Cursor / Windsurf snippets now? [Y/n]: ",
+            default=True,
+        )
+        create_practice = _prompt_yes_no(
+            f"3/3 Create sample {args.folder}/ folder and run a first test? [Y/n]: ",
+            default=True,
+        )
+        print()
+
+    if install_snips:
+        setup_args = argparse.Namespace(
+            lang="all",
+            editor=args.editor,
+            dir=args.dir,
+            prefix_only=False,
+        )
+        rc = cmd_setup(setup_args)
+        if rc != 0:
+            return rc
+        print()
+
+    if create_practice:
+        practice_dir = Path(args.folder)
+        ext = {"py": ".py", "cpp": ".cpp", "java": ".java"}[lang]
+        created = scaffold_contest(
+            contest_dir=practice_dir,
+            problems=["A"],
+            lang=lang,
+            fast_py=False,
+            include_stress=False,
+            force=args.force,
+        )
+        exp_file = practice_dir / "expected.txt"
+        if not exp_file.exists() or args.force:
+            exp_file.write_text("6\n", encoding="utf-8")
+            created.append(exp_file)
+
+        print(f"Scaffolded sample workspace in {args.folder}/:")
+        for p in created:
+            print(f"  + {p}")
+
+        target_file = practice_dir / f"A{ext}"
+        if lang == "cpp" and not (shutil.which("g++") or shutil.which("clang++")):
+            print(
+                f"Note: C++ compiler (g++/clang++) not found locally — install one and run `dsa run {target_file}` (check with `dsa doctor`)."
+            )
+            return 0
+        if lang == "java" and not shutil.which("javac"):
+            print(
+                f"Note: Java compiler (javac) not found locally — install JDK 17+ and run `dsa run {target_file}` (check with `dsa doctor`)."
+            )
+            return 0
+
+        print(f"\nRunning your first test (`dsa run {target_file}`)...")
+        return run_solution(file_path=target_file)
+
+    if not install_snips:
+        print("Setup complete! Run `dsa --help` anytime to explore commands.")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="dsa",
         description="Beginner-friendly CLI & VS Code snippet manager for DSA & Competitive Programming.",
         epilog=(
             "Quick start for beginners:\n"
+            "  dsa init                               Interactive 60-second beginner setup wizard\n"
             "  dsa setup                              Install VS Code / Cursor / Windsurf snippets\n"
             "  dsa new round-1 A B C D --lang py      Scaffold contest files + input.txt\n"
+            "  dsa listen --lang py                   Listen for Competitive Companion problems\n"
             "  dsa run round-1/A.py                   Compile (if C++/Java), run with input.txt, time in ms\n"
             "  dsa get bit --lang cpp --copy          Copy clean Fenwick Tree to clipboard\n"
         ),
@@ -268,6 +514,31 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("-V", "--version", action="version", version=f"dsa-templates {__version__}")
     sub = parser.add_subparsers(dest="command")
+
+    # init
+    p_init = sub.add_parser(
+        "init", help="Interactive beginner wizard (language, snippets, sample practice-1/, first run)"
+    )
+    p_init.add_argument(
+        "--non-interactive",
+        action="store_true",
+        help="Skip interactive prompts and use defaults or provided flags",
+    )
+    p_init.add_argument(
+        "-l", "--lang", default=None, help="Preferred language: py, cpp, java (default: py)"
+    )
+    p_init.add_argument(
+        "--editor",
+        default="auto",
+        choices=("auto", "vscode", "cursor", "windsurf", "insiders", "local"),
+        help="Target editor for snippets (default: auto)",
+    )
+    p_init.add_argument("--dir", help="Install snippets into an explicit directory path")
+    p_init.add_argument("--folder", default="practice-1", help="Sample practice folder name (default: practice-1)")
+    p_init.add_argument("--no-snippets", action="store_true", help="Skip snippet installation in non-interactive mode")
+    p_init.add_argument("--no-practice", action="store_true", help="Skip sample folder creation in non-interactive mode")
+    p_init.add_argument("-f", "--force", action="store_true", help="Overwrite existing practice files")
+    p_init.set_defaults(func=cmd_init)
 
     # setup
     p_setup = sub.add_parser("setup", help="One-command VS Code / Cursor / Windsurf snippet setup")
@@ -299,11 +570,21 @@ def build_parser() -> argparse.ArgumentParser:
         choices=("starter", "data-structure", "algorithm", "math"),
         help="Optional category filter",
     )
+    p_list.add_argument(
+        "--json",
+        action="store_true",
+        help="Output matching templates as a JSON array",
+    )
     p_list.set_defaults(func=cmd_list)
 
     # search
     p_search = sub.add_parser("search", help="Search templates by keyword or tag")
     p_search.add_argument("query", nargs="+", help="Search keywords (e.g. xor, median, lca)")
+    p_search.add_argument(
+        "--json",
+        action="store_true",
+        help="Output matching templates as a JSON array",
+    )
     p_search.set_defaults(func=cmd_search)
 
     # get
@@ -315,6 +596,22 @@ def build_parser() -> argparse.ArgumentParser:
     p_get.add_argument("--full", action="store_true", help="Include smoke-test main() block")
     p_get.set_defaults(func=cmd_get)
 
+    # info
+    p_info = sub.add_parser("info", help="Show compact metadata and README link for a template")
+    p_info.add_argument("name", help="Template ID, prefix, or short alias (e.g. fenwick, bit, sl, lca)")
+    p_info.set_defaults(func=cmd_info)
+
+    # open
+    p_open = sub.add_parser("open", help="Open the live handbook page for a template in your browser")
+    p_open.add_argument("name", help="Template ID, prefix, or short alias (e.g. segtree, bit, sl, lca)")
+    p_open.add_argument(
+        "--print",
+        dest="print_url",
+        action="store_true",
+        help="Print the handbook URL without launching a browser",
+    )
+    p_open.set_defaults(func=cmd_open)
+
     # new
     p_new = sub.add_parser("new", help="Scaffold a contest folder (e.g. `dsa new round-999 A B C D`)")
     p_new.add_argument("folder", help="Contest directory name to create")
@@ -322,6 +619,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_new.add_argument("-l", "--lang", default="py", help="Language: py, cpp, java (default: py)")
     p_new.add_argument("--fast", action="store_true", help="Use full bulk fast-IO + @bootstrap Python starter")
     p_new.add_argument("--stress", action="store_true", help="Also copy stress_test.py into the folder")
+    p_new.add_argument(
+        "-e",
+        "--expected",
+        action="store_true",
+        help="Also create a starter expected.txt matching the default input.txt sample",
+    )
     p_new.add_argument("-f", "--force", action="store_true", help="Overwrite existing files")
     p_new.set_defaults(func=cmd_new)
 
@@ -353,13 +656,41 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("file", help="Solution file (.py, .cpp, .java)")
     p_run.add_argument("--in", dest="input_file", help="Input file (default: sibling input.txt if present)")
     p_run.add_argument("--expected", help="Expected output file for PASS/FAIL diff (default: sibling expected.txt)")
-    p_run.add_argument("--pypy", action="store_true", help="Prefer pypy3 when running .py files")
+    p_run.add_argument(
+        "--pypy",
+        action="store_true",
+        help="Run .py files with pypy3 (falls back to CPython with an install hint if pypy3 is missing)",
+    )
     p_run.add_argument("--timeout", type=float, default=5.0, help="Execution timeout in seconds (default: 5.0)")
     p_run.set_defaults(func=cmd_run)
 
     # doctor
     p_doc = sub.add_parser("doctor", help="Check compilers, editors, and snippet setup")
     p_doc.set_defaults(func=cmd_doctor)
+
+    # listen
+    p_listen = sub.add_parser(
+        "listen",
+        help="Listen for Competitive Companion JSON POSTs and scaffold problem folders",
+    )
+    p_listen.add_argument("-l", "--lang", default="py", help="Language: py, cpp, java (default: py)")
+    p_listen.add_argument(
+        "--port",
+        type=int,
+        default=DEFAULT_PORT,
+        help=f"Port to listen on (default: {DEFAULT_PORT})",
+    )
+    p_listen.add_argument(
+        "--dir",
+        help="Output base directory for problem folders (default: current directory)",
+    )
+    p_listen.add_argument(
+        "--fast",
+        action="store_true",
+        help="Use full bulk fast-IO + @bootstrap Python starter",
+    )
+    p_listen.add_argument("-f", "--force", action="store_true", help="Overwrite existing files")
+    p_listen.set_defaults(func=cmd_listen)
 
     return parser
 

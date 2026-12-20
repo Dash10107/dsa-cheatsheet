@@ -37,3 +37,12 @@ This process ensures that the element at the front of the queue is always the mi
 - [Delivering Boxes from Storage to Ports](https://leetcode.com/problems/delivering-boxes-from-storage-to-ports/)
 
 💬 **Discussion**: [LeetCode Monotonic Queue Guide](https://leetcode.com/discuss/general-discussion/657507/)
+---
+
+## Common Pitfalls & Edge Cases
+
+1. **Store indices, not values:** Store array indices in the deque rather than values. Indices provide access to the original elements and allow expired elements to be removed correctly.
+
+2. **Incorrect window expiry:** For a sliding window of size `k`, remove indices from the front while `dq[0] <= i - k`. This ensures elements outside the current window are discarded.
+
+3. **Handling duplicate elements:** The comparison used when removing elements from the back determines which equal element is retained. For a decreasing deque used for maximums, use `<=` to retain the latest equal maximum, or `<` to retain the earlier one. Choose based on the problem's requirements.

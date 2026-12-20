@@ -2,6 +2,44 @@
 
 A Segment Tree maintains any associative aggregate over array intervals in $O(\log N)$ per update and query—even when the operation is **non-invertible** (`min`, `max`, `gcd`) or **non-commutative** (maximum subarray sum, matrix products, modular prefix counts as in LC 3525).
 
+## Visual Diagram (Iterative 1-Indexed Layout)
+
+```text
+Iterative 1-indexed Segment Tree (tree[1..2*size-1], tree[0] unused)
+Example: arr = [2, 1, 5, 3, 4], merge = min, identity = INF  (size = 8)
+
+                               [1]
+                            min = 1
+                +---------------+---------------+
+                |                               |
+               [2]                             [3]
+            min = 1                         min = 4
+        +-------+-------+               +-------+-------+
+        |               |               |               |
+       [4]             [5]             [6]             [7]
+    min = 1         min = 3         min = 4        min = INF
+    +---+---+       +---+---+       +---+---+       +---+---+
+    |       |       |       |       |       |       |       |
+   [8]     [9]    [10]    [11]    [12]    [13]    [14]    [15]
+    2       1       5       3       4      INF     INF     INF
+  a[0]    a[1]    a[2]    a[3]    a[4]    (pad)   (pad)   (pad)
+
+Flat array layout (parent(i) = i >> 1, children(i) = 2*i and 2*i + 1):
+  idx :   0  |  1    2    3    4    5    6    7  |  8   9  10  11  12  13   14   15
+  val :  [-] |  1    1    4    1    3    4   INF |  2   1   5   3   4  INF  INF  INF
+                ^                                   ^
+              root                               a[0..4] + identity padding
+
+Bottom-up query(left=1, right=4) -> [l_idx, r_idx] = [9, 12]:
+  step 1: l=9  (odd)  -> res_l = merge(res_l, tree[9]),  l = 10   (covers a[1])
+          r=12 (even) -> res_r = merge(tree[12], res_r), r = 11   (covers a[4])
+          shift: l = 10 >> 1 = 5, r = 11 >> 1 = 5
+  step 2: l=5  (odd)  -> res_l = merge(res_l, tree[5]),  l = 6    (covers a[2..3])
+          r=5  (odd)  -> skip
+          shift: l = 6 >> 1 = 3,  r = 5 >> 1 = 2  -> stop (l > r)
+  return merge(res_l, res_r) = merge(merge(tree[9], tree[5]), tree[12]) = 1
+```
+
 ## When to Use (Recognition Signals)
 
 - **Point update + non-invertible range query** (`min`, `max`, `gcd`, max subarray sum, custom monoid) → **`IterativeSegmentTree`** (2–3× faster than recursive, zero stack overhead).

@@ -72,12 +72,29 @@ public class {class_name} {{
 '''
 
 
+EXT_MAP = {"py": ".py", "cpp": ".cpp", "java": ".java"}
+
+
+def get_starter_content(lang: str, fast_py: bool = False, class_name: str = "Main") -> str:
+    """Return starter template content for the normalized language."""
+    norm = normalize_lang(lang)
+    root = get_asset_root()
+    if norm == "py":
+        if fast_py:
+            return (root / "cp-kit" / "templates" / "starter_fast_io.py").read_text(encoding="utf-8")
+        return BEGINNER_PY_STARTER
+    if norm == "cpp":
+        return (root / "cp-kit" / "templates" / "starter_cpp20.cpp").read_text(encoding="utf-8")
+    return BEGINNER_JAVA_STARTER.format(class_name=class_name)
+
+
 def scaffold_contest(
     contest_dir: Path,
     problems: list[str] | None = None,
     lang: str = "py",
     fast_py: bool = False,
     include_stress: bool = False,
+    include_expected: bool = False,
     force: bool = False,
 ) -> list[Path]:
     """Create a clean contest directory with ready-to-run starter files and input.txt."""
@@ -87,19 +104,8 @@ def scaffold_contest(
     root = get_asset_root()
     created: list[Path] = []
 
-    ext_map = {"py": ".py", "cpp": ".cpp", "java": ".java"}
-    ext = ext_map[norm]
-
-    if norm == "py":
-        starter = (
-            (root / "cp-kit" / "templates" / "starter_fast_io.py").read_text(encoding="utf-8")
-            if fast_py
-            else BEGINNER_PY_STARTER
-        )
-    elif norm == "cpp":
-        starter = (root / "cp-kit" / "templates" / "starter_cpp20.cpp").read_text(encoding="utf-8")
-    else:
-        starter = ""
+    ext = EXT_MAP[norm]
+    starter = "" if norm == "java" else get_starter_content(norm, fast_py=fast_py)
 
     for prob in probs:
         safe_name = prob.strip()
@@ -109,7 +115,7 @@ def scaffold_contest(
         if target.exists() and not force:
             continue
         content = (
-            BEGINNER_JAVA_STARTER.format(class_name=safe_name)
+            get_starter_content(norm, fast_py=fast_py, class_name=safe_name)
             if norm == "java"
             else starter
         )
@@ -120,6 +126,12 @@ def scaffold_contest(
     if not inp.exists() or force:
         inp.write_text("1\n3\n1 2 3\n", encoding="utf-8")
         created.append(inp)
+
+    if include_expected:
+        exp = contest_dir / "expected.txt"
+        if not exp.exists() or force:
+            exp.write_text("6\n", encoding="utf-8")
+            created.append(exp)
 
     if include_stress:
         src_stress = root / "cp-kit" / "debugging" / "stress_test.py"

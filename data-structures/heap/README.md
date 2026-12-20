@@ -1,6 +1,7 @@
 # Heap / Priority Queue Data Structure
 
 > **Templates:** [Python (`template.py`)](./template.py) · [C++20 (`template.cpp`)](./template.cpp) · [Java (`Template.java`)](./Template.java)
+> **Quick insert:** `dsa get heap --lang py --copy` (`pip install dsa-templates` · `npx dsa-templates`) or type `heap` + `Tab` with the [VS Code extension](https://marketplace.visualstudio.com/items?itemName=dash10107.dsa-templates).
 
 A Binary Heap is a complete binary tree maintaining the min-heap or max-heap invariant, providing $O(1)$ access to the extremum and $O(\log N)$ insertion and extraction.
 

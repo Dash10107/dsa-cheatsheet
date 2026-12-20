@@ -25,10 +25,12 @@ Use any **Template ID** with `dsa get <id> --lang <py|cpp|java> --copy`, or type
 | `coord-compress` | `dsa-compress` / `compress` | `cpp, py` | `math` | Map arbitrary values (+/-10^18) into dense 0..U-1 ranks for BIT/SegTree |
 | `dsu` | `dsa-dsu` / `dsu` | `cpp, java, py` | `data-structure` | Union-Find with path compression & O(1) component size |
 | `dsu-advanced` | `dsa-dsu-adv` / `wdsu` | `cpp, py` | `data-structure` | Weighted (Potential) DSU for difference/parity checks + undoable RollbackDSU |
-| `trie` | `dsa-trie` / `trie` | `cpp, py` | `data-structure` | Multiplicity Prefix Trie + flat-array Binary XOR Trie with deletion |
+| `trie` | `dsa-trie` / `trie` | `cpp, java, py` | `data-structure` | Multiplicity Prefix Trie + Binary XOR Trie with lazy deletion |
 | `sparse-table` | `dsa-sparse` / `sparse` | `cpp, py` | `data-structure` | O(1) static range min/max/gcd/AND/OR with transposed cache-friendly layout |
 | `fenwick` | `dsa-bit` / `bit` | `cpp, py` | `data-structure` | 0-indexed FenwickTree (O(n) build + lower_bound), Dual-BIT RangeFenwick & XorFenwick |
 | `segtree` | `dsa-seg` / `seg` | `cpp, py` | `data-structure` | Bottom-up non-commutative IterativeSegmentTree + range_add/range_assign LazySegmentTree |
+| `li-chao-tree` | `dsa-lichao` / `lichao` | `cpp, py` | `data-structure` | Dynamic sparse Li Chao Tree for online min/max linear function queries in O(log X) |
+| `hld` | `dsa-hld` / `hld` | `cpp, py` | `data-structure` | 100% iterative Heavy-Light Decomposition with LCA, path_ranges, and subtree_range |
 | `graphs` | `dsa-graph` / `dijkstra` | `cpp, java, py` | `algorithm` | Dijkstra, 0-1 BFS, Bellman-Ford negative cycle, Floyd, Kahn Topo, Kruskal MST, Tarjan SCC & Bridges |
 | `trees` | `dsa-lca` / `lca` | `cpp, py` | `algorithm` | 100% iterative Transposed Binary Lifting LCA, Euler Tour, Diameter, Rerooting DP, Small-to-Large |
 | `strings` | `dsa-kmp` / `kmp` | `cpp, py` | `algorithm` | KMP prefix function, Z-Algorithm, Anti-Hack Double Rolling Hash, and Manacher's O(N) palindromes |

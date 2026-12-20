@@ -7,10 +7,11 @@ This module provides combinatorial functions: factorial, nCr, nPr, modular nCr, 
 
 MOD = 10**9 + 7
 
-from math import comb
 
 def factorial(n):
     """Compute n! (factorial of n)."""
+    if n < 0:
+        raise ValueError("factorial() not defined for negative values")
     result = 1
     for i in range(2, n + 1):
         result *= i
@@ -34,7 +35,11 @@ def modinv(a, mod=MOD):
 
 def modfact(n, mod=MOD):
     """Compute n! % mod."""
-    result = 1
+    if n < 0:
+        raise ValueError("modfact() not defined for negative values")
+    if mod == 1:
+        return 0
+    result = 1 % mod
     for i in range(2, n + 1):
         result = (result * i) % mod
     return result
@@ -49,10 +54,16 @@ def mod_nCr(n, r, mod=MOD):
 
 def catalan_number(n):
     """Compute nth Catalan number."""
+    if n < 0:
+        raise ValueError("catalan_number() not defined for negative values")
     return nCr(2 * n, n) // (n + 1)
 
 def mod_catalan_number(n, mod=MOD):
     """Compute nth Catalan number modulo mod."""
+    if n < 0:
+        raise ValueError("mod_catalan_number() not defined for negative values")
+    if mod == 1:
+        return 0
     return (mod_nCr(2 * n, n, mod) * modinv(n + 1, mod)) % mod
 
 # Test cases

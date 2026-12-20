@@ -19,6 +19,9 @@ public class Template {
         
         // 2D Prefix Sum
         public static int[][] build2DPrefixSum(int[][] matrix) {
+            if (matrix.length == 0 || matrix[0].length == 0) {
+                return new int[0][0];
+            }
             int m = matrix.length;
             int n = matrix[0].length;
             int[][] prefix = new int[m + 1][n + 1];
@@ -35,6 +38,9 @@ public class Template {
         }
         
         public static int rangeSum2D(int[][] prefix, int row1, int col1, int row2, int col2) {
+            if (prefix.length == 0) {
+                throw new IllegalArgumentException("cannot query an empty matrix");
+            }
             return prefix[row2 + 1][col2 + 1] - 
                    prefix[row1][col2 + 1] - 
                    prefix[row2 + 1][col1] + 
@@ -42,39 +48,42 @@ public class Template {
         }
         
         // Subarray sum equals K
-        public static int subarraySum(int[] nums, int k) {
-            Map<Integer, Integer> prefixCount = new HashMap<>();
-            prefixCount.put(0, 1);
+        public static long subarraySum(int[] nums, int k) {
+            Map<Long, Long> prefixCount = new HashMap<>();
+            prefixCount.put(0L, 1L);
             
-            int count = 0;
-            int prefixSum = 0;
+            long count = 0;
+            long prefixSum = 0;
             
             for (int num : nums) {
                 prefixSum += num;
                 if (prefixCount.containsKey(prefixSum - k)) {
                     count += prefixCount.get(prefixSum - k);
                 }
-                prefixCount.put(prefixSum, prefixCount.getOrDefault(prefixSum, 0) + 1);
+                prefixCount.put(prefixSum, prefixCount.getOrDefault(prefixSum, 0L) + 1L);
             }
             return count;
         }
         
         // Subarray sum divisible by K
-        public static int subarraysDivByK(int[] nums, int k) {
-            Map<Integer, Integer> remainderCount = new HashMap<>();
-            remainderCount.put(0, 1);
+        public static long subarraysDivByK(int[] nums, int k) {
+            if (k == 0) {
+                throw new IllegalArgumentException("divisor must be nonzero");
+            }
+            Map<Long, Long> remainderCount = new HashMap<>();
+            remainderCount.put(0L, 1L);
             
-            int count = 0;
-            int prefixSum = 0;
+            long count = 0;
+            long prefixSum = 0;
             
             for (int num : nums) {
                 prefixSum += num;
-                int remainder = ((prefixSum % k) + k) % k;
+                long remainder = ((prefixSum % k) + k) % k;
                 
                 if (remainderCount.containsKey(remainder)) {
                     count += remainderCount.get(remainder);
                 }
-                remainderCount.put(remainder, remainderCount.getOrDefault(remainder, 0) + 1);
+                remainderCount.put(remainder, remainderCount.getOrDefault(remainder, 0L) + 1L);
             }
             return count;
         }
@@ -124,34 +133,20 @@ public class Template {
             private int[][] prefix;
             
             public NumMatrix(int[][] matrix) {
-                int m = matrix.length;
-                int n = matrix[0].length;
-                prefix = new int[m + 1][n + 1];
-                
-                for (int i = 1; i <= m; i++) {
-                    for (int j = 1; j <= n; j++) {
-                        prefix[i][j] = matrix[i - 1][j - 1] + 
-                                      prefix[i - 1][j] + 
-                                      prefix[i][j - 1] - 
-                                      prefix[i - 1][j - 1];
-                    }
-                }
+                prefix = build2DPrefixSum(matrix);
             }
             
             public int sumRegion(int row1, int col1, int row2, int col2) {
-                return prefix[row2 + 1][col2 + 1] - 
-                       prefix[row1][col2 + 1] - 
-                       prefix[row2 + 1][col1] + 
-                       prefix[row1][col1];
+                return rangeSum2D(prefix, row1, col1, row2, col2);
             }
         }
         
         // Count number of nice subarrays
-        public static int numberOfSubarrays(int[] nums, int k) {
-            Map<Integer, Integer> count = new HashMap<>();
-            count.put(0, 1);
+        public static long numberOfSubarrays(int[] nums, int k) {
+            Map<Integer, Long> count = new HashMap<>();
+            count.put(0, 1L);
             
-            int result = 0;
+            long result = 0;
             int oddCount = 0;
             
             for (int num : nums) {
@@ -160,7 +155,7 @@ public class Template {
                 if (count.containsKey(oddCount - k)) {
                     result += count.get(oddCount - k);
                 }
-                count.put(oddCount, count.getOrDefault(oddCount, 0) + 1);
+                count.put(oddCount, count.getOrDefault(oddCount, 0L) + 1L);
             }
             return result;
         }
@@ -223,16 +218,16 @@ public class Template {
     }
 
     // LeetCode 560: Subarray Sum Equals K
-    public static int subarraySum(int[] nums, int k) {
-        Map<Integer, Integer> prefixCount = new HashMap<>();
-        prefixCount.put(0, 1);
-        int count = 0, prefixSum = 0;
+    public static long subarraySum(int[] nums, int k) {
+        Map<Long, Long> prefixCount = new HashMap<>();
+        prefixCount.put(0L, 1L);
+        long count = 0, prefixSum = 0;
         for (int num : nums) {
             prefixSum += num;
             if (prefixCount.containsKey(prefixSum - k)) {
                 count += prefixCount.get(prefixSum - k);
             }
-            prefixCount.put(prefixSum, prefixCount.getOrDefault(prefixSum, 0) + 1);
+            prefixCount.put(prefixSum, prefixCount.getOrDefault(prefixSum, 0L) + 1L);
         }
         return count;
     }
@@ -251,6 +246,26 @@ public class Template {
         // Test subarray sum divisible by K
         int[] nums2 = {4, 5, 0, -2, -3, 1};
         int k2 = 5;
+        if (PrefixSum.subarraysDivByK(nums2, k2) != 7) {
+            throw new AssertionError("mixed-sign array should have seven divisible subarrays");
+        }
+        for (int[] input : new int[][] { {}, nums2 }) {
+            try {
+                PrefixSum.subarraysDivByK(input, 0);
+                throw new AssertionError("expected IllegalArgumentException for a zero divisor");
+            } catch (IllegalArgumentException expected) {
+                // Zero is not a divisor, even for an empty array.
+            }
+        }
+        if (PrefixSum.subarraysDivByK(new int[] {2000000000, 2000000000}, 3) != 0) {
+            throw new AssertionError("overflow in the prefix sum must not create a false match");
+        }
+        if (PrefixSum.subarraysDivByK(new int[] {2}, 2147483647) != 0) {
+            throw new AssertionError("overflow in the remainder must not create a false match");
+        }
+        if (PrefixSum.subarraysDivByK(new int[65536], 1) != 2147516416L) {
+            throw new AssertionError("Divisible-subarray count exceeds 32 bits");
+        }
         System.out.println("Subarrays divisible by " + k2 + ": " + PrefixSum.subarraysDivByK(nums2, k2));
         
         // Test product except self
@@ -259,6 +274,31 @@ public class Template {
         System.out.println("Product except self: " + Arrays.toString(result));
         
         // Test 2D prefix sum
+        for (int rows : new int[] {0, 1, 2}) {
+            int[][] input = new int[rows][0];
+            int[][] emptyPrefix = PrefixSum.build2DPrefixSum(input);
+            if (emptyPrefix.length != 0) {
+                throw new AssertionError("Expected an empty 2D prefix table");
+            }
+            PrefixSum.NumMatrix emptyMatrix = new PrefixSum.NumMatrix(input);
+            try {
+                PrefixSum.rangeSum2D(emptyPrefix, 0, 0, 0, 0);
+                throw new AssertionError("Expected an empty matrix query to fail");
+            } catch (IllegalArgumentException expected) {
+                // No cell can be queried.
+            }
+            try {
+                emptyMatrix.sumRegion(0, 0, 0, 0);
+                throw new AssertionError("Expected an empty NumMatrix query to fail");
+            } catch (IllegalArgumentException expected) {
+                // NumMatrix follows the same contract.
+            }
+        }
+        int[][] cell = {{-7}};
+        if (PrefixSum.rangeSum2D(PrefixSum.build2DPrefixSum(cell), 0, 0, 0, 0) != -7
+                || new PrefixSum.NumMatrix(cell).sumRegion(0, 0, 0, 0) != -7) {
+            throw new AssertionError("Single-cell sum should equal the cell");
+        }
         int[][] matrix = {
             {3, 0, 1, 4, 2},
             {5, 6, 3, 2, 1},
@@ -267,6 +307,21 @@ public class Template {
             {1, 0, 3, 0, 5}
         };
         int[][] prefix2D = PrefixSum.build2DPrefixSum(matrix);
+        if (PrefixSum.rangeSum2D(prefix2D, 2, 1, 4, 3) != 8
+                || new PrefixSum.NumMatrix(matrix).sumRegion(2, 1, 4, 3) != 8) {
+            throw new AssertionError("Incorrect rectangle sum");
+        }
         System.out.println("2D range sum: " + PrefixSum.rangeSum2D(prefix2D, 2, 1, 4, 3));
+
+        // Large all-zero test exceeding Integer.MAX_VALUE (5,000,050,000)
+        int[] zeros = new int[100000];
+        long expected = 100000L * 100001L / 2L;
+        if (PrefixSum.subarraySum(zeros, 0) != expected
+                || PrefixSum.subarraysDivByK(zeros, 1) != expected
+                || PrefixSum.numberOfSubarrays(zeros, 0) != expected
+                || subarraySum(zeros, 0) != expected) {
+            throw new AssertionError("Expected " + expected + " subarrays for 100000 zeros");
+        }
+        System.out.println("Large all-zero subarray count: " + expected);
     }
 }

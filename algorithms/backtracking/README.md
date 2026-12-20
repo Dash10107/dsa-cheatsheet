@@ -31,6 +31,81 @@ For generating all possible solutions and constraint satisfaction problems. Comm
 
 ---
 
+## Common Pitfalls & Edge Cases
+
+Backtracking implementations can produce incorrect results or unnecessary work when mutable state, duplicate choices, and input constraints are not handled carefully.
+
+### 1. Avoid Appending Mutable Paths Directly
+
+When collecting solutions, do not append the current `path` directly to the result:
+
+```python
+result.append(path)  # Incorrect
+```
+
+The same mutable list is modified during subsequent recursive calls and backtracking. As a result, previously recorded solutions may also change.
+
+Instead, append a copy of the current path:
+
+```python
+result.append(path.copy())  # Correct
+```
+
+This creates an independent list containing the current solution.
+
+### 2. Restore State After Recursive Calls
+
+When a recursive call returns, restore the state modified by the current choice before exploring another choice.
+
+For example:
+
+```python
+path.append(choice)
+backtrack(...)
+path.pop()
+```
+
+The `pop()` operation removes the last choice, restoring the path to its previous state.
+
+Failing to restore state can cause choices from one recursive branch to affect other branches, producing incorrect results.
+
+**Key principle:** Every state modification made for a recursive branch must be undone when that branch finishes.
+
+### 3. Sort Input Before Duplicate Pruning
+
+Problems such as Subsets II and Combination Sum II may contain duplicate input values. Without duplicate pruning, the algorithm can generate identical combinations or subsets multiple times.
+
+Sorting the input first groups equal values together:
+
+```python
+nums.sort()
+
+for i in range(start, len(nums)):
+    if i > start and nums[i] == nums[i - 1]:
+        continue
+
+    path.append(nums[i])
+    backtrack(i + 1)
+    path.pop()
+```
+
+The condition `i > start` skips duplicate values at the same recursion depth while still allowing equal values to be selected at different depths when the problem permits it.
+
+**Important:** Sorting must happen before this pruning technique because it relies on duplicate values being adjacent.
+
+### 4. Check Constraints Before Choosing Backtracking
+
+Backtracking can have exponential time complexity, depending on the number of possible choices and recursion depth.
+
+Before selecting this approach:
+
+- Check the maximum input size and problem constraints.
+- Estimate the number of possible recursive branches.
+- Determine whether pruning can significantly reduce the search space.
+- Consider dynamic programming or another approach if repeated subproblems or large search spaces make exhaustive exploration impractical.
+
+Do not assume that pruning alone makes an exponential algorithm efficient for every input size.
+
 ## 🔥 LeetCode Problems
 
 ### Subsets

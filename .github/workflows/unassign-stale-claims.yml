@@ -1,0 +1,124 @@
+name: Unassign stale issue claims
+
+# Keeps claimed issues moving: nudges assignees after 5 days without a linked PR or update,
+# and automatically unassigns after 7 days so another contributor can `/take` the issue.
+on:
+  schedule:
+    # Daily at 08:00 UTC
+    - cron: "0 8 * * *"
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  check-stale-claims:
+    name: Check stale claimed issues
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      pull-requests: read
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const REMIND_DAYS = 5;
+            const UNASSIGN_DAYS = 7;
+            const DAY_MS = 24 * 60 * 60 * 1000;
+            const REMINDER_MARKER = "<!-- stale-claim-reminder -->";
+            const now = Date.now();
+            const ownerLogin = context.repo.owner.toLowerCase();
+
+            // Collect issue numbers that already have an open PR referencing them.
+            const openPRs = await github.paginate(github.rest.pulls.list, {
+              ...context.repo,
+              state: "open",
+              per_page: 100,
+            });
+            const linkedIssues = new Set();
+            const refRe = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)/gi;
+            for (const pr of openPRs) {
+              for (const m of (pr.body || "").matchAll(refRe)) {
+                linkedIssues.add(Number(m[1]));
+              }
+            }
+
+            const openIssues = await github.paginate(github.rest.issues.listForRepo, {
+              ...context.repo,
+              state: "open",
+              per_page: 100,
+            });
+
+            for (const issue of openIssues) {
+              if (issue.pull_request) continue;
+              if (!issue.assignees || issue.assignees.length === 0) continue;
+              if (linkedIssues.has(issue.number)) continue;
+
+              // Never auto-unassign the repository owner.
+              const externalAssignees = issue.assignees
+                .map((a) => a.login)
+                .filter((login) => login.toLowerCase() !== ownerLogin);
+              if (externalAssignees.length === 0) continue;
+
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                ...context.repo,
+                issue_number: issue.number,
+                per_page: 100,
+              });
+
+              const assigneeSet = new Set(externalAssignees.map((l) => l.toLowerCase()));
+              let lastActivityMs = new Date(issue.updated_at).getTime();
+
+              // Prefer the latest comment by the assignee (or assignment event time) as activity anchor.
+              const events = await github.paginate(github.rest.issues.listEvents, {
+                ...context.repo,
+                issue_number: issue.number,
+                per_page: 100,
+              });
+              const assignEvents = events.filter(
+                (e) =>
+                  e.event === "assigned" &&
+                  e.assignee &&
+                  assigneeSet.has(e.assignee.login.toLowerCase()),
+              );
+              const latestAssignMs =
+                assignEvents.length > 0
+                  ? Math.max(...assignEvents.map((e) => new Date(e.created_at).getTime()))
+                  : new Date(issue.created_at).getTime();
+
+              const assigneeCommentTimes = comments
+                .filter((c) => c.user && assigneeSet.has(c.user.login.toLowerCase()))
+                .map((c) => new Date(c.created_at).getTime());
+
+              lastActivityMs = Math.max(latestAssignMs, ...assigneeCommentTimes);
+              const inactiveDays = (now - lastActivityMs) / DAY_MS;
+
+              const hasReminder = comments.some(
+                (c) =>
+                  (c.body || "").includes(REMINDER_MARKER) &&
+                  new Date(c.created_at).getTime() >= latestAssignMs,
+              );
+
+              if (inactiveDays >= UNASSIGN_DAYS) {
+                await github.rest.issues.removeAssignees({
+                  ...context.repo,
+                  issue_number: issue.number,
+                  assignees: externalAssignees,
+                });
+                await github.rest.issues.createComment({
+                  ...context.repo,
+                  issue_number: issue.number,
+                  body:
+                    `Unassigning @${externalAssignees.join(", @")} after ${UNASSIGN_DAYS} days with no linked PR or update ` +
+                    "so another contributor can pick this up. Feel free to comment `/take` again anytime if you're ready to resume!",
+                });
+              } else if (inactiveDays >= REMIND_DAYS && !hasReminder) {
+                await github.rest.issues.createComment({
+                  ...context.repo,
+                  issue_number: issue.number,
+                  body:
+                    `${REMINDER_MARKER}\nHi @${externalAssignees.join(", @")}! Just checking in — are you still working on this issue? ` +
+                    "Reply with a quick update or open a draft PR so we keep it assigned to you; otherwise it will be freed up in 2 days so someone else can `/take` it.",
+                });
+              }
+            }

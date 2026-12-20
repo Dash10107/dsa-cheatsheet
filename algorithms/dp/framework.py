@@ -11,7 +11,7 @@ def dp_template(params):
     """
     
     # Initialize memoization cache (can be dict, 2D array, etc.)
-    memo = {}
+    # memo = {}
     
     def dp(state_variables):
         """
@@ -109,6 +109,8 @@ def coin_change(coins, amount):
         # 4. TRANSITION - Try each coin choice
         result = float('inf')
         for coin in coins:
+            if coin <= 0:
+                continue
             subproblem = dp(remaining - coin)
             if subproblem != float('inf'):
                 result = min(result, 1 + subproblem)
@@ -124,6 +126,11 @@ def coin_change(coins, amount):
 # Example 3: 0/1 Knapsack (2D DP)
 def knapsack_01(weights, values, capacity):
     """0/1 Knapsack using DP template"""
+    if len(weights) != len(values):
+        raise ValueError("weights and values must have the same length")
+    if capacity < 0:
+        return 0
+
     n = len(weights)
     memo = {}
     

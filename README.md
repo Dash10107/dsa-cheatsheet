@@ -8,11 +8,13 @@ Use it to prepare for coding interviews, practise on LeetCode, Codeforces and CS
 
 [![CI](https://github.com/Dash10107/dsa-cheatsheet/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Dash10107/dsa-cheatsheet/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/dsa-templates?label=PyPI)](https://pypi.org/project/dsa-templates/)
+[![PyPI Downloads](https://img.shields.io/pypi/dm/dsa-templates?label=PyPI%20downloads)](https://pepy.tech/projects/dsa-templates)
 [![npm](https://img.shields.io/npm/v/dsa-templates?label=npm)](https://www.npmjs.com/package/dsa-templates)
+[![npm Downloads](https://img.shields.io/npm/dm/dsa-templates?label=npm%20downloads)](https://npm-stat.com/charts.html?package=dsa-templates)
 [![VS Code Marketplace](https://img.shields.io/badge/VS%20Code-Marketplace-007ACC?logo=visualstudiocode)](https://marketplace.visualstudio.com/items?itemName=dash10107.dsa-templates)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-**[Documentation site](https://dash10107.github.io/dsa-cheatsheet/)** · [Beginner guide](./docs/start-here.md) · [CLI guide](./docs/cli.md) · [Snippet reference](./docs/snippets-reference.md) · [Contributing](./CONTRIBUTING.md)
+**[Documentation site](https://dash10107.github.io/dsa-cheatsheet/)** · [Beginner guide](./docs/start-here.md) · [CLI guide](./docs/cli.md) · [Snippet reference](./docs/snippets-reference.md) · [Discussions](https://github.com/Dash10107/dsa-cheatsheet/discussions) · [Contributing](./CONTRIBUTING.md)
 
 ---
 
@@ -126,10 +128,12 @@ These come up from roughly Codeforces 1500 onwards. Most are available in Python
 | Topic | Covers | Templates |
 | :--- | :--- | :--- |
 | [Sorted list / ordered multiset](./data-structures/sorted-list/) | A pure-Python `SortedList` for judges without `sortedcontainers`, and a C++ PBDS ordered multiset | [Py](./data-structures/sorted-list/template.py) · [C++](./data-structures/sorted-list/template.cpp) |
-| [Trie and binary XOR trie](./data-structures/trie/) | Prefix counting, maximum XOR queries, deletion | [Py](./data-structures/trie/template.py) · [C++](./data-structures/trie/template.cpp) · [Java: help wanted](https://github.com/Dash10107/dsa-cheatsheet/issues/12) |
+| [Trie and binary XOR trie](./data-structures/trie/) | Prefix counting, maximum XOR queries, deletion | [Py](./data-structures/trie/template.py) · [C++](./data-structures/trie/template.cpp) · [Java](./data-structures/trie/Template.java) |
 | [Sparse table](./data-structures/sparse-table/) | $O(1)$ static range min/max/GCD/AND/OR queries | [Py](./data-structures/sparse-table/template.py) · [C++](./data-structures/sparse-table/template.cpp) · [Java: help wanted](https://github.com/Dash10107/dsa-cheatsheet/issues/13) |
 | [Fenwick tree (BIT)](./data-structures/fenwick-tree/) | Point update and range sum, range update, `lower_bound` on prefix sums | [Py](./data-structures/fenwick-tree/template.py) · [C++](./data-structures/fenwick-tree/template.cpp) · [Java: help wanted](https://github.com/Dash10107/dsa-cheatsheet/issues/14) |
 | [Segment tree and lazy propagation](./data-structures/segment-tree/) | Iterative segment tree for any monoid, lazy range add and range assign | [Py](./data-structures/segment-tree/template.py) · [C++](./data-structures/segment-tree/template.cpp) · [Java: help wanted](https://github.com/Dash10107/dsa-cheatsheet/issues/15) |
+| [Li Chao tree (dynamic CHT)](./data-structures/li-chao-tree/) | Online min/max linear function evaluation without monotonic slopes or queries | [Py](./data-structures/li-chao-tree/template.py) · [C++](./data-structures/li-chao-tree/template.cpp) |
+| [Heavy-Light Decomposition (HLD)](./data-structures/heavy-light-decomposition/) | 100% iterative tree path & subtree decomposition (`lca`, `path_ranges`, `subtree_range`) | [Py](./data-structures/heavy-light-decomposition/template.py) · [C++](./data-structures/heavy-light-decomposition/template.cpp) |
 | [Graph algorithms](./algorithms/graphs/) | Dijkstra, 0-1 BFS, Bellman-Ford, Floyd-Warshall, topological sort, Kruskal's MST, Tarjan's SCC and bridges | [Py](./algorithms/graphs/template.py) · [C++](./algorithms/graphs/template.cpp) · [Java: help wanted](https://github.com/Dash10107/dsa-cheatsheet/issues/24) |
 | [Tree algorithms](./algorithms/trees/) | LCA with binary lifting, Euler tour, diameter, rerooting DP, small-to-large merging | [Py](./algorithms/trees/template.py) · [C++](./algorithms/trees/template.cpp) · [Java: help wanted](https://github.com/Dash10107/dsa-cheatsheet/issues/25) |
 | [String algorithms](./algorithms/string-algorithms/) | KMP, Z-function, double rolling hash, Manacher's algorithm | [Py](./algorithms/string-algorithms/template.py) · [C++](./algorithms/string-algorithms/template.cpp) · [Java: help wanted](https://github.com/Dash10107/dsa-cheatsheet/issues/26) |
@@ -182,7 +186,7 @@ Found a wrong answer, an overflow or a missing edge case? Please [open an issue]
 
 ## Contributing
 
-Contributions are welcome: bug fixes, Java ports, new tests, clearer explanations, or better practice problems. Java ports of the advanced topics are a good first contribution; see the [`good first issue`](https://github.com/Dash10107/dsa-cheatsheet/labels/good%20first%20issue) label.
+Contributions are welcome: bug fixes, unit tests, clearer explanations, Library Checker verifications, and Java ports. Pick any unassigned [`good first issue`](https://github.com/Dash10107/dsa-cheatsheet/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22+no%3Aassignee) and comment **`/take`** to have the bot assign it to you automatically — or ask a question in [Discussions](https://github.com/Dash10107/dsa-cheatsheet/discussions).
 
 ```bash
 git clone https://github.com/Dash10107/dsa-cheatsheet.git
@@ -191,6 +195,10 @@ make check   # runs Python tests, compiles C++20 and Java, and checks links
 ```
 
 [CONTRIBUTING.md](./CONTRIBUTING.md) describes the expected folder layout and quality checklist. The [roadmap](./ROADMAP.md) lists what's planned.
+
+### Contributors
+
+[![Contributors](https://contrib.rocks/image?repo=Dash10107/dsa-cheatsheet)](https://github.com/Dash10107/dsa-cheatsheet/graphs/contributors)
 
 ## License
 
