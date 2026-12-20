@@ -885,7 +885,7 @@ def test_python_node_cli_parity_new_expected(tmp_path: Path) -> None:
             capture_output=True,
             text=True,
             encoding="utf-8",
-            env={**os.environ, "PYTHONUTF8": "1"},
+            env={**os.environ, "PYTHONUTF8": "1", "PYTHONPATH": str(ROOT)},
         )
         node_res = subprocess.run(
             [shutil.which("node"), str(ROOT / "bin" / "dsa.mjs"), "new", node_rel, *sub_args],
