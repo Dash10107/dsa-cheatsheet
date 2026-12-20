@@ -32,7 +32,7 @@ Here $B$ is the bit-width (typically `30` for $0 \le x < 2^{30}$, or `60` for 64
 
 - **Python:** [`template.py`](./template.py) (`Trie` + `BinaryXorTrie`)
 - **C++20:** [`template.cpp`](./template.cpp) (flat-pool `Trie` + `BinaryXorTrie`)
-- **Java:** Tracked as a `good first issue` — contributions welcome!
+- **Java:** [`Template.java`](./Template.java) (`Trie` + `BinaryXorTrie`)
 
 ## Curated Problem Ladder
 

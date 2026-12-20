@@ -42,19 +42,19 @@ public class Template {
         }
         
         // Subarray sum equals K
-        public static int subarraySum(int[] nums, int k) {
-            Map<Integer, Integer> prefixCount = new HashMap<>();
-            prefixCount.put(0, 1);
+        public static long subarraySum(int[] nums, int k) {
+            Map<Long, Long> prefixCount = new HashMap<>();
+            prefixCount.put(0L, 1L);
             
-            int count = 0;
-            int prefixSum = 0;
+            long count = 0;
+            long prefixSum = 0;
             
             for (int num : nums) {
                 prefixSum += num;
                 if (prefixCount.containsKey(prefixSum - k)) {
                     count += prefixCount.get(prefixSum - k);
                 }
-                prefixCount.put(prefixSum, prefixCount.getOrDefault(prefixSum, 0) + 1);
+                prefixCount.put(prefixSum, prefixCount.getOrDefault(prefixSum, 0L) + 1L);
             }
             return count;
         }
@@ -77,7 +77,7 @@ public class Template {
                 if (remainderCount.containsKey(remainder)) {
                     count += remainderCount.get(remainder);
                 }
-                remainderCount.put(remainder, remainderCount.getOrDefault(remainder, 0L) + 1);
+                remainderCount.put(remainder, remainderCount.getOrDefault(remainder, 0L) + 1L);
             }
             return count;
         }
@@ -150,11 +150,11 @@ public class Template {
         }
         
         // Count number of nice subarrays
-        public static int numberOfSubarrays(int[] nums, int k) {
-            Map<Integer, Integer> count = new HashMap<>();
-            count.put(0, 1);
+        public static long numberOfSubarrays(int[] nums, int k) {
+            Map<Integer, Long> count = new HashMap<>();
+            count.put(0, 1L);
             
-            int result = 0;
+            long result = 0;
             int oddCount = 0;
             
             for (int num : nums) {
@@ -163,7 +163,7 @@ public class Template {
                 if (count.containsKey(oddCount - k)) {
                     result += count.get(oddCount - k);
                 }
-                count.put(oddCount, count.getOrDefault(oddCount, 0) + 1);
+                count.put(oddCount, count.getOrDefault(oddCount, 0L) + 1L);
             }
             return result;
         }
@@ -226,16 +226,16 @@ public class Template {
     }
 
     // LeetCode 560: Subarray Sum Equals K
-    public static int subarraySum(int[] nums, int k) {
-        Map<Integer, Integer> prefixCount = new HashMap<>();
-        prefixCount.put(0, 1);
-        int count = 0, prefixSum = 0;
+    public static long subarraySum(int[] nums, int k) {
+        Map<Long, Long> prefixCount = new HashMap<>();
+        prefixCount.put(0L, 1L);
+        long count = 0, prefixSum = 0;
         for (int num : nums) {
             prefixSum += num;
             if (prefixCount.containsKey(prefixSum - k)) {
                 count += prefixCount.get(prefixSum - k);
             }
-            prefixCount.put(prefixSum, prefixCount.getOrDefault(prefixSum, 0) + 1);
+            prefixCount.put(prefixSum, prefixCount.getOrDefault(prefixSum, 0L) + 1L);
         }
         return count;
     }
@@ -291,5 +291,16 @@ public class Template {
         };
         int[][] prefix2D = PrefixSum.build2DPrefixSum(matrix);
         System.out.println("2D range sum: " + PrefixSum.rangeSum2D(prefix2D, 2, 1, 4, 3));
+
+        // Large all-zero test exceeding Integer.MAX_VALUE (5,000,050,000)
+        int[] zeros = new int[100000];
+        long expected = 100000L * 100001L / 2L;
+        if (PrefixSum.subarraySum(zeros, 0) != expected
+                || PrefixSum.subarraysDivByK(zeros, 1) != expected
+                || PrefixSum.numberOfSubarrays(zeros, 0) != expected
+                || subarraySum(zeros, 0) != expected) {
+            throw new AssertionError("Expected " + expected + " subarrays for 100000 zeros");
+        }
+        System.out.println("Large all-zero subarray count: " + expected);
     }
 }
