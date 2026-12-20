@@ -14,6 +14,7 @@ PAGE_DESCRIPTIONS: dict[str, str] = {
     "cli.md": "How to use the dsa-templates CLI: install VS Code snippets, create contest folders, run solutions against sample input, and copy templates to the clipboard.",
     "snippets-reference.md": "Every VS Code snippet trigger in dsa-templates, with the template it inserts and the languages it supports (Python, C++ and Java).",
     "utils.md": "Competitive programming utilities in Python and C++: coordinate compression, sieve, modular combinatorics, CRT, matrix exponentiation and 2D geometry.",
+    "cp-kit/cheatsheets/modular-arithmetic.md": "Modular arithmetic and integer overflow in Python, C++ and Java: safe add/subtract/multiply, modular inverses, and 64-bit widening traps.",
     # Data structures
     "data-structures/arrays.md": "Array techniques in Python, C++ and Java: Kadane's algorithm, difference arrays and in-place transforms, with common mistakes and LeetCode problems.",
     "data-structures/binary-tree.md": "Binary tree templates in Python, C++ and Java: DFS and BFS traversals, depth and path sums, with practice problems.",

@@ -13,6 +13,7 @@ Practical, copy-paste-ready contest templates, debugging harnesses, and language
 | [cheatsheets/bitmask-tricks.md](./cheatsheets/bitmask-tricks.md) | Essential bit operations, $O(3^N)$ submask enumeration, Gosper's hack, and Python vs C++20 `<bit>` reference |
 | [cheatsheets/debugging-and-stress-testing.md](./cheatsheets/debugging-and-stress-testing.md) | Quick WA/TLE/RTE/MLE checklist, `dsa stress` walkthrough, C++ sanitizers, and Python `stderr` debugging |
 | [cheatsheets/constraints-to-complexity.md](./cheatsheets/constraints-to-complexity.md) | Map constraint sizes to target time complexity, with Python vs C++ guidance and memory notes |
+| [cheatsheets/modular-arithmetic.md](./cheatsheets/modular-arithmetic.md) | Safe modular add/subtract/multiply, binary exponentiation, modular inverses, and integer-overflow traps in Python, C++20, and Java |
 
 ## Quick Usage
 
