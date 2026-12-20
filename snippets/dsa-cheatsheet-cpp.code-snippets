@@ -657,7 +657,7 @@
       "};",
       "$0"
     ],
-    "description": "Multiplicity Prefix Trie + flat-array Binary XOR Trie with deletion"
+    "description": "Multiplicity Prefix Trie + Binary XOR Trie with lazy deletion"
   },
   "Sparse Table (O(1) RMQ/GCD)": {
     "scope": "cpp",

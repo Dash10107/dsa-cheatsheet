@@ -25,7 +25,7 @@ Use any **Template ID** with `dsa get <id> --lang <py|cpp|java> --copy`, or type
 | `coord-compress` | `dsa-compress` / `compress` | `cpp, py` | `math` | Map arbitrary values (+/-10^18) into dense 0..U-1 ranks for BIT/SegTree |
 | `dsu` | `dsa-dsu` / `dsu` | `cpp, java, py` | `data-structure` | Union-Find with path compression & O(1) component size |
 | `dsu-advanced` | `dsa-dsu-adv` / `wdsu` | `cpp, py` | `data-structure` | Weighted (Potential) DSU for difference/parity checks + undoable RollbackDSU |
-| `trie` | `dsa-trie` / `trie` | `cpp, py` | `data-structure` | Multiplicity Prefix Trie + flat-array Binary XOR Trie with deletion |
+| `trie` | `dsa-trie` / `trie` | `cpp, java, py` | `data-structure` | Multiplicity Prefix Trie + Binary XOR Trie with lazy deletion |
 | `sparse-table` | `dsa-sparse` / `sparse` | `cpp, py` | `data-structure` | O(1) static range min/max/gcd/AND/OR with transposed cache-friendly layout |
 | `fenwick` | `dsa-bit` / `bit` | `cpp, py` | `data-structure` | 0-indexed FenwickTree (O(n) build + lower_bound), Dual-BIT RangeFenwick & XorFenwick |
 | `segtree` | `dsa-seg` / `seg` | `cpp, py` | `data-structure` | Bottom-up non-commutative IterativeSegmentTree + range_add/range_assign LazySegmentTree |
