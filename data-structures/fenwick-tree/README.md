@@ -2,6 +2,34 @@
 
 A Fenwick Tree maintains prefix sums (or XORs) over an array in $O(\log N)$ per update and query with roughly **2–3× smaller constant factor** and **4× less memory** than a Segment Tree.
 
+## Visual Diagram (`i & -i` Responsibility Ranges)
+
+```text
+1-based internal BIT: tree[i] covers length (i & -i), interval (i - lsb, i]
+
+0-based arr    : |a[0] |a[1] |a[2] |a[3] |a[4] |a[5] |a[6] |a[7] |
+Index (1-based): |  1  |  2  |  3  |  4  |  5  |  6  |  7  |  8  |
+Binary         : |0001 |0010 |0011 |0100 |0101 |0110 |0111 |1000 |
+lsb = i & -i   : |  1  |  2  |  1  |  4  |  1  |  2  |  1  |  8  |
+-----------------+-----+-----+-----+-----+-----+-----+-----+-----+
+tree[8] [1..8] : [===============================================]
+tree[4] [1..4] : [=======================]
+tree[2] [1..2] : [===========]
+tree[6] [5..6] :                         [===========]
+tree[1] [1..1] : [=====]
+tree[3] [3..3] :             [=====]
+tree[5] [5..5] :                         [=====]
+tree[7] [7..7] :                                     [=====]
+
+Point update  add(idx=2, delta)  -> i = idx + 1 = 3, walk UP via i += i & -i:
+  3 (0011) -> 4 (0100) -> 8 (1000) -> stop (> n)
+  Updates: tree[3], tree[4], tree[8]
+
+Prefix query  prefix_sum(idx=6)  -> i = idx + 1 = 7, walk DOWN via i -= i & -i:
+  7 (0111) -> 6 (0110) -> 4 (0100) -> 0 (stop)
+  Sums: tree[7] ([7..7]) + tree[6] ([5..6]) + tree[4] ([1..4]) = [1..7] (a[0..6])
+```
+
 ## When to Use (Recognition Signals)
 
 - **Point update + Range sum / XOR query** ($N, Q \le 5 \cdot 10^5$)

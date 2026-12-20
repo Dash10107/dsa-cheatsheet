@@ -2,6 +2,52 @@
 
 A Trie stores strings or fixed-width integers by sharing common prefixes (characters or bits from MSB to LSB), enabling prefix queries and greedy bit-by-bit maximum/minimum XOR queries in $O(L)$ or $O(B)$ time.
 
+## Visual Diagrams (Node Branching)
+
+### Prefix Trie
+
+```text
+After inserting: "app", "apple", "apply"
+Each node shows [p = prefix_count, w = word_count]; '*' marks a word end.
+
+(root) [p=3, w=0]
+  |
+  'a' --> [p=3, w=0]
+            |
+            'p' --> [p=3, w=0]
+                      |
+                      'p' --> [p=3, w=1]*   ("app")
+                                |
+                                'l' --> [p=2, w=0]
+                                          |-- 'e' --> [p=1, w=1]*  ("apple")
+                                          '-- 'y' --> [p=1, w=1]*  ("apply")
+```
+
+### Binary XOR Trie
+
+```text
+5-bit example after inserting {3, 5, 10, 25}  (MSB -> LSB, node stores [cnt])
+  3 = 00011    5 = 00101    10 = 01010    25 = 11001
+
+bit:  4       3       2       1       0
+(root)
+ [4]--0--[3]--0--[2]--0--[1]--1--[1]--1--[1]  (3  = 00011)
+  |       |       |
+  |       |       '---1--[1]--0--[1]--1--[1]  (5  = 00101)
+  |       |
+  |       '---1--[1]--0--[1]--1--[1]--0--[1]  (10 = 01010)
+  |
+  '---1--[1]--1--[1]--0--[1]--0--[1]--1--[1]  (25 = 11001)  <-- max_xor(5)
+
+Greedy query: max_xor(5)  [5 = 0 0 1 0 1]  (prefer opposite bit with cnt > 0)
+  bit 4 (b=0): want 1 -> FOUND  (take 1, ans = 1____)
+  bit 3 (b=0): want 1 -> FOUND  (take 1, ans = 11___)
+  bit 2 (b=1): want 0 -> FOUND  (take 0, ans = 111__)
+  bit 1 (b=0): want 1 -> miss   (take 0, ans = 1110_)
+  bit 0 (b=1): want 0 -> miss   (take 1, ans = 11100)
+  => 5 ^ 25 = 11100 (binary) = 28
+```
+
 ## When to Use (Recognition Signals)
 
 - **Prefix Trie:** Autocomplete, dictionary search with wildcards, word counts by prefix, Word Search II, replacing words by shortest prefix ($N$ words, total length $\sum |s_i| \le 10^6$).
