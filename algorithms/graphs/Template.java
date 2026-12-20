@@ -7,11 +7,11 @@ import java.util.*;
  * Includes:
  * 1. Dijkstra's Algorithm (with stale-entry skip)
  * 2. 0-1 BFS (using Deque)
- * 3. Bellman-Ford (with negative cycle detection & reconstruction)
+ * 3. Bellman-Ford (with single-source negative cycle detection & reconstruction)
  * 4. Kahn's Topological Sort
  * 5. Kruskal's MST (with Disjoint Set Union)
- * 6. Tarjan's SCC (Strongly Connected Components)
- * 7. Edge-ID-safe Tarjan's Bridges (handles parallel edges)
+ * 6. Tarjan's SCC (Strongly Connected Components, iterative DFS)
+ * 7. Edge-ID-safe Tarjan's Bridges (handles parallel edges, iterative DFS)
  */
 public class Template {
 
@@ -108,12 +108,13 @@ public class Template {
     }
 
     // =========================================================================
-    // 3. Bellman-Ford (with negative cycle detection & reconstruction)
+    // 3. Bellman-Ford (single-source negative cycle detection & reconstruction)
     // Time Complexity: O(V * E)
+    // Note: Only detects negative cycles reachable from `src` (single-source).
     // =========================================================================
     public static class BellmanFordResult {
         public final long[] dist;
-        public final List<Integer> negativeCycle; // Empty if no negative cycle
+        public final List<Integer> negativeCycle; // Empty if no reachable negative cycle
 
         public BellmanFordResult(long[] dist, List<Integer> negativeCycle) {
             this.dist = dist;
@@ -199,6 +200,7 @@ public class Template {
     // =========================================================================
     // 5. Kruskal's MST (with Disjoint Set Union / DSU)
     // Time Complexity: O(E log E)
+    // Throws IllegalStateException if the graph is disconnected (no MST exists).
     // =========================================================================
     public static class DSU {
         private final int[] parent;
@@ -259,24 +261,27 @@ public class Template {
                 mstEdges.add(e);
             }
         }
+
+        if (n > 0 && mstEdges.size() != n - 1) {
+            throw new IllegalStateException("Graph is disconnected; no spanning tree exists.");
+        }
+
         return new MSTResult(totalWeight, mstEdges);
     }
 
     // =========================================================================
-    // 6. Tarjan's SCC (Strongly Connected Components)
+    // 6. Tarjan's SCC (Strongly Connected Components) - Iterative DFS
     // Time Complexity: O(V + E)
     // =========================================================================
     public static class TarjanSCC {
-        private final int n;
         private final List<List<Integer>> adj;
         private final int[] disc, low, compId;
         private final boolean[] inStack;
-        private final Deque<Integer> stack = new ArrayDeque<>();
+        private final Deque<Integer> tarjanStack = new ArrayDeque<>();
         private int timer = 0;
         private int compCount = 0;
 
         public TarjanSCC(int n, List<List<Integer>> adj) {
-            this.n = n;
             this.adj = adj;
             this.disc = new int[n];
             this.low = new int[n];
@@ -286,32 +291,51 @@ public class Template {
             Arrays.fill(compId, -1);
 
             for (int i = 0; i < n; i++) {
-                if (disc[i] == -1) dfs(i);
+                if (disc[i] == -1) dfsIterative(i);
             }
         }
 
-        private void dfs(int u) {
-            disc[u] = low[u] = timer++;
-            stack.push(u);
-            inStack[u] = true;
+        private void dfsIterative(int start) {
+            Deque<int[]> callStack = new ArrayDeque<>();
+            disc[start] = low[start] = timer++;
+            tarjanStack.push(start);
+            inStack[start] = true;
+            // Frame: {node, nextEdgeIndex}
+            callStack.push(new int[]{start, 0});
 
-            for (int v : adj.get(u)) {
-                if (disc[v] == -1) {
-                    dfs(v);
-                    low[u] = Math.min(low[u], low[v]);
-                } else if (inStack[v]) {
-                    low[u] = Math.min(low[u], disc[v]);
-                }
-            }
+            while (!callStack.isEmpty()) {
+                int[] frame = callStack.peek();
+                int u = frame[0];
+                int idx = frame[1];
+                List<Integer> neighbors = adj.get(u);
 
-            if (low[u] == disc[u]) {
-                while (true) {
-                    int node = stack.pop();
-                    inStack[node] = false;
-                    compId[node] = compCount;
-                    if (node == u) break;
+                if (idx < neighbors.size()) {
+                    frame[1]++;
+                    int v = neighbors.get(idx);
+                    if (disc[v] == -1) {
+                        disc[v] = low[v] = timer++;
+                        tarjanStack.push(v);
+                        inStack[v] = true;
+                        callStack.push(new int[]{v, 0});
+                    } else if (inStack[v]) {
+                        low[u] = Math.min(low[u], disc[v]);
+                    }
+                } else {
+                    callStack.pop();
+                    if (low[u] == disc[u]) {
+                        while (true) {
+                            int node = tarjanStack.pop();
+                            inStack[node] = false;
+                            compId[node] = compCount;
+                            if (node == u) break;
+                        }
+                        compCount++;
+                    }
+                    if (!callStack.isEmpty()) {
+                        int parent = callStack.peek()[0];
+                        low[parent] = Math.min(low[parent], low[u]);
+                    }
                 }
-                compCount++;
             }
         }
 
@@ -325,7 +349,7 @@ public class Template {
     }
 
     // =========================================================================
-    // 7. Edge-ID-safe Tarjan's Bridges (handles parallel edges)
+    // 7. Edge-ID-safe Tarjan's Bridges (handles parallel edges) - Iterative DFS
     // Time Complexity: O(V + E)
     // Each undirected edge (u, v) must be added to both adj[u] and adj[v]
     // with the SAME unique edge id.
@@ -343,26 +367,44 @@ public class Template {
             Arrays.fill(disc, -1);
 
             for (int i = 0; i < n; i++) {
-                if (disc[i] == -1) dfs(i, -1);
+                if (disc[i] == -1) dfsIterative(i);
             }
         }
 
-        private void dfs(int u, int parentEdgeId) {
-            disc[u] = low[u] = timer++;
+        private void dfsIterative(int start) {
+            Deque<int[]> callStack = new ArrayDeque<>();
+            disc[start] = low[start] = timer++;
+            // Frame: {node, parentEdgeId, nextEdgeIndex}
+            callStack.push(new int[]{start, -1, 0});
 
-            for (Edge e : adj.get(u)) {
-                // Skip the exact edge we came from (safe for parallel edges)
-                if (e.id == parentEdgeId) continue;
+            while (!callStack.isEmpty()) {
+                int[] frame = callStack.peek();
+                int u = frame[0];
+                int parentEdgeId = frame[1];
+                int idx = frame[2];
+                List<Edge> neighbors = adj.get(u);
 
-                int v = e.to;
-                if (disc[v] == -1) {
-                    dfs(v, e.id);
-                    low[u] = Math.min(low[u], low[v]);
-                    if (low[v] > disc[u]) {
-                        bridgeEdgeIds.add(e.id);
+                if (idx < neighbors.size()) {
+                    frame[2]++;
+                    Edge e = neighbors.get(idx);
+                    if (e.id == parentEdgeId) continue;
+
+                    int v = e.to;
+                    if (disc[v] == -1) {
+                        disc[v] = low[v] = timer++;
+                        callStack.push(new int[]{v, e.id, 0});
+                    } else {
+                        low[u] = Math.min(low[u], disc[v]);
                     }
                 } else {
-                    low[u] = Math.min(low[u], disc[v]);
+                    callStack.pop();
+                    if (!callStack.isEmpty()) {
+                        int parent = callStack.peek()[0];
+                        low[parent] = Math.min(low[parent], low[u]);
+                        if (low[u] > disc[parent]) {
+                            bridgeEdgeIds.add(parentEdgeId);
+                        }
+                    }
                 }
             }
         }
