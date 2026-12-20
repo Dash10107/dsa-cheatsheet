@@ -1,0 +1,374 @@
+package algorithms.graphs;
+
+import java.util.*;
+
+/**
+ * Graph Algorithms Template for Competitive Programming.
+ * Includes:
+ * 1. Dijkstra's Algorithm (with stale-entry skip)
+ * 2. 0-1 BFS (using Deque)
+ * 3. Bellman-Ford (with negative cycle detection & reconstruction)
+ * 4. Kahn's Topological Sort
+ * 5. Kruskal's MST (with Disjoint Set Union)
+ * 6. Tarjan's SCC (Strongly Connected Components)
+ * 7. Edge-ID-safe Tarjan's Bridges (handles parallel edges)
+ */
+public class Template {
+
+    static final long INF = (long) 4e18;
+
+    public static class Edge {
+        public final int to;
+        public final long weight;
+        public final int id;
+
+        public Edge(int to, long weight) {
+            this(to, weight, -1);
+        }
+
+        public Edge(int to, long weight, int id) {
+            this.to = to;
+            this.weight = weight;
+            this.id = id;
+        }
+    }
+
+    public static class WeightedEdge {
+        public final int u;
+        public final int v;
+        public final long weight;
+
+        public WeightedEdge(int u, int v, long weight) {
+            this.u = u;
+            this.v = v;
+            this.weight = weight;
+        }
+    }
+
+    // =========================================================================
+    // 1. Dijkstra's Algorithm (with stale-entry skip)
+    // Time Complexity: O((V + E) log V)
+    // =========================================================================
+    public static long[] dijkstra(int n, List<List<Edge>> adj, int src) {
+        long[] dist = new long[n];
+        Arrays.fill(dist, INF);
+        dist[src] = 0;
+
+        // PriorityQueue storing {distance, node}
+        PriorityQueue<long[]> pq = new PriorityQueue<>(Comparator.comparingLong(a -> a[0]));
+        pq.offer(new long[]{0L, src});
+
+        while (!pq.isEmpty()) {
+            long[] cur = pq.poll();
+            long d = cur[0];
+            int u = (int) cur[1];
+
+            // Stale-entry skip
+            if (d != dist[u]) continue;
+
+            for (Edge e : adj.get(u)) {
+                if (dist[u] + e.weight < dist[e.to]) {
+                    dist[e.to] = dist[u] + e.weight;
+                    pq.offer(new long[]{dist[e.to], e.to});
+                }
+            }
+        }
+        return dist;
+    }
+
+    // =========================================================================
+    // 2. 0-1 BFS (using Deque)
+    // Time Complexity: O(V + E)
+    // Precondition: All edge weights must be 0 or 1.
+    // =========================================================================
+    public static int[] zeroOneBfs(int n, List<List<Edge>> adj, int src) {
+        int[] dist = new int[n];
+        Arrays.fill(dist, Integer.MAX_VALUE / 2);
+        dist[src] = 0;
+
+        Deque<Integer> dq = new ArrayDeque<>();
+        dq.addFirst(src);
+
+        while (!dq.isEmpty()) {
+            int u = dq.pollFirst();
+
+            for (Edge e : adj.get(u)) {
+                int w = (int) e.weight;
+                if (dist[u] + w < dist[e.to]) {
+                    dist[e.to] = dist[u] + w;
+                    if (w == 0) {
+                        dq.addFirst(e.to);
+                    } else {
+                        dq.addLast(e.to);
+                    }
+                }
+            }
+        }
+        return dist;
+    }
+
+    // =========================================================================
+    // 3. Bellman-Ford (with negative cycle detection & reconstruction)
+    // Time Complexity: O(V * E)
+    // =========================================================================
+    public static class BellmanFordResult {
+        public final long[] dist;
+        public final List<Integer> negativeCycle; // Empty if no negative cycle
+
+        public BellmanFordResult(long[] dist, List<Integer> negativeCycle) {
+            this.dist = dist;
+            this.negativeCycle = negativeCycle;
+        }
+
+        public boolean hasNegativeCycle() {
+            return !negativeCycle.isEmpty();
+        }
+    }
+
+    public static BellmanFordResult bellmanFord(int n, List<WeightedEdge> edges, int src) {
+        long[] dist = new long[n];
+        int[] parent = new int[n];
+        Arrays.fill(dist, INF);
+        Arrays.fill(parent, -1);
+        dist[src] = 0;
+
+        int lastUpdated = -1;
+        for (int i = 0; i < n; i++) {
+            lastUpdated = -1;
+            for (WeightedEdge e : edges) {
+                if (dist[e.u] < INF && dist[e.u] + e.weight < dist[e.v]) {
+                    dist[e.v] = Math.max(-INF, dist[e.u] + e.weight);
+                    parent[e.v] = e.u;
+                    lastUpdated = e.v;
+                }
+            }
+            if (lastUpdated == -1) break;
+        }
+
+        if (lastUpdated == -1) {
+            return new BellmanFordResult(dist, Collections.emptyList());
+        }
+
+        // Reconstruct negative cycle
+        int x = lastUpdated;
+        for (int i = 0; i < n; i++) {
+            x = parent[x];
+        }
+
+        List<Integer> cycle = new ArrayList<>();
+        for (int cur = x; ; cur = parent[cur]) {
+            cycle.add(cur);
+            if (cur == x && cycle.size() > 1) break;
+        }
+        Collections.reverse(cycle);
+        return new BellmanFordResult(dist, cycle);
+    }
+
+    // =========================================================================
+    // 4. Kahn's Topological Sort
+    // Time Complexity: O(V + E)
+    // Returns empty list if the graph contains a cycle.
+    // =========================================================================
+    public static List<Integer> kahnTopoSort(int n, List<List<Integer>> adj) {
+        int[] inDegree = new int[n];
+        for (int u = 0; u < n; u++) {
+            for (int v : adj.get(u)) {
+                inDegree[v]++;
+            }
+        }
+
+        Queue<Integer> q = new ArrayDeque<>();
+        for (int i = 0; i < n; i++) {
+            if (inDegree[i] == 0) q.offer(i);
+        }
+
+        List<Integer> order = new ArrayList<>(n);
+        while (!q.isEmpty()) {
+            int u = q.poll();
+            order.add(u);
+            for (int v : adj.get(u)) {
+                if (--inDegree[v] == 0) {
+                    q.offer(v);
+                }
+            }
+        }
+
+        return order.size() == n ? order : Collections.emptyList();
+    }
+
+    // =========================================================================
+    // 5. Kruskal's MST (with Disjoint Set Union / DSU)
+    // Time Complexity: O(E log E)
+    // =========================================================================
+    public static class DSU {
+        private final int[] parent;
+        private final int[] size;
+
+        public DSU(int n) {
+            parent = new int[n];
+            size = new int[n];
+            for (int i = 0; i < n; i++) {
+                parent[i] = i;
+                size[i] = 1;
+            }
+        }
+
+        public int find(int x) {
+            if (parent[x] != x) {
+                parent[x] = find(parent[x]);
+            }
+            return parent[x];
+        }
+
+        public boolean union(int a, int b) {
+            a = find(a);
+            b = find(b);
+            if (a == b) return false;
+            if (size[a] < size[b]) {
+                int tmp = a;
+                a = b;
+                b = tmp;
+            }
+            parent[b] = a;
+            size[a] += size[b];
+            return true;
+        }
+    }
+
+    public static class MSTResult {
+        public final long totalWeight;
+        public final List<WeightedEdge> edges;
+
+        public MSTResult(long totalWeight, List<WeightedEdge> edges) {
+            this.totalWeight = totalWeight;
+            this.edges = edges;
+        }
+    }
+
+    public static MSTResult kruskalMST(int n, List<WeightedEdge> edges) {
+        List<WeightedEdge> sorted = new ArrayList<>(edges);
+        sorted.sort(Comparator.comparingLong(e -> e.weight));
+
+        DSU dsu = new DSU(n);
+        long totalWeight = 0;
+        List<WeightedEdge> mstEdges = new ArrayList<>();
+
+        for (WeightedEdge e : sorted) {
+            if (dsu.union(e.u, e.v)) {
+                totalWeight += e.weight;
+                mstEdges.add(e);
+            }
+        }
+        return new MSTResult(totalWeight, mstEdges);
+    }
+
+    // =========================================================================
+    // 6. Tarjan's SCC (Strongly Connected Components)
+    // Time Complexity: O(V + E)
+    // =========================================================================
+    public static class TarjanSCC {
+        private final int n;
+        private final List<List<Integer>> adj;
+        private final int[] disc, low, compId;
+        private final boolean[] inStack;
+        private final Deque<Integer> stack = new ArrayDeque<>();
+        private int timer = 0;
+        private int compCount = 0;
+
+        public TarjanSCC(int n, List<List<Integer>> adj) {
+            this.n = n;
+            this.adj = adj;
+            this.disc = new int[n];
+            this.low = new int[n];
+            this.compId = new int[n];
+            this.inStack = new boolean[n];
+            Arrays.fill(disc, -1);
+            Arrays.fill(compId, -1);
+
+            for (int i = 0; i < n; i++) {
+                if (disc[i] == -1) dfs(i);
+            }
+        }
+
+        private void dfs(int u) {
+            disc[u] = low[u] = timer++;
+            stack.push(u);
+            inStack[u] = true;
+
+            for (int v : adj.get(u)) {
+                if (disc[v] == -1) {
+                    dfs(v);
+                    low[u] = Math.min(low[u], low[v]);
+                } else if (inStack[v]) {
+                    low[u] = Math.min(low[u], disc[v]);
+                }
+            }
+
+            if (low[u] == disc[u]) {
+                while (true) {
+                    int node = stack.pop();
+                    inStack[node] = false;
+                    compId[node] = compCount;
+                    if (node == u) break;
+                }
+                compCount++;
+            }
+        }
+
+        public int[] getComponentIds() {
+            return compId;
+        }
+
+        public int getComponentCount() {
+            return compCount;
+        }
+    }
+
+    // =========================================================================
+    // 7. Edge-ID-safe Tarjan's Bridges (handles parallel edges)
+    // Time Complexity: O(V + E)
+    // Each undirected edge (u, v) must be added to both adj[u] and adj[v]
+    // with the SAME unique edge id.
+    // =========================================================================
+    public static class TarjanBridges {
+        private final List<List<Edge>> adj;
+        private final int[] disc, low;
+        private final List<Integer> bridgeEdgeIds = new ArrayList<>();
+        private int timer = 0;
+
+        public TarjanBridges(int n, List<List<Edge>> adj) {
+            this.adj = adj;
+            this.disc = new int[n];
+            this.low = new int[n];
+            Arrays.fill(disc, -1);
+
+            for (int i = 0; i < n; i++) {
+                if (disc[i] == -1) dfs(i, -1);
+            }
+        }
+
+        private void dfs(int u, int parentEdgeId) {
+            disc[u] = low[u] = timer++;
+
+            for (Edge e : adj.get(u)) {
+                // Skip the exact edge we came from (safe for parallel edges)
+                if (e.id == parentEdgeId) continue;
+
+                int v = e.to;
+                if (disc[v] == -1) {
+                    dfs(v, e.id);
+                    low[u] = Math.min(low[u], low[v]);
+                    if (low[v] > disc[u]) {
+                        bridgeEdgeIds.add(e.id);
+                    }
+                } else {
+                    low[u] = Math.min(low[u], disc[v]);
+                }
+            }
+        }
+
+        public List<Integer> getBridgeEdgeIds() {
+            return bridgeEdgeIds;
+        }
+    }
+}
