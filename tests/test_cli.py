@@ -1022,3 +1022,56 @@ def test_python_node_cli_parity_open() -> None:
         node_err = _normalize_cli_output(node_bad.stderr)
         assert py_err == node_err
         assert f"Template '{bad_query}' not found." in py_err
+
+
+def test_python_cli_run_timeout(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    slow = tmp_path / "slow.py"
+    slow.write_text("import time\ntime.sleep(2.0)\n", encoding="utf-8")
+
+    assert cli_main(["run", str(slow), "--timeout", "0.2"]) == 124
+    err = capsys.readouterr().err
+    assert "[TLE]" in err
+    assert "0.2s" in err
+
+    fast = tmp_path / "fast.py"
+    fast.write_text("print(42)\n", encoding="utf-8")
+
+    assert cli_main(["run", str(fast)]) == 0
+    cap = capsys.readouterr()
+    assert cap.out.strip() == "42"
+    assert "[OK]" in cap.err
+
+    assert cli_main(["run", str(fast), "--timeout", "2.0"]) == 0
+    cap = capsys.readouterr()
+    assert cap.out.strip() == "42"
+    assert "[OK]" in cap.err
+
+    for bad in ("0", "-1", "nan", "inf"):
+        assert cli_main(["run", str(fast), "--timeout", bad]) == 1
+        assert "Invalid --timeout value" in capsys.readouterr().err
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_node_cli_run_timeout(tmp_path: Path) -> None:
+    slow = tmp_path / "slow.py"
+    slow.write_text("import time\ntime.sleep(2.0)\n", encoding="utf-8")
+
+    r_tle = _run_node_cli("run", str(slow), "--timeout", "0.2")
+    assert r_tle.returncode == 124
+    assert "[TLE]" in r_tle.stderr
+    assert "0.2s" in r_tle.stderr
+
+    fast = tmp_path / "fast.py"
+    fast.write_text("print(42)\n", encoding="utf-8")
+
+    r_ok = _run_node_cli("run", str(fast), "--timeout", "2.0")
+    assert r_ok.returncode == 0
+    assert r_ok.stdout.strip() == "42"
+    assert "[OK]" in r_ok.stderr
+
+    for bad in ("0", "-1", "abc"):
+        r_bad = _run_node_cli("run", str(fast), "--timeout", bad)
+        assert r_bad.returncode == 1
+        assert "Invalid --timeout value" in r_bad.stderr

@@ -80,16 +80,17 @@ Example output from `dsa run`:
 [PASS] A.py < input.txt matched expected.txt (18.4 ms)
 ```
 
-If your answer differs from `expected.txt`, `dsa run` prints a clear side-by-side diff (`[FAIL]`) and exits non-zero. If your code hangs past `--timeout` (default `3.0` seconds), it stops cleanly with `[TLE]`.
+If your answer differs from `expected.txt`, `dsa run` prints a clear side-by-side diff (`[FAIL]`) and exits non-zero. If your code hangs past `--timeout <seconds>` (default `5.0`), it stops cleanly with `[TLE]` and exits with code `124`.
 
 ### Useful `dsa run` Flags
 
-- `--input sample2.txt` (or `-i`) — feed a custom input file instead of auto-detected `input.txt`
-- `--expected out2.txt` (or `-e`) — compare stdout against a custom expected output file
-- `--timeout 2.0` (or `-t`) — change the time limit in seconds (default `3.0`)
+- `--in sample2.txt` — feed a custom input file instead of auto-detected `input.txt`
+- `--expected out2.txt` — compare stdout against a custom expected output file
+- `--timeout <seconds>` — change the time limit in seconds (default `5.0`), e.g. `dsa run A.py --timeout 2.0`
 - `--pypy` — run `.py` files with `pypy3` instead of CPython, to check timing the way Codeforces PyPy3 submissions run (other languages ignore it)
 
 ```bash
+dsa run A.py --timeout 2.0
 dsa run cf-round-1000/A.py --pypy
 ```
 
