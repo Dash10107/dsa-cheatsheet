@@ -31,7 +31,7 @@ PAGE_DESCRIPTIONS: dict[str, str] = {
     "data-structures/sparse-table.md": "Sparse table in Python and C++ for O(1) static range minimum, maximum, GCD, AND and OR queries after O(N log N) preprocessing.",
     "data-structures/stack.md": "Stack templates in Python, C++ and Java: bracket matching, expression evaluation, min stack and next greater element.",
     "data-structures/strings.md": "String techniques in Python, C++ and Java: frequency counts, palindromes, anagrams and character windows, with practice problems.",
-    "data-structures/trie.md": "Trie in Python and C++: prefix counting with deletion, and a binary XOR trie for maximum and minimum XOR queries.",
+    "data-structures/trie.md": "Trie in Python, C++ and Java: prefix counting with deletion, and a binary XOR trie for maximum and minimum XOR queries.",
     # Algorithms
     "algorithms/backtracking.md": "Backtracking templates in Python, C++ and Java: permutations, combinations, subsets, N-Queens and Sudoku, with practice problems.",
     "algorithms/binary-search.md": "Binary search in Python, C++ and Java: lower and upper bound, binary search on the answer, real-valued search and ternary search.",

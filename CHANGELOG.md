@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Add a Java prefix trie and binary XOR trie template (#12).
+
 ### Fixed
 - Fix int overflow in the Java binary search template's median, k-th smallest (an infinite loop) and k closest methods, reject the median of two empty arrays, and add always-on edge-case checks (#159).
 - Report the command and case on stress tester timeouts and save the input when the solution times out (#242).

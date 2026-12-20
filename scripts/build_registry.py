@@ -95,10 +95,11 @@ CATALOG: list[dict[str, Any]] = [
         "prefix": "dsa-trie",
         "short_prefix": "trie",
         "tags": ["prefix-tree", "xor", "bitwise", "max-xor", "lazy-delete"],
-        "description": "Multiplicity Prefix Trie + flat-array Binary XOR Trie with deletion",
+        "description": "Multiplicity Prefix Trie + Binary XOR Trie with lazy deletion",
         "files": {
             "py": "data-structures/trie/template.py",
             "cpp": "data-structures/trie/template.cpp",
+            "java": "data-structures/trie/Template.java",
         },
     },
     {
