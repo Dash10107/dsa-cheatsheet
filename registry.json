@@ -201,7 +201,8 @@
       "description": "Dijkstra, 0-1 BFS, Bellman-Ford negative cycle, Floyd, Kahn Topo, Kruskal MST, Tarjan SCC & Bridges",
       "files": {
         "py": "algorithms/graphs/template.py",
-        "cpp": "algorithms/graphs/template.cpp"
+        "cpp": "algorithms/graphs/template.cpp",
+        "java": "algorithms/graphs/Template.java"
       }
     },
     {

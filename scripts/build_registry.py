@@ -151,6 +151,7 @@ CATALOG: list[dict[str, Any]] = [
         "files": {
             "py": "algorithms/graphs/template.py",
             "cpp": "algorithms/graphs/template.cpp",
+            "java": "algorithms/graphs/Template.java",
         },
     },
     {
