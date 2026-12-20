@@ -35,6 +35,7 @@ from dsa_cli.catalog import (
     normalize_lang,
     read_template_code,
     search_templates,
+    suggest_templates,
 )
 from dsa_cli.listen import DEFAULT_PORT, run_listener
 from dsa_cli.runner import run_solution
@@ -158,6 +159,8 @@ def _resolve_template_or_error(name: str) -> dict | None:
     if item is not None:
         return item
     suggestions = search_templates(query=name)
+    if not suggestions:
+        suggestions = suggest_templates(name)
     print(f"Template '{name}' not found.", file=sys.stderr)
     if suggestions:
         print("Did you mean:", ", ".join(s["id"] for s in suggestions[:5]), file=sys.stderr)
