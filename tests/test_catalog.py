@@ -53,6 +53,7 @@ def test_find_template_is_case_insensitive(query: str) -> None:
 
 @pytest.mark.parametrize("query", ["  bit  ", "\tdsu\n"])
 def test_find_template_strips_whitespace(query: str) -> None:
+    assert find_template(query) is not None
     assert find_template(query) == find_template(query.strip())
 
 
