@@ -33,7 +33,7 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 
 ---
 
-## 2. All 14 Commands at a Glance
+## 2. All 15 Commands at a Glance
 
 | Command | Example | What it does |
 | :--- | :--- | :--- |
@@ -47,6 +47,7 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 | **`dsa get`** | `dsa get bit --lang cpp --copy` | Prints, copies to clipboard (`--copy`), or writes (`-o file`) a clean, `main()`-free template ready to paste into a submission. |
 | **`dsa info`** | `dsa info bit` | Displays a compact metadata summary for a template (ID, name, category, supported languages, VS Code prefix, and README link) without dumping source code. |
 | **`dsa open`** | `dsa open segtree --print` | Opens the live handbook page for a template in your browser (or prints its URL with `--print`). |
+| **`dsa random`** | `dsa random graphs --seed 42` | Picks a random curated practice problem (LeetCode, Codeforces, CSES, AtCoder, SPOJ, Library Checker) from topic `README.md` files; supports an optional topic filter and deterministic `--seed <int>`. |
 | **`dsa snippets`** | `dsa snippets path` / `uninstall` | Inspects detected editor snippet directories or removes installed snippet files cleanly. |
 | **`dsa stress`** | `dsa stress --gen "python3 gen.py" --sol "python3 sol.py" --brute "python3 brute.py" --runs 300` | Runs the bundled differential stress tester to find minimal counterexamples against a brute-force solution. |
 | **`dsa doctor`** | `dsa doctor` | Checks compilers (`python3`, `g++`, `javac`), clipboard utilities, and snippet installation health. |
@@ -185,6 +186,21 @@ https://dash10107.github.io/dsa-cheatsheet/data-structures/segment-tree/
 ```
 
 Both exact template IDs (e.g. `segtree`, `coord-compress`) and unambiguous prefixes/aliases (e.g. `bit`, `dsa-seg`) are supported. Unknown or ambiguous queries exit with status `1` and print suggestions to `stderr`.
+
+### Random Practice Problem Picker (`dsa random`)
+
+Use `dsa random [topic] [--seed <int>]` to pick a curated practice problem (LeetCode, Codeforces, CSES, AtCoder, SPOJ, or Library Checker) directly from the topic `README.md` files under `algorithms/`, `data-structures/`, and `utils/`:
+
+```bash
+dsa random
+dsa random graphs
+dsa random dp --seed 42
+dsa random bit --seed 42
+```
+
+- Pass an optional `topic` filter matching a topic folder name (e.g. `graphs`, `dp`, `fenwick-tree`), a top-level directory (`algorithms`, `data-structures`), or a template ID/alias (e.g. `bit`, `segtree`).
+- Pass `--seed <int>` for deterministic selection — the same integer seed picks the exact same problem in both the Python and Node.js CLIs (using a shared 32-bit Mulberry32 calculation).
+- Unknown topics, topics with no curated problem links, or invalid `--seed` values print a helpful error message to `stderr` and exit with status `1`.
 
 ### Competitive Companion Integration (`dsa listen`)
 

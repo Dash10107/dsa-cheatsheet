@@ -20,6 +20,17 @@ const ROOT = path.resolve(__dirname, "..");
 const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 const REGISTRY = JSON.parse(fs.readFileSync(path.join(ROOT, "registry.json"), "utf8"));
 const DOCS_BASE_URL = "https://dash10107.github.io/dsa-cheatsheet";
+const TOPIC_DIRS = ["algorithms", "data-structures", "utils"];
+const PROBLEM_LINK_RE =
+  /\[([^\]]+)\]\((https?:\/\/(?:www\.)?(?:leetcode\.com\/problems\/|codeforces\.com\/problemset\/problem\/|cses\.fi\/problemset\/task\/|atcoder\.jp\/contests\/[^)\s]+\/tasks\/|spoj\.com\/problems\/|judge\.yosupo\.jp\/problem\/)[^)\s]*)\)/g;
+const PLATFORM_LABELS = [
+  ["leetcode.com", "LeetCode"],
+  ["codeforces.com", "Codeforces"],
+  ["cses.fi", "CSES"],
+  ["atcoder.jp", "AtCoder"],
+  ["spoj.com", "SPOJ"],
+  ["judge.yosupo.jp", "Library Checker"],
+];
 const SUPPORTED_SHELLS = ["bash", "zsh", "fish"];
 const SUBCOMMANDS = [
   "init",
@@ -32,6 +43,7 @@ const SUBCOMMANDS = [
   "get",
   "info",
   "open",
+  "random",
   "snippets",
   "stress",
   "doctor",
@@ -342,6 +354,7 @@ Usage:
   dsa get <name> [--lang py|cpp|java] [--copy] [-o FILE] [--full]
   dsa info <template>
   dsa open <id-or-prefix> [--print]
+  dsa random [topic] [--seed <int>]
   dsa snippets <install|uninstall|path> [--editor ...] [--dir PATH]
   dsa stress --gen CMD --sol CMD --brute CMD [--runs 200]
   dsa doctor
@@ -555,6 +568,146 @@ function cmdOpen(positional, flags) {
     console.error("Could not open a browser automatically; open the URL above manually.");
     return 1;
   }
+  return 0;
+}
+
+function detectPlatform(url) {
+  const lower = url.toLowerCase();
+  for (const [domain, label] of PLATFORM_LABELS) {
+    if (lower.includes(domain)) return label;
+  }
+  return "Practice";
+}
+
+function parseProblemsFromMarkdown(text, topic, readme) {
+  const problems = [];
+  const seenUrls = new Set();
+  PROBLEM_LINK_RE.lastIndex = 0;
+  let match;
+  while ((match = PROBLEM_LINK_RE.exec(text)) !== null) {
+    const title = match[1].trim();
+    const url = match[2].trim();
+    if (!title || seenUrls.has(url)) continue;
+    seenUrls.add(url);
+    problems.push({
+      topic,
+      title,
+      platform: detectPlatform(url),
+      url,
+      readme,
+    });
+  }
+  return problems;
+}
+
+function collectTopicReadmes(dir, baseRoot, out) {
+  if (!fs.existsSync(dir)) return;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      collectTopicReadmes(full, baseRoot, out);
+    } else if (entry.isFile() && entry.name === "README.md") {
+      const rel = path.relative(baseRoot, full).split(path.sep).join("/");
+      out.push([rel, full]);
+    }
+  }
+}
+
+function collectProblems(baseRoot = ROOT) {
+  const readmes = [];
+  for (const top of TOPIC_DIRS) {
+    const topDir = path.join(baseRoot, top);
+    if (!fs.existsSync(topDir) || !fs.statSync(topDir).isDirectory()) continue;
+    collectTopicReadmes(topDir, baseRoot, readmes);
+  }
+  readmes.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+
+  const problems = [];
+  for (const [rel, fullPath] of readmes) {
+    const topic = path.posix.basename(path.posix.dirname(rel));
+    const text = fs.readFileSync(fullPath, "utf8");
+    problems.push(...parseProblemsFromMarkdown(text, topic, rel));
+  }
+  return problems;
+}
+
+function filterProblemsByTopic(problems, topic) {
+  const q = String(topic || "").trim().toLowerCase();
+  const exact = problems.filter((p) => p.topic.toLowerCase() === q);
+  if (exact.length) return exact;
+
+  const byDir = problems.filter((p) => p.readme.toLowerCase().startsWith(`${q}/`));
+  if (byDir.length) return byDir;
+
+  const item = findTemplate(q);
+  if (item) {
+    const readmeRel = getReadmeRelPath(item).toLowerCase();
+    const byTemplate = problems.filter((p) => p.readme.toLowerCase() === readmeRel);
+    if (byTemplate.length) return byTemplate;
+  }
+
+  const topicSet = new Set(
+    problems.filter((p) => p.topic.toLowerCase().includes(q)).map((p) => p.topic)
+  );
+  if (topicSet.size === 1) {
+    const [target] = topicSet;
+    return problems.filter((p) => p.topic === target);
+  }
+  return [];
+}
+
+function mulberry32Index(seed, count) {
+  let t = seed >>> 0;
+  t = (t + 0x6d2b79f5) >>> 0;
+  let x = Math.imul(t ^ (t >>> 15), t | 1) >>> 0;
+  x = (x ^ (x + Math.imul(x ^ (x >>> 7), x | 61))) >>> 0;
+  const val = (x ^ (x >>> 14)) >>> 0;
+  return val % count;
+}
+
+function parseSeedValue(rawSeed) {
+  if (typeof rawSeed === "boolean") return null;
+  const stripped = String(rawSeed).trim();
+  if (!stripped || !/^[+-]?\d+$/.test(stripped)) return null;
+  const num = BigInt(stripped);
+  return Number(num & 0xffffffffn);
+}
+
+function cmdRandom(positional, flags) {
+  let seed = null;
+  if (flags.seed !== undefined) {
+    seed = parseSeedValue(flags.seed);
+    if (seed === null) {
+      console.error(`Invalid --seed value '${flags.seed}'. Must be an integer.`);
+      return 1;
+    }
+  }
+
+  const problems = collectProblems();
+  if (!problems.length) {
+    console.error("No curated practice problems found.");
+    return 1;
+  }
+
+  const topic = positional[0];
+  let matches = problems;
+  if (topic) {
+    matches = filterProblemsByTopic(problems, topic);
+    if (!matches.length) {
+      const available = [...new Set(problems.map((p) => p.topic))].sort().join(", ");
+      console.error(`No curated problems found for topic '${topic}'.`);
+      if (available) console.error(`Available topics: ${available}`);
+      return 1;
+    }
+  }
+
+  const idx = seed !== null ? mulberry32Index(seed, matches.length) : Math.floor(Math.random() * matches.length);
+  const picked = matches[idx];
+  console.log(`Topic:      ${picked.topic}`);
+  console.log(`Problem:    ${picked.title}`);
+  console.log(`Platform:   ${picked.platform}`);
+  console.log(`URL:        ${picked.url}`);
+  console.log(`README:     ${picked.readme}`);
   return 0;
 }
 
@@ -1270,6 +1423,7 @@ async function main() {
     if (cmd === "get") return cmdGet(positional, flags);
     if (cmd === "info") return cmdInfo(positional);
     if (cmd === "open") return cmdOpen(positional, flags);
+    if (cmd === "random") return cmdRandom(positional, flags);
     if (cmd === "new") return cmdNew(positional, flags);
     if (cmd === "listen") return await cmdListen(flags);
     if (cmd === "run") return cmdRun(positional, flags);

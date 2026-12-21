@@ -19,7 +19,7 @@ import pytest
 
 from dsa_cli import listen as listen_mod
 from dsa_cli import runner
-from dsa_cli.cli import _generate_completion
+from dsa_cli.cli import _generate_completion, _parse_problems_from_markdown
 from dsa_cli.cli import main as cli_main
 from dsa_cli.listen import create_listener_server, scaffold_problem
 from dsa_cli.runner import PYPY_MISSING_HINT
@@ -1202,3 +1202,109 @@ def test_completion_treats_template_ids_as_shell_data() -> None:
     )
     assert "INJECTED" not in result.stderr
     assert "set -l __dsa_templates 'graphs$(printf INJECTED >&2)'" in fish
+
+
+def test_parse_problems_from_markdown() -> None:
+    sample = """
+## Curated Problem Ladder
+- [743. Network Delay Time](https://leetcode.com/problems/network-delay-time/) (Medium)
+- [743. Duplicate](https://leetcode.com/problems/network-delay-time/)
+- [CSES — Shortest Routes I](https://cses.fi/problemset/task/1671)
+- [Codeforces 20C — Dijkstra?](https://codeforces.com/problemset/problem/20/C)
+- [AtCoder Z](https://atcoder.jp/contests/dp/tasks/dp_z)
+- [SPOJ QTREE](https://www.spoj.com/problems/QTREE/)
+- [Library Checker](https://judge.yosupo.jp/problem/vertex_add_path_sum)
+- [LeetCode Discuss](https://leetcode.com/discuss/general-discussion/657507/)
+- [CF Edu](https://codeforces.com/edu/course/2/lesson/4)
+- [Local template](./template.py)
+"""
+    parsed = _parse_problems_from_markdown(sample, topic="graphs", readme="algorithms/graphs/README.md")
+    assert [p["platform"] for p in parsed] == [
+        "LeetCode",
+        "CSES",
+        "Codeforces",
+        "AtCoder",
+        "SPOJ",
+        "Library Checker",
+    ]
+    assert parsed[0]["title"] == "743. Network Delay Time"
+    assert parsed[0]["topic"] == "graphs"
+    assert parsed[0]["readme"] == "algorithms/graphs/README.md"
+    assert all("/discuss/" not in p["url"] and "/edu/" not in p["url"] for p in parsed)
+
+
+def test_python_cli_random_and_errors(capsys: pytest.CaptureFixture[str]) -> None:
+    # No topic filter
+    assert cli_main(["random"]) == 0
+    out_any = capsys.readouterr().out
+    assert "Topic:" in out_any and "Problem:" in out_any and "URL:" in out_any
+
+    # Deterministic --seed selection
+    assert cli_main(["random", "--seed", "42"]) == 0
+    first = capsys.readouterr().out
+    assert cli_main(["random", "--seed", "42"]) == 0
+    second = capsys.readouterr().out
+    assert first == second
+
+    # Topic filter (exact slug, template alias)
+    assert cli_main(["random", "graphs", "--seed", "7"]) == 0
+    out_graphs = capsys.readouterr().out
+    assert "Topic:      graphs" in out_graphs
+    assert "README:     algorithms/graphs/README.md" in out_graphs
+
+    assert cli_main(["random", "dp", "--seed", "3"]) == 0
+    out_dp = capsys.readouterr().out
+    assert "Topic:      dp" in out_dp
+    assert "README:     algorithms/dp/README.md" in out_dp
+
+    assert cli_main(["random", "bit", "--seed", "1"]) == 0
+    out_bit = capsys.readouterr().out
+    assert "Topic:      fenwick-tree" in out_bit
+    assert "README:     data-structures/fenwick-tree/README.md" in out_bit
+
+    # Unknown topic filter and topic without problem links
+    for bad_topic in ("no-such-topic-xyz", "utils"):
+        assert cli_main(["random", bad_topic]) == 1
+        err = capsys.readouterr().err
+        assert f"No curated problems found for topic '{bad_topic}'." in err
+        assert "Available topics:" in err
+
+    # Invalid --seed values
+    for bad_seed in ("abc", "1.5", ""):
+        assert cli_main(["random", "--seed", bad_seed]) == 1
+        err = capsys.readouterr().err
+        assert f"Invalid --seed value '{bad_seed}'. Must be an integer." in err
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_python_node_cli_parity_random() -> None:
+    cases = [
+        ["random", "--seed", "0"],
+        ["random", "--seed", "42"],
+        ["random", "--seed", "-7"],
+        ["random", "--seed", "12345678901234567890"],
+        ["random", "graphs", "--seed", "19"],
+        ["random", "dp", "--seed", "3"],
+        ["random", "bit", "--seed", "1"],
+    ]
+    for argv in cases:
+        py_res = _run_python_cli(*argv)
+        node_res = _run_node_cli(*argv)
+        assert py_res.returncode == node_res.returncode == 0
+        py_out = _normalize_cli_output(py_res.stdout)
+        node_out = _normalize_cli_output(node_res.stdout)
+        assert py_out == node_out, f"Mismatch for {argv}:\nPY:\n{py_out}\nNODE:\n{node_out}"
+
+    # Error parity: unknown topic and invalid --seed
+    for bad_argv in (
+        ["random", "no-such-topic-xyz"],
+        ["random", "utils"],
+        ["random", "--seed", "abc"],
+        ["random", "--seed", "1.5"],
+    ):
+        py_res = _run_python_cli(*bad_argv)
+        node_res = _run_node_cli(*bad_argv)
+        assert py_res.returncode == node_res.returncode == 1
+        assert _normalize_cli_output(py_res.stdout) == ""
+        assert _normalize_cli_output(node_res.stdout) == ""
+        assert _normalize_cli_output(py_res.stderr) == _normalize_cli_output(node_res.stderr)
