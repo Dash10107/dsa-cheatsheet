@@ -255,18 +255,28 @@ function stripSmokeMain(code, lang) {
   return text + "\n";
 }
 
+function getClipboardCandidates() {
+  if (process.platform === "darwin") return [["pbcopy"]];
+  if (process.platform === "win32") return [["clip"]];
+  return [
+    ["wl-copy"],
+    ["xclip", "-selection", "clipboard"],
+    ["xsel", "--clipboard", "--input"],
+  ];
+}
+
+function clipboardMissingMessage() {
+  if (process.platform === "darwin") {
+    return "No working clipboard utility found (tried: pbcopy). Ensure pbcopy is available, or omit --copy / use -o <file>.";
+  }
+  if (process.platform === "win32") {
+    return "No working clipboard utility found (tried: clip). Ensure clip.exe is available, or omit --copy / use -o <file>.";
+  }
+  return "No working clipboard utility found (tried: wl-copy, xclip, xsel). Install one (e.g., wl-clipboard, xclip, or xsel), or omit --copy / use -o <file>.";
+}
+
 function copyToClipboard(text) {
-  const cmds =
-    process.platform === "darwin"
-      ? [["pbcopy"]]
-      : process.platform === "win32"
-        ? [["clip"]]
-        : [
-            ["wl-copy"],
-            ["xclip", "-selection", "clipboard"],
-            ["xsel", "--clipboard", "--input"],
-          ];
-  for (const [bin, ...args] of cmds) {
+  for (const [bin, ...args] of getClipboardCandidates()) {
     const res = spawnSync(bin, args, { input: text, encoding: "utf8" });
     if (!res.error && res.status === 0) return true;
   }
@@ -523,7 +533,8 @@ function cmdGet(positional, flags) {
       console.log(`Copied ${item.id} (${lang}) to clipboard!`);
       return 0;
     }
-    console.error("Clipboard tool not found; printing to stdout instead.\n");
+    console.error(clipboardMissingMessage());
+    return 1;
   }
   process.stdout.write(code);
   return 0;

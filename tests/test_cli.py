@@ -17,9 +17,10 @@ from pathlib import Path
 
 import pytest
 
+from dsa_cli import cli as cli_mod
 from dsa_cli import listen as listen_mod
 from dsa_cli import runner
-from dsa_cli.cli import _generate_completion, _parse_problems_from_markdown
+from dsa_cli.cli import _generate_completion, _parse_problems_from_markdown, copy_to_clipboard
 from dsa_cli.cli import main as cli_main
 from dsa_cli.listen import create_listener_server, scaffold_problem
 from dsa_cli.runner import PYPY_MISSING_HINT
@@ -1308,3 +1309,141 @@ def test_python_node_cli_parity_random() -> None:
         assert _normalize_cli_output(py_res.stdout) == ""
         assert _normalize_cli_output(node_res.stdout) == ""
         assert _normalize_cli_output(py_res.stderr) == _normalize_cli_output(node_res.stderr)
+@pytest.mark.parametrize(
+    ("system", "available", "expected_cmds"),
+    [
+        ("Darwin", {"pbcopy"}, [["pbcopy"]]),
+        ("Windows", {"clip"}, [["clip"]]),
+        ("Linux", {"wl-copy"}, [["wl-copy"]]),
+        ("Linux", {"xclip"}, [["xclip", "-selection", "clipboard"]]),
+        ("Linux", {"xsel"}, [["xsel", "--clipboard", "--input"]]),
+    ],
+)
+def test_copy_to_clipboard_selects_os_utility(
+    monkeypatch: pytest.MonkeyPatch,
+    system: str,
+    available: set[str],
+    expected_cmds: list[list[str]],
+) -> None:
+    calls: list[tuple[list[str], str, str | None]] = []
+
+    monkeypatch.setattr(cli_mod.platform, "system", lambda: system)
+    monkeypatch.setattr(
+        cli_mod.shutil,
+        "which",
+        lambda name: f"/usr/bin/{name}" if name in available else None,
+    )
+
+    def fake_run(cmd, *, input=None, text=False, encoding=None, capture_output=False):
+        calls.append((list(cmd), input, encoding))
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(cli_mod.subprocess, "run", fake_run)
+
+    assert copy_to_clipboard("class FenwickTree:\n    pass\n") is True
+    assert [c[0] for c in calls] == expected_cmds
+    assert calls[0][1] == "class FenwickTree:\n    pass\n"
+    assert calls[0][2] == "utf-8"
+
+
+def test_copy_to_clipboard_linux_falls_back_when_utility_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[list[str]] = []
+
+    monkeypatch.setattr(cli_mod.platform, "system", lambda: "Linux")
+    monkeypatch.setattr(
+        cli_mod.shutil,
+        "which",
+        lambda name: f"/usr/bin/{name}" if name in {"wl-copy", "xclip", "xsel"} else None,
+    )
+
+    def fake_run(cmd, **_kwargs):
+        calls.append(list(cmd))
+        if cmd[0] == "wl-copy":
+            return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="no display")
+        if cmd[0] == "xclip":
+            raise OSError("failed to exec")
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(cli_mod.subprocess, "run", fake_run)
+
+    assert copy_to_clipboard("hello") is True
+    assert calls == [
+        ["wl-copy"],
+        ["xclip", "-selection", "clipboard"],
+        ["xsel", "--clipboard", "--input"],
+    ]
+
+
+@pytest.mark.parametrize("flag", ["--copy", "-c"])
+def test_python_cli_get_copy_flags_succeed(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    flag: str,
+) -> None:
+    copied: list[str] = []
+
+    monkeypatch.setattr(cli_mod.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(
+        cli_mod.shutil, "which", lambda name: "/usr/bin/pbcopy" if name == "pbcopy" else None
+    )
+
+    def fake_run(cmd, *, input=None, **_kwargs):
+        copied.append(input)
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(cli_mod.subprocess, "run", fake_run)
+
+    assert cli_main(["get", "fenwick", "--lang", "py", flag]) == 0
+    captured = capsys.readouterr()
+    assert "Copied fenwick (py) to clipboard!" in captured.out
+    assert captured.err == ""
+    assert len(copied) == 1
+    assert "class FenwickTree" in copied[0]
+    assert 'if __name__ == "__main__":' not in copied[0]
+
+
+@pytest.mark.parametrize(
+    ("system", "expected_hint"),
+    [
+        ("Darwin", "tried: pbcopy"),
+        ("Windows", "tried: clip"),
+        ("Linux", "tried: wl-copy, xclip, xsel"),
+    ],
+)
+def test_python_cli_get_copy_missing_utility_errors(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    system: str,
+    expected_hint: str,
+) -> None:
+    monkeypatch.setattr(cli_mod.platform, "system", lambda: system)
+    monkeypatch.setattr(cli_mod.shutil, "which", lambda _name: None)
+
+    assert cli_main(["get", "fenwick", "--lang", "py", "--copy"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "No working clipboard utility found" in captured.err
+    assert expected_hint in captured.err
+    assert "omit --copy" in captured.err
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_node_cli_get_copy_missing_utility_errors() -> None:
+    node = shutil.which("node")
+    assert node is not None
+    # Empty PATH guarantees no clipboard utility binary can be found on any OS.
+    env = {**os.environ, "PATH": "", "PYTHONUTF8": "1"}
+    res = subprocess.run(
+        [node, str(ROOT / "bin" / "dsa.mjs"), "get", "fenwick", "--lang", "py", "-c"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=env,
+    )
+    assert res.returncode == 1
+    assert res.stdout == ""
+    assert "No working clipboard utility found" in res.stderr
+    assert "omit --copy" in res.stderr
