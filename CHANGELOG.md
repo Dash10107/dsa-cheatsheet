@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add a Java prefix trie and binary XOR trie template (#12).
 
 ### Fixed
+- Return zero platforms for an empty schedule in the Python greedy template's `minimum_platforms`.
 - Handle zero rows or columns in the Python, C++ and Java 2D prefix-sum templates and reject queries on empty matrices (#252).
 - Reject zero divisors in the prefix-sum subarray counters, and expose the same count in Python (#254).
 - Use 64-bit prefix sums and result counts in the C++ and Java divisible-subarray counters.

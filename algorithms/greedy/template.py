@@ -284,6 +284,9 @@ def minimum_platforms(arrival, departure):
     Returns:
         Minimum number of platforms needed
     """
+    if not arrival:
+        return 0
+
     # Sort both arrays
     arrival.sort()
     departure.sort()
