@@ -110,22 +110,62 @@ Next step: run `dsa new round-1 A B C D --lang py` to scaffold your next contest
 """
 
 
+def _clipboard_candidates() -> list[list[str]]:
+    system = platform.system()
+    if system == "Darwin":
+        return [["pbcopy"]]
+    if system == "Windows":
+        return [["clip"]]
+    return [
+        ["wl-copy"],
+        ["xclip", "-selection", "clipboard"],
+        ["xsel", "--clipboard", "--input"],
+    ]
+
+
+def _clipboard_missing_message() -> str:
+    system = platform.system()
+    if system == "Darwin":
+        return (
+            "No working clipboard utility found (tried: pbcopy). "
+            "Ensure pbcopy is available, or omit --copy / use -o <file>."
+        )
+    if system == "Windows":
+        return (
+            "No working clipboard utility found (tried: clip). "
+            "Ensure clip.exe is available, or omit --copy / use -o <file>."
+        )
+    return (
+        "No working clipboard utility found (tried: wl-copy, xclip, xsel). "
+        "Install one (e.g., wl-clipboard, xclip, or xsel), or omit --copy / use -o <file>."
+    )
+
+
 def copy_to_clipboard(text: str) -> bool:
     """Copy text to system clipboard using OS-native utilities (zero dependencies)."""
-    system = platform.system()
-    candidates: list[list[str]] = []
-    if system == "Darwin":
-        candidates = [["pbcopy"]]
-    elif system == "Windows":
-        candidates = [["clip"]]
-    else:
-        candidates = [["wl-copy"], ["xclip", "-selection", "clipboard"], ["xsel", "--clipboard", "--input"]]
-
-    for cmd in candidates:
-        if shutil.which(cmd[0]):
-            proc = subprocess.run(cmd, input=text, text=True, capture_output=True)
-            if proc.returncode == 0:
-                return True
+    for cmd in _clipboard_candidates():
+        if not shutil.which(cmd[0]):
+            continue
+        try:
+            if platform.system() == "Windows":
+                # clip.exe accepts UTF-16LE on stdin; UTF-8 is misread on legacy code pages.
+                proc = subprocess.run(
+                    cmd,
+                    input=text.encode("utf-16le"),
+                    capture_output=True,
+                )
+            else:
+                proc = subprocess.run(
+                    cmd,
+                    input=text,
+                    text=True,
+                    encoding="utf-8",
+                    capture_output=True,
+                )
+        except OSError:
+            continue
+        if proc.returncode == 0:
+            return True
     return False
 
 
@@ -272,7 +312,8 @@ def cmd_get(args: argparse.Namespace) -> int:
         if copy_to_clipboard(code):
             print(f"Copied {item['id']} ({normalize_lang(args.lang)}) to clipboard!")
             return 0
-        print("Clipboard tool not found; printing to stdout instead.\n", file=sys.stderr)
+        print(_clipboard_missing_message(), file=sys.stderr)
+        return 1
 
     sys.stdout.write(code)
     return 0

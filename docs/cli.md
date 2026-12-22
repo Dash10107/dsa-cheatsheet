@@ -44,7 +44,7 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 | **`dsa run`** | `dsa run round-999/A.cpp` | Compiles C++20 (`-std=c++20 -O2 -Wall -Wextra -DLOCAL`) or Java, feeds `input.txt`, prints runtime in ms, flags TLE, and diffs `expected.txt` if present. |
 | **`dsa list`** | `dsa list data-structure` | Lists all 30 curated templates with their IDs, VS Code triggers, and supported languages (`--json` supported). |
 | **`dsa search`** | `dsa search xor` | Fuzzy-searches templates by algorithm name, tag, complexity keyword, or problem type (`--json` supported). |
-| **`dsa get`** | `dsa get bit --lang cpp --copy` | Prints, copies to clipboard (`--copy`), or writes (`-o file`) a clean, `main()`-free template ready to paste into a submission. |
+| **`dsa get`** | `dsa get bit --lang cpp --copy` | Prints, copies to clipboard (`--copy` / `-c`), or writes (`-o file`) a clean, `main()`-free template ready to paste into a submission. |
 | **`dsa info`** | `dsa info bit` | Displays a compact metadata summary for a template (ID, name, category, supported languages, VS Code prefix, and README link) without dumping source code. |
 | **`dsa open`** | `dsa open segtree --print` | Opens the live handbook page for a template in your browser (or prints its URL with `--print`). |
 | **`dsa random`** | `dsa random graphs --seed 42` | Picks a random curated practice problem (LeetCode, Codeforces, CSES, AtCoder, SPOJ, Library Checker) from topic `README.md` files; supports an optional topic filter and deterministic `--seed <int>`. |
@@ -142,6 +142,23 @@ Example output for `dsa search segtree --json`:
   }
 ]
 ```
+
+### Copying Templates (`dsa get --copy`)
+
+Pass `--copy` (or `-c`) to `dsa get` to copy a template straight to your system clipboard:
+
+```bash
+dsa get fenwick --lang py --copy
+dsa get bit --lang cpp -c
+```
+
+Supported OS-native clipboard utilities (zero extra dependencies):
+
+- **macOS:** `pbcopy`
+- **Linux:** `wl-copy` (Wayland), `xclip -selection clipboard` (X11), `xsel --clipboard --input` (X11) — tried in that order
+- **Windows:** `clip`
+
+If no supported clipboard utility is installed or working, both the Python and Node.js CLIs print a clear error message to `stderr` listing the utilities tried (with an install hint on Linux) and exit with status `1` instead of writing the template to `stdout`. Omit `--copy` to print to `stdout`, or use `-o <file>` to save directly to a file.
 
 ### Template Metadata (`dsa info`)
 
