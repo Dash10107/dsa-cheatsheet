@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Java Weighted/Rollback DSU & Dual-Heap Sliding Window Median/MEX (#273, @Rohit-tanger).
 - **Major CLI Upgrades (Python & Node.js Parity):**
   - `dsa run --all` numbered sample-case runner (#327) and `--timeout` with standardized `[TLE]` output (#309) (@YJuDeAd).
-  - `dsa info <template>` (#238), `dsa open <template> [--print]` (#267), `dsa list/search --json` (#234), `dsa new --expected / -e` (#272), `dsa random [topic] [--seed]` (#316), cross-platform `dsa get --copy` (#315), and `dsa completion bash|zsh|fish` (#310) (@YJuDeAd).
+  - `dsa info <template>` (#238), `dsa open <template>` (#267), `dsa list --json` & `dsa search --json` (#234), `dsa new --expected` (#272), `dsa random` (#316), cross-platform `dsa get --copy` (#315), and `dsa completion bash` / `zsh` / `fish` (#310) (@YJuDeAd).
 - **Cheatsheets, Roadmaps & Diagrams:**
   - 30-Day Coding Interview Study Plan (`roadmaps/30-day-interview-plan.md`, #313, @RathiNeha24).
   - Constraints-to-Time-Complexity (#270) & Modular Arithmetic and Integer Overflow (#271) cheatsheets (@MuhammadArsalanSiddique), plus Debugging & Stress-Testing Guide (#241, @Survivor1007).
