@@ -564,6 +564,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         expected_file=Path(args.expected) if args.expected else None,
         use_pypy=args.pypy,
         timeout=args.timeout,
+        run_all=args.all,
     )
 
 
@@ -1048,6 +1049,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("file", help="Solution file (.py, .cpp, .java)")
     p_run.add_argument("--in", dest="input_file", help="Input file (default: sibling input.txt if present)")
     p_run.add_argument("--expected", help="Expected output file for PASS/FAIL diff (default: sibling expected.txt)")
+    p_run.add_argument(
+        "--all",
+        action="store_true",
+        help="Run all numbered sibling samples (input1.txt, input2.txt, ...) with optional expectedN.txt",
+    )
     p_run.add_argument(
         "--pypy",
         action="store_true",
