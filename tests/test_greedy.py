@@ -298,6 +298,7 @@ def test_minimum_platforms_known_and_edge_cases() -> None:
     arr = [900, 940, 950, 1100, 1500, 1800]
     dep = [910, 1200, 1120, 1130, 1900, 2000]
     assert mod.minimum_platforms(arr, dep) == 3
+    assert mod.minimum_platforms([], []) == 0  # no trains, no platforms
     assert mod.minimum_platforms([900], [910]) == 1
     # a train arriving exactly when another departs needs its own platform
     assert mod.minimum_platforms([1, 2], [2, 3]) == 2
