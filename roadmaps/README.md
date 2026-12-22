@@ -7,6 +7,7 @@ Structured, zero-bloat progression guides built from **1,400+ solved LeetCode pr
 | Guide | Best For |
 | :--- | :--- |
 | [Start Here — Fresher & First-Year Guide](../docs/start-here.md) | Absolute beginners & first-year students: 4-week core DSA plan, VS Code setup, and top 6 WA/TLE fixes |
+| [30-Day Coding Interview Plan](./30-day-interview-plan.md) | A day-by-day internship prep checklist with direct topic README and template links |
 | [Pattern Recognition Matrix](./pattern-recognition.md) | Mapping problem keywords and constraints ($N$, $Q$, weights, updates) directly to the right template in under 60 seconds |
 | [Curated Interview Ladder (Easy → Hard)](./interview-ladder.md) | Systematic FAANG / technical interview prep grouped by pattern, with curated Easy → Medium → Hard progressions |
 | [Competitive Programming & CSES Ladder](./cp-cses-ladder.md) | Rating progression from Codeforces 800 → 2000+ paired with CSES milestones (DP, Graphs, Trees, Range Queries, Strings) |

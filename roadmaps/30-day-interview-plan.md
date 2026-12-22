@@ -1,0 +1,60 @@
+# 30-Day Coding Interview Plan
+
+A focused, day-by-day checklist for building interview skills over 30 days. The first 22 days move from array fundamentals through core patterns, trees and graphs, then dynamic programming and heaps. The final eight days are for timed mocks and targeted revision.
+
+For each day, read the linked topic guide, trace its template in your preferred language, solve a few problems from the guide, and note one mistake or takeaway. Keep using the same language throughout the plan.
+
+## Days 1–5: Arrays & Hash Maps
+
+| Done | Day | Focus | Topic guides & templates |
+| :--- | :--- | :--- | :--- |
+| [ ] | **1** | Array traversal, indexing, and in-place updates | [README](../data-structures/arrays/README.md) · [Python](../data-structures/arrays/template.py) · [C++](../data-structures/arrays/template.cpp) · [Java](../data-structures/arrays/Template.java) |
+| [ ] | **2** | Hash maps and sets: frequency counts, lookups, and grouping | [README](../data-structures/hashmap/README.md) · [Python](../data-structures/hashmap/template.py) · [C++](../data-structures/hashmap/template.cpp) · [Java](../data-structures/hashmap/Template.java) |
+| [ ] | **3** | Prefix sums: range sums and subarray sums with a target | [README](../algorithms/prefix-sum/README.md) · [Python](../algorithms/prefix-sum/template.py) · [C++](../algorithms/prefix-sum/template.cpp) · [Java](../algorithms/prefix-sum/Template.java) |
+| [ ] | **4** | Array problem patterns: Kadane's algorithm and product/range reasoning | [README](../data-structures/arrays/README.md) · [Python](../data-structures/arrays/template.py) · [C++](../data-structures/arrays/template.cpp) · [Java](../data-structures/arrays/Template.java) |
+| [ ] | **5** | Mixed array + hash map practice; explain the time/space trade-offs | [Arrays README](../data-structures/arrays/README.md) · [Arrays Python](../data-structures/arrays/template.py) · [Arrays C++](../data-structures/arrays/template.cpp) · [HashMap README](../data-structures/hashmap/README.md) · [HashMap Python](../data-structures/hashmap/template.py) · [HashMap C++](../data-structures/hashmap/template.cpp) |
+
+## Days 6–10: Two Pointers & Sliding Window
+
+| Done | Day | Focus | Topic guides & templates |
+| :--- | :--- | :--- | :--- |
+| [ ] | **6** | Opposite-direction pointers on sorted arrays and strings | [README](../algorithms/two-pointers/README.md) · [Python](../algorithms/two-pointers/template.py) · [C++](../algorithms/two-pointers/template.cpp) · [Java](../algorithms/two-pointers/Template.java) |
+| [ ] | **7** | Same-direction pointers: slow/fast scans and in-place deduplication | [README](../algorithms/two-pointers/README.md) · [Python](../algorithms/two-pointers/template.py) · [C++](../algorithms/two-pointers/template.cpp) · [Java](../algorithms/two-pointers/Template.java) |
+| [ ] | **8** | Fixed-size sliding windows: rolling sums, counts, and averages | [README](../algorithms/sliding-window/README.md) · [Python](../algorithms/sliding-window/template.py) · [C++](../algorithms/sliding-window/template.cpp) · [Java](../algorithms/sliding-window/Template.java) |
+| [ ] | **9** | Variable-size windows: expand/shrink conditions and distinct counts | [README](../algorithms/sliding-window/README.md) · [Python](../algorithms/sliding-window/template.py) · [C++](../algorithms/sliding-window/template.cpp) · [Java](../algorithms/sliding-window/Template.java) |
+| [ ] | **10** | Mixed pointer/window practice; recognize when negative values break a window | [Two Pointers README](../algorithms/two-pointers/README.md) · [Python](../algorithms/two-pointers/template.py) · [C++](../algorithms/two-pointers/template.cpp) · [Sliding Window README](../algorithms/sliding-window/README.md) · [Python](../algorithms/sliding-window/template.py) · [C++](../algorithms/sliding-window/template.cpp) |
+
+## Days 11–16: Trees & Graphs
+
+| Done | Day | Focus | Topic guides & templates |
+| :--- | :--- | :--- | :--- |
+| [ ] | **11** | Binary tree structure and depth-first traversals | [README](../data-structures/binary-tree/README.md) · [Python](../data-structures/binary-tree/template.py) · [C++](../data-structures/binary-tree/template.cpp) · [Java](../data-structures/binary-tree/Template.java) |
+| [ ] | **12** | Tree recursion, depth/height, and path-style problems | [README](../data-structures/binary-tree/README.md) · [Python](../data-structures/binary-tree/template.py) · [C++](../data-structures/binary-tree/template.cpp) · [Java](../data-structures/binary-tree/Template.java) |
+| [ ] | **13** | Breadth-first search: level order and shortest paths in unweighted graphs | [README](../algorithms/dfs-bfs/README.md) · [Python](../algorithms/dfs-bfs/template.py) · [C++](../algorithms/dfs-bfs/template.cpp) · [Java](../algorithms/dfs-bfs/Template.java) |
+| [ ] | **14** | Graph DFS/BFS: visited sets, connected components, and cycle awareness | [README](../algorithms/dfs-bfs/README.md) · [Python](../algorithms/dfs-bfs/template.py) · [C++](../algorithms/dfs-bfs/template.cpp) · [Java](../algorithms/dfs-bfs/Template.java) |
+| [ ] | **15** | Graph patterns: topological sort and shortest-path selection | [README](../algorithms/graphs/README.md) · [Python](../algorithms/graphs/template.py) · [C++](../algorithms/graphs/template.cpp) · [Java](../algorithms/graphs/Template.java) |
+| [ ] | **16** | Timed tree + graph set; review traversal choice and edge cases | [Trees README](../algorithms/trees/README.md) · [Python](../algorithms/trees/template.py) · [C++](../algorithms/trees/template.cpp) · [Graphs README](../algorithms/graphs/README.md) · [Python](../algorithms/graphs/template.py) · [C++](../algorithms/graphs/template.cpp) |
+
+## Days 17–22: Dynamic Programming & Heaps
+
+| Done | Day | Focus | Topic guides & templates |
+| :--- | :--- | :--- | :--- |
+| [ ] | **17** | Heap fundamentals: min/max heaps, top-K, and priority queues | [README](../data-structures/heap/README.md) · [Python](../data-structures/heap/template.py) · [C++](../data-structures/heap/template.cpp) · [Java](../data-structures/heap/Template.java) |
+| [ ] | **18** | Heap applications: k-way merge, scheduling, and two-heap patterns | [README](../data-structures/heap/README.md) · [Python](../data-structures/heap/template.py) · [C++](../data-structures/heap/template.cpp) · [Java](../data-structures/heap/Template.java) |
+| [ ] | **19** | DP foundations: define state, transitions, base cases, and evaluation order | [README](../algorithms/dp/README.md) · [Python](../algorithms/dp/template.py) · [C++](../algorithms/dp/template.cpp) · [Java](../algorithms/dp/Template.java) |
+| [ ] | **20** | One-dimensional DP: climbing stairs, house robber, and rolling state | [README](../algorithms/dp/README.md) · [Python](../algorithms/dp/template.py) · [C++](../algorithms/dp/template.cpp) · [Java](../algorithms/dp/Template.java) |
+| [ ] | **21** | Two-dimensional DP: grid paths, subsequences, and knapsack basics | [README](../algorithms/dp/README.md) · [Python](../algorithms/dp/template.py) · [C++](../algorithms/dp/template.cpp) · [Java](../algorithms/dp/Template.java) |
+| [ ] | **22** | Mixed DP + heap practice; identify the state or ordering each problem needs | [DP README](../algorithms/dp/README.md) · [Python](../algorithms/dp/template.py) · [C++](../algorithms/dp/template.cpp) · [Heap README](../data-structures/heap/README.md) · [Python](../data-structures/heap/template.py) · [C++](../data-structures/heap/template.cpp) |
+
+## Days 23–30: Mock Interviews & Revision
+
+| Done | Day | Focus | Topic guides & templates |
+| :--- | :--- | :--- | :--- |
+| [ ] | **23** | Mock 1: arrays, hash maps, and prefix sums; explain your approach aloud | [Arrays README](../data-structures/arrays/README.md) · [Python](../data-structures/arrays/template.py) · [C++](../data-structures/arrays/template.cpp) · [HashMap README](../data-structures/hashmap/README.md) · [Python](../data-structures/hashmap/template.py) · [C++](../data-structures/hashmap/template.cpp) · [Prefix Sum README](../algorithms/prefix-sum/README.md) · [Python](../algorithms/prefix-sum/template.py) · [C++](../algorithms/prefix-sum/template.cpp) |
+| [ ] | **24** | Mock 2: two pointers and sliding window; state the invariant you maintain | [Two Pointers README](../algorithms/two-pointers/README.md) · [Python](../algorithms/two-pointers/template.py) · [C++](../algorithms/two-pointers/template.cpp) · [Sliding Window README](../algorithms/sliding-window/README.md) · [Python](../algorithms/sliding-window/template.py) · [C++](../algorithms/sliding-window/template.cpp) |
+| [ ] | **25** | Mock 3: trees and graphs; choose DFS/BFS and discuss complexity | [Binary Tree README](../data-structures/binary-tree/README.md) · [Python](../data-structures/binary-tree/template.py) · [C++](../data-structures/binary-tree/template.cpp) · [Graphs README](../algorithms/graphs/README.md) · [Python](../algorithms/graphs/template.py) · [C++](../algorithms/graphs/template.cpp) |
+| [ ] | **26** | Mock 4: dynamic programming and heaps; compare alternate approaches | [DP README](../algorithms/dp/README.md) · [Python](../algorithms/dp/template.py) · [C++](../algorithms/dp/template.cpp) · [Heap README](../data-structures/heap/README.md) · [Python](../data-structures/heap/template.py) · [C++](../data-structures/heap/template.cpp) |
+| [ ] | **27** | Revision 1: revisit the weakest array/hash map or pointer/window pattern | [Arrays README](../data-structures/arrays/README.md) · [Python](../data-structures/arrays/template.py) · [C++](../data-structures/arrays/template.cpp) · [HashMap README](../data-structures/hashmap/README.md) · [Python](../data-structures/hashmap/template.py) · [C++](../data-structures/hashmap/template.cpp) · [Two Pointers README](../algorithms/two-pointers/README.md) · [Python](../algorithms/two-pointers/template.py) · [C++](../algorithms/two-pointers/template.cpp) · [Sliding Window README](../algorithms/sliding-window/README.md) · [Python](../algorithms/sliding-window/template.py) · [C++](../algorithms/sliding-window/template.cpp) |
+| [ ] | **28** | Revision 2: revisit the weakest tree/graph or DP/heap pattern | [Binary Tree README](../data-structures/binary-tree/README.md) · [Python](../data-structures/binary-tree/template.py) · [C++](../data-structures/binary-tree/template.cpp) · [Graphs README](../algorithms/graphs/README.md) · [Python](../algorithms/graphs/template.py) · [C++](../algorithms/graphs/template.cpp) · [DP README](../algorithms/dp/README.md) · [Python](../algorithms/dp/template.py) · [C++](../algorithms/dp/template.cpp) · [Heap README](../data-structures/heap/README.md) · [Python](../data-structures/heap/template.py) · [C++](../data-structures/heap/template.cpp) |
+| [ ] | **29** | Full mock: complete a mixed set under interview timing, then review every miss | [Interview Ladder](./interview-ladder.md) · [Arrays README](../data-structures/arrays/README.md) · [Python](../data-structures/arrays/template.py) · [C++](../data-structures/arrays/template.cpp) · [Graphs README](../algorithms/graphs/README.md) · [Python](../algorithms/graphs/template.py) · [C++](../algorithms/graphs/template.cpp) · [DP README](../algorithms/dp/README.md) · [Python](../algorithms/dp/template.py) · [C++](../algorithms/dp/template.cpp) |
+| [ ] | **30** | Final review: summarize your patterns, revisit templates, and plan what to practice next | [Interview Ladder](./interview-ladder.md) · [Pattern Recognition Matrix](./pattern-recognition.md) · [Arrays README](../data-structures/arrays/README.md) · [Python](../data-structures/arrays/template.py) · [C++](../data-structures/arrays/template.cpp) · [Sliding Window README](../algorithms/sliding-window/README.md) · [Python](../algorithms/sliding-window/template.py) · [C++](../algorithms/sliding-window/template.cpp) · [Graphs README](../algorithms/graphs/README.md) · [Python](../algorithms/graphs/template.py) · [C++](../algorithms/graphs/template.cpp) · [DP README](../algorithms/dp/README.md) · [Python](../algorithms/dp/template.py) · [C++](../algorithms/dp/template.cpp) |

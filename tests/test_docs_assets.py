@@ -22,3 +22,31 @@ def test_docs_build_preserves_verification_and_images(tmp_path: Path) -> None:
         assert (staged / "images" / name).is_file(), f"Missing published asset: {name}"
         assert (staged / "images" / name).read_bytes() == (ROOT / "docs/images" / name).read_bytes()
     assert not (staged / "images/source").exists(), "Artwork source files are not site assets"
+
+
+def test_docs_build_rewrites_roadmap_topic_links(tmp_path: Path) -> None:
+    for directory in ("scripts", "docs"):
+        shutil.copytree(ROOT / directory, tmp_path / directory)
+    shutil.copy2(ROOT / "mkdocs.yml", tmp_path / "mkdocs.yml")
+
+    roadmap = tmp_path / "roadmaps"
+    roadmap.mkdir()
+    (roadmap / "plan.md").write_text(
+        "[README](../data-structures/arrays/README.md) | "
+        "[Python](../data-structures/arrays/template.py) | "
+        "[Repository](https://github.com/example/repo/blob/main/data-structures/arrays/README.md) | "
+        "[Ladder](./interview-ladder.md)\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "data-structures" / "arrays").mkdir(parents=True)
+
+    subprocess.run([sys.executable, str(tmp_path / "scripts/prepare_docs.py")], check=True)
+
+    generated = (tmp_path / "site_docs/docs/roadmaps/plan.md").read_text(encoding="utf-8")
+    assert "[README](../data-structures/arrays.md)" in generated
+    assert "[Python](../data-structures/arrays.md)" in generated
+    assert (
+        "[Repository](https://github.com/example/repo/blob/main/data-structures/arrays/README.md)"
+        in generated
+    )
+    assert "[Ladder](./interview-ladder.md)" in generated

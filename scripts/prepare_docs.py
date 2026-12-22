@@ -131,6 +131,15 @@ def rewrite_top_doc_links(text: str) -> str:
     return text
 
 
+def rewrite_roadmap_topic_links(text: str) -> str:
+    """Rewrite repository topic-file links to their generated topic-page destinations."""
+    return re.sub(
+        r"\(\.\./(data-structures|algorithms)/([a-z0-9-]+)/[^)]*\)",
+        r"(../\1/\2.md)",
+        text,
+    )
+
+
 def main() -> int:
     if OUT_ROOT.exists():
         shutil.rmtree(OUT_ROOT)
@@ -199,7 +208,10 @@ def main() -> int:
         for md in sorted(base.rglob("*.md")):
             rel = md.relative_to(base)
             out_rel = f"{extra_dir}/{rel.as_posix()}"
-            content = md.read_text(encoding="utf-8", errors="replace").replace(
+            content = md.read_text(encoding="utf-8", errors="replace")
+            if extra_dir == "roadmaps":
+                content = rewrite_roadmap_topic_links(content)
+            content = content.replace(
                 "(../docs/start-here.md)", "(../start-here.md)"
             )
             write_page(out_rel, content)
