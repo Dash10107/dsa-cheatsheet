@@ -33,7 +33,7 @@ public class AhoCorasick {
             throw new IllegalArgumentException("alphabet size must be positive");
         }
         this.alpha = alpha;
-        this.base = base & 0xFF;
+        this.base = base;
         this.nodes.add(new Node(alpha));
     }
 
@@ -46,14 +46,14 @@ public class AhoCorasick {
             throw new IllegalArgumentException("empty pattern is not allowed");
         }
         for (int i = 0; i < pattern.length(); i++) {
-            int c = (pattern.charAt(i) & 0xFF) - base;
+            int c = pattern.charAt(i) - base;
             if (c < 0 || c >= alpha) {
                 throw new IllegalArgumentException("character out of configured alphabet range");
             }
         }
         int u = 0;
         for (int i = 0; i < pattern.length(); i++) {
-            int c = (pattern.charAt(i) & 0xFF) - base;
+            int c = pattern.charAt(i) - base;
             if (nodes.get(u).next[c] == -1) {
                 nodes.get(u).next[c] = nodes.size();
                 nodes.add(new Node(alpha));
@@ -107,7 +107,7 @@ public class AhoCorasick {
         hits[0] = 1;
         int u = 0;
         for (int i = 0; i < text.length(); i++) {
-            int c = (text.charAt(i) & 0xFF) - base;
+            int c = text.charAt(i) - base;
             if (c < 0 || c >= alpha) {
                 u = 0;
                 continue;
@@ -183,6 +183,11 @@ public class AhoCorasick {
             Arrays.equals(rangeAc.countOccurrences("abAab"), new long[]{2}),
             "countOccurrences mismatch for 'abAab'"
         );
+        // Verify out-of-range character resets state (skipping 'A' would wrongly match "ab")
+        check(
+            Arrays.equals(rangeAc.countOccurrences("aAb"), new long[]{0}),
+            "out-of-range character must reset state: expected 0 for 'aAb'"
+        );
 
         // Test 4: Overlap-heavy count propagation
         AhoCorasick overlap = new AhoCorasick();
@@ -216,7 +221,35 @@ public class AhoCorasick {
             threwAfterBuild = true;
         }
         check(threwAfterBuild, "expected IllegalStateException when adding after build()");
-        
+
+        // Test 7: Full UTF-16 code units do not alias byte-range chars & base > U+00FF works
+        AhoCorasick unicodeAc = new AhoCorasick();
+        unicodeAc.addPattern("a");
+        unicodeAc.build();
+        check(
+            Arrays.equals(unicodeAc.countOccurrences("\u0161"), new long[]{0}),
+            "Unicode char \\u0161 must not alias 'a'"
+        );
+        boolean threwUnicode = false;
+        try {
+            new AhoCorasick().addPattern("\u0161");
+        } catch (IllegalArgumentException e) {
+            threwUnicode = true;
+        }
+        check(threwUnicode, "expected IllegalArgumentException for \\u0161");
+
+        AhoCorasick highBaseAc = new AhoCorasick(2, '\u0100');
+        highBaseAc.addPattern("\u0100");
+        highBaseAc.build();
+        check(
+            Arrays.equals(highBaseAc.countOccurrences("\u0000"), new long[]{0}),
+            "char \\u0000 must not alias base \\u0100"
+        );
+        check(
+            Arrays.equals(highBaseAc.countOccurrences("\u0100"), new long[]{1}),
+            "expected 1 match for base \\u0100"
+        );
+
         System.out.println("AhoCorasick Java self-test passed.");
     }
 }
