@@ -147,13 +147,21 @@ def copy_to_clipboard(text: str) -> bool:
         if not shutil.which(cmd[0]):
             continue
         try:
-            proc = subprocess.run(
-                cmd,
-                input=text,
-                text=True,
-                encoding="utf-8",
-                capture_output=True,
-            )
+            if platform.system() == "Windows":
+                # clip.exe accepts UTF-16LE on stdin; UTF-8 is misread on legacy code pages.
+                proc = subprocess.run(
+                    cmd,
+                    input=text.encode("utf-16le"),
+                    capture_output=True,
+                )
+            else:
+                proc = subprocess.run(
+                    cmd,
+                    input=text,
+                    text=True,
+                    encoding="utf-8",
+                    capture_output=True,
+                )
         except OSError:
             continue
         if proc.returncode == 0:

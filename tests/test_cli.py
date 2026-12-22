@@ -1325,7 +1325,7 @@ def test_copy_to_clipboard_selects_os_utility(
     available: set[str],
     expected_cmds: list[list[str]],
 ) -> None:
-    calls: list[tuple[list[str], str, str | None]] = []
+    calls: list[tuple[list[str], str | bytes, bool, str | None]] = []
 
     monkeypatch.setattr(cli_mod.platform, "system", lambda: system)
     monkeypatch.setattr(
@@ -1335,15 +1335,19 @@ def test_copy_to_clipboard_selects_os_utility(
     )
 
     def fake_run(cmd, *, input=None, text=False, encoding=None, capture_output=False):
-        calls.append((list(cmd), input, encoding))
+        calls.append((list(cmd), input, text, encoding))
         return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
 
     monkeypatch.setattr(cli_mod.subprocess, "run", fake_run)
 
     assert copy_to_clipboard("class FenwickTree:\n    pass\n") is True
     assert [c[0] for c in calls] == expected_cmds
-    assert calls[0][1] == "class FenwickTree:\n    pass\n"
-    assert calls[0][2] == "utf-8"
+    if system == "Windows":
+        assert calls[0][1] == "class FenwickTree:\n    pass\n".encode("utf-16le")
+        assert calls[0][2:] == (False, None)
+    else:
+        assert calls[0][1] == "class FenwickTree:\n    pass\n"
+        assert calls[0][2:] == (True, "utf-8")
 
 
 def test_copy_to_clipboard_linux_falls_back_when_utility_fails(

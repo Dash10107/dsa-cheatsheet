@@ -277,7 +277,8 @@ function clipboardMissingMessage() {
 
 function copyToClipboard(text) {
   for (const [bin, ...args] of getClipboardCandidates()) {
-    const res = spawnSync(bin, args, { input: text, encoding: "utf8" });
+    const input = process.platform === "win32" ? Buffer.from(text, "utf16le") : text;
+    const res = spawnSync(bin, args, { input, encoding: "utf8" });
     if (!res.error && res.status === 0) return true;
   }
   return false;
