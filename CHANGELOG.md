@@ -7,20 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-22
+
 ### Added
-- Java graph algorithms template with shortest paths, including Floyd-Warshall, topological sorting, MST, SCC, and bridge detection (#24).
-- Add a Java prefix trie and binary XOR trie template (#12).
+- **New Data Structures & Algorithms:**
+  - Heavy-Light Decomposition (HLD) in Python & C++20 (#239, @YJuDeAd).
+  - Li Chao Tree (Convex Hull Trick) in Python & C++20 (#233, @YJuDeAd).
+  - Aho-Corasick multi-pattern string matcher in Python, C++20 (#266, @YJuDeAd), and Java (#318, @Survivor1007).
+  - Java Graph Algorithms suite (`algorithms/graphs/Template.java`, #312, @ghaniaparsa).
+  - Java Prefix Trie & Binary XOR Trie (`data-structures/trie/Template.java`, #276, @MaxonT).
+  - Java Weighted/Rollback DSU & Dual-Heap Sliding Window Median/MEX (#273, @Rohit-tanger).
+- **Major CLI Upgrades (Python & Node.js Parity):**
+  - `dsa run --all` numbered sample-case runner (#327) and `--timeout` with standardized `[TLE]` output (#309) (@YJuDeAd).
+  - `dsa info <template>` (#238), `dsa open <template> [--print]` (#267), `dsa list/search --json` (#234), `dsa new --expected / -e` (#272), `dsa random [topic] [--seed]` (#316), cross-platform `dsa get --copy` (#315), and `dsa completion bash|zsh|fish` (#310) (@YJuDeAd).
+- **Cheatsheets, Roadmaps & Diagrams:**
+  - 30-Day Coding Interview Study Plan (`roadmaps/30-day-interview-plan.md`, #313, @RathiNeha24).
+  - Constraints-to-Time-Complexity (#270) & Modular Arithmetic and Integer Overflow (#271) cheatsheets (@MuhammadArsalanSiddique), plus Debugging & Stress-Testing Guide (#241, @Survivor1007).
+  - Visual ASCII diagrams for Segment Tree, Fenwick Tree, and Trie READMEs (#307, @VaibhavRajDwivedi).
+  - Common Pitfalls sections across `prefix-sum`, `monotonic-stack`, `binary-search`, `stack`, `dp`, `utils`, `queue`, and `strings` (#232, #236, #259, #260, #261, #262, #263, #265).
+- **Verification & Test Coverage:**
+  - Library Checker `static_range_sum` C++ benchmark (#240, @harshita168y).
+  - Comprehensive unit & parity tests across CLI, snippets, catalog, strings, sliding-window, monotonic-stack, prefix-sum, C++ two-pointers/monotonic-queue, and Java binary-search (#229–#231, #235, #237, #258, #264, #268, #274, #275, #311).
 
 ### Fixed
-- Return zero platforms for an empty schedule in the Python greedy template's `minimum_platforms`.
-- Handle zero rows or columns in the Python, C++ and Java 2D prefix-sum templates and reject queries on empty matrices (#252).
-- Reject zero divisors in the prefix-sum subarray counters, and expose the same count in Python (#254).
-- Use 64-bit prefix sums and result counts in the C++ and Java divisible-subarray counters.
-- Fix int overflow in the Java binary search template's median, k-th smallest (an infinite loop) and k closest methods, reject the median of two empty arrays, and add always-on edge-case checks (#159).
-- Report the command and case on stress tester timeouts and save the input when the solution times out (#242).
-- Return zero for non-positive window sizes in the Python sliding window template and cover all four helpers with boundary tests (#193).
-- Fix unsigned underflow in the C++ threeSum template for inputs with fewer than three elements (#152).
-- Fix incorrect next greater element results in the C++ monotonic queue template (#213).
+- Return zero platforms for an empty schedule in the Python greedy template's `minimum_platforms` (#317, @swayamn72).
+- Handle zero rows or columns in the Python, C++ and Java 2D prefix-sum templates and reject queries on empty matrices (#308, @rajvveer).
+- Reject zero divisors in the prefix-sum subarray counters, and expose the same count in Python (#257, @ImagineNotChetng).
+- Use 64-bit prefix sums and result counts in the C++ and Java divisible-subarray counters (#269, @Survivor1007).
+- Fix int overflow in the Java binary search template's median, k-th smallest (an infinite loop) and k closest methods, reject the median of two empty arrays, and add always-on edge-case checks (#275, @Stephen-Agyemang).
+- Report the command and case on stress tester timeouts and save the input when the solution times out (#255, @VENKATESH7569).
+- Return zero for non-positive window sizes in the Python sliding window template and cover all four helpers with boundary tests (#235, @VENKATESH7569).
+- Fix unsigned underflow in the C++ threeSum template for inputs with fewer than three elements (#264, @Ishan1412).
+- Fix incorrect next greater element results in the C++ monotonic queue template (#274, @Ishan1412).
 
 ## [0.1.5] - 2026-12-13
 
@@ -114,7 +132,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed `ZeroDivisionError` in `utils/array_utils.py` on empty arrays.
 - Fixed all 9 broken `./patterns/*` links in root `README.md` and added `patterns/README.md` redirect pointer.
 
-[Unreleased]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.5...HEAD
+[Unreleased]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.5...v0.2.0
 [0.1.5]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/Dash10107/dsa-cheatsheet/compare/v0.1.2...v0.1.3
