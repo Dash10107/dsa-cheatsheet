@@ -359,7 +359,7 @@ Usage:
   dsa setup [--editor auto|vscode|cursor|windsurf|local] [--lang all|py|cpp|java] [--prefix-only]
   dsa new <folder> [A B C D ...] [--lang py|cpp|java] [--fast] [--stress] [--expected] [--force]
   dsa listen [--lang py|cpp|java] [--port 10043] [--dir PATH] [--fast] [--force]
-  dsa run <file> [--in input.txt] [--expected expected.txt] [--pypy] [--timeout 5]
+  dsa run <file> [--in input.txt] [--expected expected.txt] [--all] [--pypy] [--timeout 5]
   dsa list [starter|data-structure|algorithm|math] [--json]
   dsa search <keyword...> [--json]
   dsa get <name> [--lang py|cpp|java] [--copy] [-o FILE] [--full]
@@ -773,6 +773,70 @@ function cmdNew(positional, flags) {
   return 0;
 }
 
+const SAMPLE_INPUT_RE = /^input(\d+)\.txt$/;
+
+function discoverSamples(solutionDir) {
+  const numbered = [];
+  for (const entry of fs.readdirSync(solutionDir, { withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const match = SAMPLE_INPUT_RE.exec(entry.name);
+    if (!match) continue;
+    const numStr = match[1];
+    const inFile = path.join(solutionDir, entry.name);
+    const expCandidate = path.join(solutionDir, `expected${numStr}.txt`);
+    const expFile = fs.existsSync(expCandidate) && fs.statSync(expCandidate).isFile() ? expCandidate : null;
+    numbered.push([Number(numStr), entry.name, inFile, expFile]);
+  }
+
+  if (numbered.length) {
+    numbered.sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
+    return numbered.map((item) => [item[2], item[3]]);
+  }
+
+  const autoIn = path.join(solutionDir, "input.txt");
+  const autoExp = path.join(solutionDir, "expected.txt");
+  const inFile = fs.existsSync(autoIn) && fs.statSync(autoIn).isFile() ? autoIn : null;
+  const expFile = fs.existsSync(autoExp) && fs.statSync(autoExp).isFile() ? autoExp : null;
+  return [[inFile, expFile]];
+}
+
+function executeSample(bin, runArgs, fileName, inFile, expFile, timeoutSec, timeoutMs, includeSrcInErrors = false) {
+  const stdinData = inFile && fs.existsSync(inFile) ? fs.readFileSync(inFile, "utf8") : undefined;
+  const srcNote = inFile ? ` < ${path.basename(inFile)}` : "";
+  const errSrc = includeSrcInErrors ? srcNote : "";
+
+  const t0 = performance.now();
+  const res = spawnSync(bin, runArgs, { input: stdinData, encoding: "utf8", timeout: timeoutMs });
+  const ms = (performance.now() - t0).toFixed(1);
+
+  if (res.error?.code === "ETIMEDOUT") {
+    console.error(`[TLE] ${fileName}${errSrc} exceeded ${timeoutSec.toFixed(1)}s timeout.`);
+    return 124;
+  }
+  if (res.stderr) process.stderr.write(res.stderr);
+  if (res.stdout) {
+    process.stdout.write(res.stdout);
+    if (!res.stdout.endsWith("\n")) process.stdout.write("\n");
+  }
+  if (res.status !== 0) {
+    console.error(`[RUNTIME ERROR] ${fileName}${errSrc} exited with code ${res.status} (${ms} ms)`);
+    return res.status || 1;
+  }
+  if (expFile && fs.existsSync(expFile)) {
+    const expected = fs.readFileSync(expFile, "utf8");
+    if (normalizeOutput(res.stdout) === normalizeOutput(expected)) {
+      console.error(`[PASS] ${fileName}${srcNote} matched ${path.basename(expFile)} (${ms} ms)`);
+      return 0;
+    }
+    console.error(`[FAIL] ${fileName}${srcNote} differed from ${path.basename(expFile)} (${ms} ms)`);
+    console.error(`--- expected ---\n${expected.trim()}`);
+    console.error(`--- actual ---\n${String(res.stdout || "").trim()}`);
+    return 1;
+  }
+  console.error(`[OK] ${fileName}${srcNote} finished in ${ms} ms`);
+  return 0;
+}
+
 function cmdRun(positional, flags) {
   const target = positional[0];
   if (!target) {
@@ -786,11 +850,17 @@ function cmdRun(positional, flags) {
   }
   const ext = path.extname(filePath).toLowerCase();
   const dir = path.dirname(filePath);
-  const autoIn = path.join(dir, "input.txt");
-  const autoExp = path.join(dir, "expected.txt");
-  const inFile = flags.in ? path.resolve(flags.in) : fs.existsSync(autoIn) ? autoIn : null;
-  const expFile = flags.expected ? path.resolve(flags.expected) : fs.existsSync(autoExp) ? autoExp : null;
-  const stdinData = inFile && fs.existsSync(inFile) ? fs.readFileSync(inFile, "utf8") : undefined;
+  const runAll = Boolean(flags.all);
+  let samples;
+  if (runAll) {
+    samples = discoverSamples(dir);
+  } else {
+    const autoIn = path.join(dir, "input.txt");
+    const autoExp = path.join(dir, "expected.txt");
+    const inFile = flags.in ? path.resolve(flags.in) : fs.existsSync(autoIn) ? autoIn : null;
+    const expFile = flags.expected ? path.resolve(flags.expected) : fs.existsSync(autoExp) ? autoExp : null;
+    samples = [[inFile, expFile]];
+  }
   const rawTimeout = flags.timeout === undefined ? 5.0 : flags.timeout;
   const timeoutSec = Number(rawTimeout);
   if (rawTimeout === true || rawTimeout === "" || !Number.isFinite(timeoutSec) || timeoutSec <= 0) {
@@ -841,37 +911,26 @@ function cmdRun(positional, flags) {
       return 1;
     }
 
-    const t0 = performance.now();
-    const res = spawnSync(bin, runArgs, { input: stdinData, encoding: "utf8", timeout: timeoutMs });
-    const ms = (performance.now() - t0).toFixed(1);
+    const fileName = path.basename(filePath);
+    if (!runAll) {
+      const [inFile, expFile] = samples[0];
+      return executeSample(bin, runArgs, fileName, inFile, expFile, timeoutSec, timeoutMs);
+    }
 
-    if (res.error?.code === "ETIMEDOUT") {
-      console.error(`[TLE] ${path.basename(filePath)} exceeded ${timeoutSec.toFixed(1)}s timeout.`);
-      return 124;
+    let passed = 0;
+    let failed = 0;
+    for (const [inFile, expFile] of samples) {
+      const rc = executeSample(bin, runArgs, fileName, inFile, expFile, timeoutSec, timeoutMs, true);
+      if (rc === 0) passed++;
+      else failed++;
     }
-    if (res.stderr) process.stderr.write(res.stderr);
-    if (res.stdout) {
-      process.stdout.write(res.stdout);
-      if (!res.stdout.endsWith("\n")) process.stdout.write("\n");
+    const total = samples.length;
+    if (failed === 0) {
+      console.error(`[SUMMARY] ${passed}/${total} passed`);
+      return 0;
     }
-    if (res.status !== 0) {
-      console.error(`[RUNTIME ERROR] ${path.basename(filePath)} exited with code ${res.status} (${ms} ms)`);
-      return res.status || 1;
-    }
-    const srcNote = inFile ? ` < ${path.basename(inFile)}` : "";
-    if (expFile && fs.existsSync(expFile)) {
-      const expected = fs.readFileSync(expFile, "utf8");
-      if (normalizeOutput(res.stdout) === normalizeOutput(expected)) {
-        console.error(`[PASS] ${path.basename(filePath)}${srcNote} matched ${path.basename(expFile)} (${ms} ms)`);
-        return 0;
-      }
-      console.error(`[FAIL] ${path.basename(filePath)}${srcNote} differed from ${path.basename(expFile)} (${ms} ms)`);
-      console.error(`--- expected ---\n${expected.trim()}`);
-      console.error(`--- actual ---\n${String(res.stdout || "").trim()}`);
-      return 1;
-    }
-    console.error(`[OK] ${path.basename(filePath)}${srcNote} finished in ${ms} ms`);
-    return 0;
+    console.error(`[SUMMARY] ${passed}/${total} passed, ${failed} failed`);
+    return 1;
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -1403,7 +1462,7 @@ async function main() {
   }
 
   const cmd = args[0];
-  const extraBoolFlags = cmd === "new" ? ["expected"] : null;
+  const extraBoolFlags = cmd === "new" ? ["expected"] : cmd === "run" ? ["all"] : null;
   const { positional, flags } = parseFlags(args.slice(1), extraBoolFlags);
   if (flags.help) {
     printHelp();

@@ -88,10 +88,12 @@ If your answer differs from `expected.txt`, `dsa run` prints a clear side-by-sid
 
 - `--in sample2.txt` — feed a custom input file instead of auto-detected `input.txt`
 - `--expected out2.txt` — compare stdout against a custom expected output file
+- `--all` — auto-detect and run all numbered sibling sample files (`input1.txt`, `input2.txt`, …, `input10.txt` sorted numerically) paired with optional `expected1.txt`, `expected2.txt`, …; compiles C++/Java **once** before running every sample, prints per-case status plus a `[SUMMARY]` line, and exits non-zero if any sample fails (falls back to `input.txt` / `expected.txt` when no numbered samples exist)
 - `--timeout <seconds>` — change the time limit in seconds (default `5.0`), e.g. `dsa run A.py --timeout 2.0`
 - `--pypy` — run `.py` files with `pypy3` instead of CPython, to check timing the way Codeforces PyPy3 submissions run (other languages ignore it)
 
 ```bash
+dsa run a-two-sum/solution.py --all
 dsa run A.py --timeout 2.0
 dsa run cf-round-1000/A.py --pypy
 ```
@@ -227,9 +229,10 @@ dsa listen --lang py [--port 10043] [--dir .] [--fast] [--force]
 
 Start `dsa listen` in your contest directory, then click the **Competitive Companion** browser extension on any Codeforces, AtCoder, or CSES problem page. For each incoming problem payload, `dsa listen` creates a kebab-case folder (e.g. `a-two-sum/`), scaffolds `solution.py` / `solution.cpp` / `Main.java`, writes 1-indexed `input1.txt` / `expected1.txt`, `input2.txt` / `expected2.txt`, …, and keeps listening until you press `Ctrl+C`.
 
-You can then test any sample immediately with `dsa run`:
+You can then test all samples in one command (compiling C++/Java only once) or test a single sample explicitly with `dsa run`:
 
 ```bash
+dsa run a-two-sum/solution.py --all
 dsa run a-two-sum/solution.py --in a-two-sum/input1.txt --expected a-two-sum/expected1.txt
 ```
 

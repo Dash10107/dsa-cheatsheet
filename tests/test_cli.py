@@ -1451,3 +1451,162 @@ def test_node_cli_get_copy_missing_utility_errors() -> None:
     assert res.stdout == ""
     assert "No working clipboard utility found" in res.stderr
     assert "omit --copy" in res.stderr
+
+
+_TIMING_RE = re.compile(r"\b\d+\.\d+ ms\b")
+
+
+def _mask_timing(text: str) -> str:
+    return _TIMING_RE.sub("<MS> ms", _normalize_cli_output(text))
+
+
+def test_python_cli_run_all_numeric_sort_and_fallback(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sol = tmp_path / "A.py"
+    sol.write_text("import sys\nprint(sys.stdin.read().strip())\n", encoding="utf-8")
+
+    # Fallback: no numbered files -> uses input.txt / expected.txt
+    (tmp_path / "input.txt").write_text("fallback\n", encoding="utf-8")
+    (tmp_path / "expected.txt").write_text("fallback\n", encoding="utf-8")
+    assert cli_main(["run", str(sol), "--all"]) == 0
+    cap = capsys.readouterr()
+    assert cap.out.strip() == "fallback"
+    assert "[PASS] A.py < input.txt matched expected.txt" in cap.err
+    assert "[SUMMARY] 1/1 passed" in cap.err
+
+    # Numbered files take precedence over input.txt and sort numerically (2 < 9 < 10)
+    for idx in (10, 2, 9, 1):
+        (tmp_path / f"input{idx}.txt").write_text(f"{idx}\n", encoding="utf-8")
+        if idx != 9:  # leave sample 9 without expected9.txt to test [OK]
+            (tmp_path / f"expected{idx}.txt").write_text(f"{idx}\n", encoding="utf-8")
+
+    assert cli_main(["run", str(sol), "--all"]) == 0
+    cap = capsys.readouterr()
+    assert cap.out.strip().splitlines() == ["1", "2", "9", "10"]
+    assert "input.txt" not in cap.err
+    err_lines = cap.err.strip().splitlines()
+    pass_lines = [line for line in err_lines if line.startswith(("[PASS]", "[OK]"))]
+    assert len(pass_lines) == 4
+    assert "< input1.txt matched expected1.txt" in pass_lines[0]
+    assert "< input2.txt matched expected2.txt" in pass_lines[1]
+    assert pass_lines[2].startswith("[OK] A.py < input9.txt finished in")
+    assert "< input10.txt matched expected10.txt" in pass_lines[3]
+    assert err_lines[-1] == "[SUMMARY] 4/4 passed"
+
+    # Failing case returns nonzero and still runs remaining samples
+    (tmp_path / "expected2.txt").write_text("wrong\n", encoding="utf-8")
+    assert cli_main(["run", str(sol), "--all"]) == 1
+    cap = capsys.readouterr()
+    assert cap.out.strip().splitlines() == ["1", "2", "9", "10"]
+    assert "[FAIL] A.py < input2.txt differed from expected2.txt" in cap.err
+    assert "[PASS] A.py < input10.txt matched expected10.txt" in cap.err
+    assert "[SUMMARY] 3/4 passed, 1 failed" in cap.err
+
+
+def test_python_cli_run_all_handles_runtime_error_and_continues(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sol = tmp_path / "A.py"
+    sol.write_text(
+        "import sys\nval = sys.stdin.read().strip()\nif val == 'boom':\n    raise SystemExit(7)\nprint(val)\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "input1.txt").write_text("boom\n", encoding="utf-8")
+    (tmp_path / "expected1.txt").write_text("boom\n", encoding="utf-8")
+    (tmp_path / "input2.txt").write_text("ok\n", encoding="utf-8")
+    (tmp_path / "expected2.txt").write_text("ok\n", encoding="utf-8")
+
+    assert cli_main(["run", str(sol), "--all"]) == 1
+    cap = capsys.readouterr()
+    assert "[RUNTIME ERROR] A.py < input1.txt exited with code 7" in cap.err
+    assert "[PASS] A.py < input2.txt matched expected2.txt" in cap.err
+    assert "[SUMMARY] 1/2 passed, 1 failed" in cap.err
+
+
+@pytest.mark.parametrize(
+    ("filename", "compiler_tool", "expected_compiler_calls"),
+    [
+        ("A.cpp", "g++", 1),
+        ("Main.java", "javac", 1),
+    ],
+)
+def test_python_cli_run_all_compiles_once(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    filename: str,
+    compiler_tool: str,
+    expected_compiler_calls: int,
+) -> None:
+    sol = tmp_path / filename
+    sol.write_text("// stub\n", encoding="utf-8")
+    for idx in (1, 2, 10):
+        (tmp_path / f"input{idx}.txt").write_text(f"{idx}\n", encoding="utf-8")
+        (tmp_path / f"expected{idx}.txt").write_text(f"{idx}\n", encoding="utf-8")
+
+    monkeypatch.setattr(
+        runner.shutil,
+        "which",
+        lambda name, *a, **kw: f"/usr/bin/{name}" if name in {"g++", "javac", "java"} else None,
+    )
+
+    calls: list[tuple[list[str], str | None]] = []
+
+    def fake_run(cmd, *, input=None, **_kwargs):
+        calls.append((list(cmd), input))
+        if input is None:
+            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+        return subprocess.CompletedProcess(cmd, 0, stdout=input, stderr="")
+
+    monkeypatch.setattr(runner.subprocess, "run", fake_run)
+
+    assert cli_main(["run", str(sol), "--all"]) == 0
+    cap = capsys.readouterr()
+    assert cap.out.strip().splitlines() == ["1", "2", "10"]
+    assert "[SUMMARY] 3/3 passed" in cap.err
+
+    compile_calls = [cmd for cmd, inp in calls if inp is None and compiler_tool in cmd[0]]
+    exec_calls = [inp for _cmd, inp in calls if inp is not None]
+    assert len(compile_calls) == expected_compiler_calls
+    assert exec_calls == ["1\n", "2\n", "10\n"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_python_node_cli_parity_run_all(tmp_path: Path) -> None:
+    sol = tmp_path / "A.py"
+    sol.write_text("import sys\nprint(sys.stdin.read().strip())\n", encoding="utf-8")
+
+    for idx in (10, 2, 1, 9):
+        (tmp_path / f"input{idx}.txt").write_text(f"{idx}\n", encoding="utf-8")
+        if idx != 9:
+            (tmp_path / f"expected{idx}.txt").write_text(f"{idx}\n", encoding="utf-8")
+
+    # All pass parity
+    py_pass = _run_python_cli("run", str(sol), "--all")
+    node_pass = _run_node_cli("run", str(sol), "--all")
+    assert py_pass.returncode == node_pass.returncode == 0
+    assert _normalize_cli_output(py_pass.stdout) == _normalize_cli_output(node_pass.stdout)
+    assert _mask_timing(py_pass.stderr) == _mask_timing(node_pass.stderr)
+
+    # Mixed pass/fail parity
+    (tmp_path / "expected2.txt").write_text("999\n", encoding="utf-8")
+    py_fail = _run_python_cli("run", str(sol), "--all")
+    node_fail = _run_node_cli("run", str(sol), "--all")
+    assert py_fail.returncode == node_fail.returncode == 1
+    assert _normalize_cli_output(py_fail.stdout) == _normalize_cli_output(node_fail.stdout)
+    assert _mask_timing(py_fail.stderr) == _mask_timing(node_fail.stderr)
+
+    # Fallback to single input.txt / expected.txt parity
+    fb_dir = tmp_path / "fallback"
+    fb_dir.mkdir()
+    fb_sol = fb_dir / "A.py"
+    fb_sol.write_text("import sys\nprint(sys.stdin.read().strip())\n", encoding="utf-8")
+    (fb_dir / "input.txt").write_text("hello\n", encoding="utf-8")
+    (fb_dir / "expected.txt").write_text("hello\n", encoding="utf-8")
+
+    py_fb = _run_python_cli("run", str(fb_sol), "--all")
+    node_fb = _run_node_cli("run", str(fb_sol), "--all")
+    assert py_fb.returncode == node_fb.returncode == 0
+    assert _normalize_cli_output(py_fb.stdout) == _normalize_cli_output(node_fb.stdout)
+    assert _mask_timing(py_fb.stderr) == _mask_timing(node_fb.stderr)
