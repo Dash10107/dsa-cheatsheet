@@ -33,7 +33,7 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 
 ---
 
-## 2. All 14 Commands at a Glance
+## 2. All 15 Commands at a Glance
 
 | Command | Example | What it does |
 | :--- | :--- | :--- |
@@ -44,9 +44,10 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 | **`dsa run`** | `dsa run round-999/A.cpp` | Compiles C++20 (`-std=c++20 -O2 -Wall -Wextra -DLOCAL`) or Java, feeds `input.txt`, prints runtime in ms, flags TLE, and diffs `expected.txt` if present. |
 | **`dsa list`** | `dsa list data-structure` | Lists all 30 curated templates with their IDs, VS Code triggers, and supported languages (`--json` supported). |
 | **`dsa search`** | `dsa search xor` | Fuzzy-searches templates by algorithm name, tag, complexity keyword, or problem type (`--json` supported). |
-| **`dsa get`** | `dsa get bit --lang cpp --copy` | Prints, copies to clipboard (`--copy`), or writes (`-o file`) a clean, `main()`-free template ready to paste into a submission. |
+| **`dsa get`** | `dsa get bit --lang cpp --copy` | Prints, copies to clipboard (`--copy` / `-c`), or writes (`-o file`) a clean, `main()`-free template ready to paste into a submission. |
 | **`dsa info`** | `dsa info bit` | Displays a compact metadata summary for a template (ID, name, category, supported languages, VS Code prefix, and README link) without dumping source code. |
 | **`dsa open`** | `dsa open segtree --print` | Opens the live handbook page for a template in your browser (or prints its URL with `--print`). |
+| **`dsa random`** | `dsa random graphs --seed 42` | Picks a random curated practice problem (LeetCode, Codeforces, CSES, AtCoder, SPOJ, Library Checker) from topic `README.md` files; supports an optional topic filter and deterministic `--seed <int>`. |
 | **`dsa snippets`** | `dsa snippets path` / `uninstall` | Inspects detected editor snippet directories or removes installed snippet files cleanly. |
 | **`dsa stress`** | `dsa stress --gen "python3 gen.py" --sol "python3 sol.py" --brute "python3 brute.py" --runs 300` | Runs the bundled differential stress tester to find minimal counterexamples against a brute-force solution. |
 | **`dsa doctor`** | `dsa doctor` | Checks compilers (`python3`, `g++`, `javac`), clipboard utilities, and snippet installation health. |
@@ -87,10 +88,12 @@ If your answer differs from `expected.txt`, `dsa run` prints a clear side-by-sid
 
 - `--in sample2.txt` — feed a custom input file instead of auto-detected `input.txt`
 - `--expected out2.txt` — compare stdout against a custom expected output file
+- `--all` — auto-detect and run all numbered sibling sample files (`input1.txt`, `input2.txt`, …, `input10.txt` sorted numerically) paired with optional `expected1.txt`, `expected2.txt`, …; compiles C++/Java **once** before running every sample, prints per-case status plus a `[SUMMARY]` line, and exits non-zero if any sample fails (falls back to `input.txt` / `expected.txt` when no numbered samples exist)
 - `--timeout <seconds>` — change the time limit in seconds (default `5.0`), e.g. `dsa run A.py --timeout 2.0`
 - `--pypy` — run `.py` files with `pypy3` instead of CPython, to check timing the way Codeforces PyPy3 submissions run (other languages ignore it)
 
 ```bash
+dsa run a-two-sum/solution.py --all
 dsa run A.py --timeout 2.0
 dsa run cf-round-1000/A.py --pypy
 ```
@@ -142,6 +145,23 @@ Example output for `dsa search segtree --json`:
 ]
 ```
 
+### Copying Templates (`dsa get --copy`)
+
+Pass `--copy` (or `-c`) to `dsa get` to copy a template straight to your system clipboard:
+
+```bash
+dsa get fenwick --lang py --copy
+dsa get bit --lang cpp -c
+```
+
+Supported OS-native clipboard utilities (zero extra dependencies):
+
+- **macOS:** `pbcopy`
+- **Linux:** `wl-copy` (Wayland), `xclip -selection clipboard` (X11), `xsel --clipboard --input` (X11) — tried in that order
+- **Windows:** `clip`
+
+If no supported clipboard utility is installed or working, both the Python and Node.js CLIs print a clear error message to `stderr` listing the utilities tried (with an install hint on Linux) and exit with status `1` instead of writing the template to `stdout`. Omit `--copy` to print to `stdout`, or use `-o <file>` to save directly to a file.
+
 ### Template Metadata (`dsa info`)
 
 Use `dsa info <template>` to inspect a template's metadata without printing its source code:
@@ -186,6 +206,21 @@ https://dash10107.github.io/dsa-cheatsheet/data-structures/segment-tree/
 
 Both exact template IDs (e.g. `segtree`, `coord-compress`) and unambiguous prefixes/aliases (e.g. `bit`, `dsa-seg`) are supported. Unknown or ambiguous queries exit with status `1` and print suggestions to `stderr`.
 
+### Random Practice Problem Picker (`dsa random`)
+
+Use `dsa random [topic] [--seed <int>]` to pick a curated practice problem (LeetCode, Codeforces, CSES, AtCoder, SPOJ, or Library Checker) directly from the topic `README.md` files under `algorithms/`, `data-structures/`, and `utils/`:
+
+```bash
+dsa random
+dsa random graphs
+dsa random dp --seed 42
+dsa random bit --seed 42
+```
+
+- Pass an optional `topic` filter matching a topic folder name (e.g. `graphs`, `dp`, `fenwick-tree`), a top-level directory (`algorithms`, `data-structures`), or a template ID/alias (e.g. `bit`, `segtree`).
+- Pass `--seed <int>` for deterministic selection — the same integer seed picks the exact same problem in both the Python and Node.js CLIs (using a shared 32-bit Mulberry32 calculation).
+- Unknown topics, topics with no curated problem links, or invalid `--seed` values print a helpful error message to `stderr` and exit with status `1`.
+
 ### Competitive Companion Integration (`dsa listen`)
 
 ```bash
@@ -194,9 +229,10 @@ dsa listen --lang py [--port 10043] [--dir .] [--fast] [--force]
 
 Start `dsa listen` in your contest directory, then click the **Competitive Companion** browser extension on any Codeforces, AtCoder, or CSES problem page. For each incoming problem payload, `dsa listen` creates a kebab-case folder (e.g. `a-two-sum/`), scaffolds `solution.py` / `solution.cpp` / `Main.java`, writes 1-indexed `input1.txt` / `expected1.txt`, `input2.txt` / `expected2.txt`, …, and keeps listening until you press `Ctrl+C`.
 
-You can then test any sample immediately with `dsa run`:
+You can then test all samples in one command (compiling C++/Java only once) or test a single sample explicitly with `dsa run`:
 
 ```bash
+dsa run a-two-sum/solution.py --all
 dsa run a-two-sum/solution.py --in a-two-sum/input1.txt --expected a-two-sum/expected1.txt
 ```
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- **New Templates & Snippets:** Added Heavy-Light Decomposition (Python & C++20), Li Chao Tree (Python & C++20), Aho-Corasick Automaton (Python, C++20, Java), Java Graphs Suite, Java Trie & Binary XOR Trie, and Java Weighted/Rollback DSU & Sliding Window Median/MEX.
+- **Template Bug Fixes:** Synced all Python, C++20, and Java snippets with 64-bit prefix-sum counters, empty-matrix/zero-divisor guards, Java binary-search overflow fixes, C++ `threeSum` underflow fix, C++ monotonic-queue fix, and Python sliding-window & greedy edge-case fixes.
+
 ## 0.1.5
 
 - **New Command Palette action (`DSA: Search & Insert Template`):** Fuzzy-search all 73 Python, C++20, and Java templates by name, prefix, or language (automatically prioritizing your active editor's language) and insert directly at your cursor with snippet tab stops intact (#128, #226).

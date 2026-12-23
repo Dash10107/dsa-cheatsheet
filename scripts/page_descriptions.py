@@ -47,7 +47,7 @@ PAGE_DESCRIPTIONS: dict[str, str] = {
     "algorithms/prefix-sum.md": "Prefix sums in Python, C++ and Java: 1D and 2D range sums, subarray sum equals K, pivot index and product of array except self.",
     "algorithms/sliding-window.md": "Sliding window templates in Python, C++ and Java: fixed and variable windows, longest substring problems and sliding window median.",
     "algorithms/sqrt-decomposition.md": "Sqrt decomposition and Mo's algorithm in Python and C++ for offline range queries, with block decomposition and step-size bucketing.",
-    "algorithms/string-algorithms.md": "String algorithms in Python and C++: KMP prefix function, Z-function, double rolling hash and Manacher's algorithm for palindromes.",
+    "algorithms/string-algorithms.md": "String algorithms in Python, C++ and Java: KMP, Z-function, double rolling hash, Manacher's algorithm and Aho-Corasick.",
     "algorithms/trees.md": "Tree algorithms in Python and C++: LCA with binary lifting, Euler tour, tree diameter, rerooting DP and small-to-large merging.",
     "algorithms/two-pointers.md": "Two pointers in Python, C++ and Java: pair sums, 3Sum, removing duplicates, container with most water and trapping rain water.",
     # Contest kit and roadmaps

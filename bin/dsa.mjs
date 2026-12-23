@@ -20,6 +20,17 @@ const ROOT = path.resolve(__dirname, "..");
 const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 const REGISTRY = JSON.parse(fs.readFileSync(path.join(ROOT, "registry.json"), "utf8"));
 const DOCS_BASE_URL = "https://dash10107.github.io/dsa-cheatsheet";
+const TOPIC_DIRS = ["algorithms", "data-structures", "utils"];
+const PROBLEM_LINK_RE =
+  /\[([^\]]+)\]\((https?:\/\/(?:www\.)?(?:leetcode\.com\/problems\/|codeforces\.com\/problemset\/problem\/|cses\.fi\/problemset\/task\/|atcoder\.jp\/contests\/[^)\s]+\/tasks\/|spoj\.com\/problems\/|judge\.yosupo\.jp\/problem\/)[^)\s]*)\)/g;
+const PLATFORM_LABELS = [
+  ["leetcode.com", "LeetCode"],
+  ["codeforces.com", "Codeforces"],
+  ["cses.fi", "CSES"],
+  ["atcoder.jp", "AtCoder"],
+  ["spoj.com", "SPOJ"],
+  ["judge.yosupo.jp", "Library Checker"],
+];
 const SUPPORTED_SHELLS = ["bash", "zsh", "fish"];
 const SUBCOMMANDS = [
   "init",
@@ -32,6 +43,7 @@ const SUBCOMMANDS = [
   "get",
   "info",
   "open",
+  "random",
   "snippets",
   "stress",
   "doctor",
@@ -243,19 +255,30 @@ function stripSmokeMain(code, lang) {
   return text + "\n";
 }
 
+function getClipboardCandidates() {
+  if (process.platform === "darwin") return [["pbcopy"]];
+  if (process.platform === "win32") return [["clip"]];
+  return [
+    ["wl-copy"],
+    ["xclip", "-selection", "clipboard"],
+    ["xsel", "--clipboard", "--input"],
+  ];
+}
+
+function clipboardMissingMessage() {
+  if (process.platform === "darwin") {
+    return "No working clipboard utility found (tried: pbcopy). Ensure pbcopy is available, or omit --copy / use -o <file>.";
+  }
+  if (process.platform === "win32") {
+    return "No working clipboard utility found (tried: clip). Ensure clip.exe is available, or omit --copy / use -o <file>.";
+  }
+  return "No working clipboard utility found (tried: wl-copy, xclip, xsel). Install one (e.g., wl-clipboard, xclip, or xsel), or omit --copy / use -o <file>.";
+}
+
 function copyToClipboard(text) {
-  const cmds =
-    process.platform === "darwin"
-      ? [["pbcopy"]]
-      : process.platform === "win32"
-        ? [["clip"]]
-        : [
-            ["wl-copy"],
-            ["xclip", "-selection", "clipboard"],
-            ["xsel", "--clipboard", "--input"],
-          ];
-  for (const [bin, ...args] of cmds) {
-    const res = spawnSync(bin, args, { input: text, encoding: "utf8" });
+  for (const [bin, ...args] of getClipboardCandidates()) {
+    const input = process.platform === "win32" ? Buffer.from(text, "utf16le") : text;
+    const res = spawnSync(bin, args, { input, encoding: "utf8" });
     if (!res.error && res.status === 0) return true;
   }
   return false;
@@ -336,12 +359,13 @@ Usage:
   dsa setup [--editor auto|vscode|cursor|windsurf|local] [--lang all|py|cpp|java] [--prefix-only]
   dsa new <folder> [A B C D ...] [--lang py|cpp|java] [--fast] [--stress] [--expected] [--force]
   dsa listen [--lang py|cpp|java] [--port 10043] [--dir PATH] [--fast] [--force]
-  dsa run <file> [--in input.txt] [--expected expected.txt] [--pypy] [--timeout 5]
+  dsa run <file> [--in input.txt] [--expected expected.txt] [--all] [--pypy] [--timeout 5]
   dsa list [starter|data-structure|algorithm|math] [--json]
   dsa search <keyword...> [--json]
   dsa get <name> [--lang py|cpp|java] [--copy] [-o FILE] [--full]
   dsa info <template>
   dsa open <id-or-prefix> [--print]
+  dsa random [topic] [--seed <int>]
   dsa snippets <install|uninstall|path> [--editor ...] [--dir PATH]
   dsa stress --gen CMD --sol CMD --brute CMD [--runs 200]
   dsa doctor
@@ -510,7 +534,8 @@ function cmdGet(positional, flags) {
       console.log(`Copied ${item.id} (${lang}) to clipboard!`);
       return 0;
     }
-    console.error("Clipboard tool not found; printing to stdout instead.\n");
+    console.error(clipboardMissingMessage());
+    return 1;
   }
   process.stdout.write(code);
   return 0;
@@ -555,6 +580,146 @@ function cmdOpen(positional, flags) {
     console.error("Could not open a browser automatically; open the URL above manually.");
     return 1;
   }
+  return 0;
+}
+
+function detectPlatform(url) {
+  const lower = url.toLowerCase();
+  for (const [domain, label] of PLATFORM_LABELS) {
+    if (lower.includes(domain)) return label;
+  }
+  return "Practice";
+}
+
+function parseProblemsFromMarkdown(text, topic, readme) {
+  const problems = [];
+  const seenUrls = new Set();
+  PROBLEM_LINK_RE.lastIndex = 0;
+  let match;
+  while ((match = PROBLEM_LINK_RE.exec(text)) !== null) {
+    const title = match[1].trim();
+    const url = match[2].trim();
+    if (!title || seenUrls.has(url)) continue;
+    seenUrls.add(url);
+    problems.push({
+      topic,
+      title,
+      platform: detectPlatform(url),
+      url,
+      readme,
+    });
+  }
+  return problems;
+}
+
+function collectTopicReadmes(dir, baseRoot, out) {
+  if (!fs.existsSync(dir)) return;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      collectTopicReadmes(full, baseRoot, out);
+    } else if (entry.isFile() && entry.name === "README.md") {
+      const rel = path.relative(baseRoot, full).split(path.sep).join("/");
+      out.push([rel, full]);
+    }
+  }
+}
+
+function collectProblems(baseRoot = ROOT) {
+  const readmes = [];
+  for (const top of TOPIC_DIRS) {
+    const topDir = path.join(baseRoot, top);
+    if (!fs.existsSync(topDir) || !fs.statSync(topDir).isDirectory()) continue;
+    collectTopicReadmes(topDir, baseRoot, readmes);
+  }
+  readmes.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+
+  const problems = [];
+  for (const [rel, fullPath] of readmes) {
+    const topic = path.posix.basename(path.posix.dirname(rel));
+    const text = fs.readFileSync(fullPath, "utf8");
+    problems.push(...parseProblemsFromMarkdown(text, topic, rel));
+  }
+  return problems;
+}
+
+function filterProblemsByTopic(problems, topic) {
+  const q = String(topic || "").trim().toLowerCase();
+  const exact = problems.filter((p) => p.topic.toLowerCase() === q);
+  if (exact.length) return exact;
+
+  const byDir = problems.filter((p) => p.readme.toLowerCase().startsWith(`${q}/`));
+  if (byDir.length) return byDir;
+
+  const item = findTemplate(q);
+  if (item) {
+    const readmeRel = getReadmeRelPath(item).toLowerCase();
+    const byTemplate = problems.filter((p) => p.readme.toLowerCase() === readmeRel);
+    if (byTemplate.length) return byTemplate;
+  }
+
+  const topicSet = new Set(
+    problems.filter((p) => p.topic.toLowerCase().includes(q)).map((p) => p.topic)
+  );
+  if (topicSet.size === 1) {
+    const [target] = topicSet;
+    return problems.filter((p) => p.topic === target);
+  }
+  return [];
+}
+
+function mulberry32Index(seed, count) {
+  let t = seed >>> 0;
+  t = (t + 0x6d2b79f5) >>> 0;
+  let x = Math.imul(t ^ (t >>> 15), t | 1) >>> 0;
+  x = (x ^ (x + Math.imul(x ^ (x >>> 7), x | 61))) >>> 0;
+  const val = (x ^ (x >>> 14)) >>> 0;
+  return val % count;
+}
+
+function parseSeedValue(rawSeed) {
+  if (typeof rawSeed === "boolean") return null;
+  const stripped = String(rawSeed).trim();
+  if (!stripped || !/^[+-]?\d+$/.test(stripped)) return null;
+  const num = BigInt(stripped);
+  return Number(num & 0xffffffffn);
+}
+
+function cmdRandom(positional, flags) {
+  let seed = null;
+  if (flags.seed !== undefined) {
+    seed = parseSeedValue(flags.seed);
+    if (seed === null) {
+      console.error(`Invalid --seed value '${flags.seed}'. Must be an integer.`);
+      return 1;
+    }
+  }
+
+  const problems = collectProblems();
+  if (!problems.length) {
+    console.error("No curated practice problems found.");
+    return 1;
+  }
+
+  const topic = positional[0];
+  let matches = problems;
+  if (topic) {
+    matches = filterProblemsByTopic(problems, topic);
+    if (!matches.length) {
+      const available = [...new Set(problems.map((p) => p.topic))].sort().join(", ");
+      console.error(`No curated problems found for topic '${topic}'.`);
+      if (available) console.error(`Available topics: ${available}`);
+      return 1;
+    }
+  }
+
+  const idx = seed !== null ? mulberry32Index(seed, matches.length) : Math.floor(Math.random() * matches.length);
+  const picked = matches[idx];
+  console.log(`Topic:      ${picked.topic}`);
+  console.log(`Problem:    ${picked.title}`);
+  console.log(`Platform:   ${picked.platform}`);
+  console.log(`URL:        ${picked.url}`);
+  console.log(`README:     ${picked.readme}`);
   return 0;
 }
 
@@ -608,6 +773,70 @@ function cmdNew(positional, flags) {
   return 0;
 }
 
+const SAMPLE_INPUT_RE = /^input(\d+)\.txt$/;
+
+function discoverSamples(solutionDir) {
+  const numbered = [];
+  for (const entry of fs.readdirSync(solutionDir, { withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const match = SAMPLE_INPUT_RE.exec(entry.name);
+    if (!match) continue;
+    const numStr = match[1];
+    const inFile = path.join(solutionDir, entry.name);
+    const expCandidate = path.join(solutionDir, `expected${numStr}.txt`);
+    const expFile = fs.existsSync(expCandidate) && fs.statSync(expCandidate).isFile() ? expCandidate : null;
+    numbered.push([Number(numStr), entry.name, inFile, expFile]);
+  }
+
+  if (numbered.length) {
+    numbered.sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
+    return numbered.map((item) => [item[2], item[3]]);
+  }
+
+  const autoIn = path.join(solutionDir, "input.txt");
+  const autoExp = path.join(solutionDir, "expected.txt");
+  const inFile = fs.existsSync(autoIn) && fs.statSync(autoIn).isFile() ? autoIn : null;
+  const expFile = fs.existsSync(autoExp) && fs.statSync(autoExp).isFile() ? autoExp : null;
+  return [[inFile, expFile]];
+}
+
+function executeSample(bin, runArgs, fileName, inFile, expFile, timeoutSec, timeoutMs, includeSrcInErrors = false) {
+  const stdinData = inFile && fs.existsSync(inFile) ? fs.readFileSync(inFile, "utf8") : undefined;
+  const srcNote = inFile ? ` < ${path.basename(inFile)}` : "";
+  const errSrc = includeSrcInErrors ? srcNote : "";
+
+  const t0 = performance.now();
+  const res = spawnSync(bin, runArgs, { input: stdinData, encoding: "utf8", timeout: timeoutMs });
+  const ms = (performance.now() - t0).toFixed(1);
+
+  if (res.error?.code === "ETIMEDOUT") {
+    console.error(`[TLE] ${fileName}${errSrc} exceeded ${timeoutSec.toFixed(1)}s timeout.`);
+    return 124;
+  }
+  if (res.stderr) process.stderr.write(res.stderr);
+  if (res.stdout) {
+    process.stdout.write(res.stdout);
+    if (!res.stdout.endsWith("\n")) process.stdout.write("\n");
+  }
+  if (res.status !== 0) {
+    console.error(`[RUNTIME ERROR] ${fileName}${errSrc} exited with code ${res.status} (${ms} ms)`);
+    return res.status || 1;
+  }
+  if (expFile && fs.existsSync(expFile)) {
+    const expected = fs.readFileSync(expFile, "utf8");
+    if (normalizeOutput(res.stdout) === normalizeOutput(expected)) {
+      console.error(`[PASS] ${fileName}${srcNote} matched ${path.basename(expFile)} (${ms} ms)`);
+      return 0;
+    }
+    console.error(`[FAIL] ${fileName}${srcNote} differed from ${path.basename(expFile)} (${ms} ms)`);
+    console.error(`--- expected ---\n${expected.trim()}`);
+    console.error(`--- actual ---\n${String(res.stdout || "").trim()}`);
+    return 1;
+  }
+  console.error(`[OK] ${fileName}${srcNote} finished in ${ms} ms`);
+  return 0;
+}
+
 function cmdRun(positional, flags) {
   const target = positional[0];
   if (!target) {
@@ -621,11 +850,17 @@ function cmdRun(positional, flags) {
   }
   const ext = path.extname(filePath).toLowerCase();
   const dir = path.dirname(filePath);
-  const autoIn = path.join(dir, "input.txt");
-  const autoExp = path.join(dir, "expected.txt");
-  const inFile = flags.in ? path.resolve(flags.in) : fs.existsSync(autoIn) ? autoIn : null;
-  const expFile = flags.expected ? path.resolve(flags.expected) : fs.existsSync(autoExp) ? autoExp : null;
-  const stdinData = inFile && fs.existsSync(inFile) ? fs.readFileSync(inFile, "utf8") : undefined;
+  const runAll = Boolean(flags.all);
+  let samples;
+  if (runAll) {
+    samples = discoverSamples(dir);
+  } else {
+    const autoIn = path.join(dir, "input.txt");
+    const autoExp = path.join(dir, "expected.txt");
+    const inFile = flags.in ? path.resolve(flags.in) : fs.existsSync(autoIn) ? autoIn : null;
+    const expFile = flags.expected ? path.resolve(flags.expected) : fs.existsSync(autoExp) ? autoExp : null;
+    samples = [[inFile, expFile]];
+  }
   const rawTimeout = flags.timeout === undefined ? 5.0 : flags.timeout;
   const timeoutSec = Number(rawTimeout);
   if (rawTimeout === true || rawTimeout === "" || !Number.isFinite(timeoutSec) || timeoutSec <= 0) {
@@ -676,37 +911,26 @@ function cmdRun(positional, flags) {
       return 1;
     }
 
-    const t0 = performance.now();
-    const res = spawnSync(bin, runArgs, { input: stdinData, encoding: "utf8", timeout: timeoutMs });
-    const ms = (performance.now() - t0).toFixed(1);
+    const fileName = path.basename(filePath);
+    if (!runAll) {
+      const [inFile, expFile] = samples[0];
+      return executeSample(bin, runArgs, fileName, inFile, expFile, timeoutSec, timeoutMs);
+    }
 
-    if (res.error?.code === "ETIMEDOUT") {
-      console.error(`[TLE] ${path.basename(filePath)} exceeded ${timeoutSec.toFixed(1)}s timeout.`);
-      return 124;
+    let passed = 0;
+    let failed = 0;
+    for (const [inFile, expFile] of samples) {
+      const rc = executeSample(bin, runArgs, fileName, inFile, expFile, timeoutSec, timeoutMs, true);
+      if (rc === 0) passed++;
+      else failed++;
     }
-    if (res.stderr) process.stderr.write(res.stderr);
-    if (res.stdout) {
-      process.stdout.write(res.stdout);
-      if (!res.stdout.endsWith("\n")) process.stdout.write("\n");
+    const total = samples.length;
+    if (failed === 0) {
+      console.error(`[SUMMARY] ${passed}/${total} passed`);
+      return 0;
     }
-    if (res.status !== 0) {
-      console.error(`[RUNTIME ERROR] ${path.basename(filePath)} exited with code ${res.status} (${ms} ms)`);
-      return res.status || 1;
-    }
-    const srcNote = inFile ? ` < ${path.basename(inFile)}` : "";
-    if (expFile && fs.existsSync(expFile)) {
-      const expected = fs.readFileSync(expFile, "utf8");
-      if (normalizeOutput(res.stdout) === normalizeOutput(expected)) {
-        console.error(`[PASS] ${path.basename(filePath)}${srcNote} matched ${path.basename(expFile)} (${ms} ms)`);
-        return 0;
-      }
-      console.error(`[FAIL] ${path.basename(filePath)}${srcNote} differed from ${path.basename(expFile)} (${ms} ms)`);
-      console.error(`--- expected ---\n${expected.trim()}`);
-      console.error(`--- actual ---\n${String(res.stdout || "").trim()}`);
-      return 1;
-    }
-    console.error(`[OK] ${path.basename(filePath)}${srcNote} finished in ${ms} ms`);
-    return 0;
+    console.error(`[SUMMARY] ${passed}/${total} passed, ${failed} failed`);
+    return 1;
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -1238,7 +1462,7 @@ async function main() {
   }
 
   const cmd = args[0];
-  const extraBoolFlags = cmd === "new" ? ["expected"] : null;
+  const extraBoolFlags = cmd === "new" ? ["expected"] : cmd === "run" ? ["all"] : null;
   const { positional, flags } = parseFlags(args.slice(1), extraBoolFlags);
   if (flags.help) {
     printHelp();
@@ -1270,6 +1494,7 @@ async function main() {
     if (cmd === "get") return cmdGet(positional, flags);
     if (cmd === "info") return cmdInfo(positional);
     if (cmd === "open") return cmdOpen(positional, flags);
+    if (cmd === "random") return cmdRandom(positional, flags);
     if (cmd === "new") return cmdNew(positional, flags);
     if (cmd === "listen") return await cmdListen(flags);
     if (cmd === "run") return cmdRun(positional, flags);

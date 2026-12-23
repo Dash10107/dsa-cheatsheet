@@ -17,9 +17,10 @@ from pathlib import Path
 
 import pytest
 
+from dsa_cli import cli as cli_mod
 from dsa_cli import listen as listen_mod
 from dsa_cli import runner
-from dsa_cli.cli import _generate_completion
+from dsa_cli.cli import _generate_completion, _parse_problems_from_markdown, copy_to_clipboard
 from dsa_cli.cli import main as cli_main
 from dsa_cli.listen import create_listener_server, scaffold_problem
 from dsa_cli.runner import PYPY_MISSING_HINT
@@ -1202,3 +1203,410 @@ def test_completion_treats_template_ids_as_shell_data() -> None:
     )
     assert "INJECTED" not in result.stderr
     assert "set -l __dsa_templates 'graphs$(printf INJECTED >&2)'" in fish
+
+
+def test_parse_problems_from_markdown() -> None:
+    sample = """
+## Curated Problem Ladder
+- [743. Network Delay Time](https://leetcode.com/problems/network-delay-time/) (Medium)
+- [743. Duplicate](https://leetcode.com/problems/network-delay-time/)
+- [CSES — Shortest Routes I](https://cses.fi/problemset/task/1671)
+- [Codeforces 20C — Dijkstra?](https://codeforces.com/problemset/problem/20/C)
+- [AtCoder Z](https://atcoder.jp/contests/dp/tasks/dp_z)
+- [SPOJ QTREE](https://www.spoj.com/problems/QTREE/)
+- [Library Checker](https://judge.yosupo.jp/problem/vertex_add_path_sum)
+- [LeetCode Discuss](https://leetcode.com/discuss/general-discussion/657507/)
+- [CF Edu](https://codeforces.com/edu/course/2/lesson/4)
+- [Local template](./template.py)
+"""
+    parsed = _parse_problems_from_markdown(sample, topic="graphs", readme="algorithms/graphs/README.md")
+    assert [p["platform"] for p in parsed] == [
+        "LeetCode",
+        "CSES",
+        "Codeforces",
+        "AtCoder",
+        "SPOJ",
+        "Library Checker",
+    ]
+    assert parsed[0]["title"] == "743. Network Delay Time"
+    assert parsed[0]["topic"] == "graphs"
+    assert parsed[0]["readme"] == "algorithms/graphs/README.md"
+    assert all("/discuss/" not in p["url"] and "/edu/" not in p["url"] for p in parsed)
+
+
+def test_python_cli_random_and_errors(capsys: pytest.CaptureFixture[str]) -> None:
+    # No topic filter
+    assert cli_main(["random"]) == 0
+    out_any = capsys.readouterr().out
+    assert "Topic:" in out_any and "Problem:" in out_any and "URL:" in out_any
+
+    # Deterministic --seed selection
+    assert cli_main(["random", "--seed", "42"]) == 0
+    first = capsys.readouterr().out
+    assert cli_main(["random", "--seed", "42"]) == 0
+    second = capsys.readouterr().out
+    assert first == second
+
+    # Topic filter (exact slug, template alias)
+    assert cli_main(["random", "graphs", "--seed", "7"]) == 0
+    out_graphs = capsys.readouterr().out
+    assert "Topic:      graphs" in out_graphs
+    assert "README:     algorithms/graphs/README.md" in out_graphs
+
+    assert cli_main(["random", "dp", "--seed", "3"]) == 0
+    out_dp = capsys.readouterr().out
+    assert "Topic:      dp" in out_dp
+    assert "README:     algorithms/dp/README.md" in out_dp
+
+    assert cli_main(["random", "bit", "--seed", "1"]) == 0
+    out_bit = capsys.readouterr().out
+    assert "Topic:      fenwick-tree" in out_bit
+    assert "README:     data-structures/fenwick-tree/README.md" in out_bit
+
+    # Unknown topic filter and topic without problem links
+    for bad_topic in ("no-such-topic-xyz", "utils"):
+        assert cli_main(["random", bad_topic]) == 1
+        err = capsys.readouterr().err
+        assert f"No curated problems found for topic '{bad_topic}'." in err
+        assert "Available topics:" in err
+
+    # Invalid --seed values
+    for bad_seed in ("abc", "1.5", ""):
+        assert cli_main(["random", "--seed", bad_seed]) == 1
+        err = capsys.readouterr().err
+        assert f"Invalid --seed value '{bad_seed}'. Must be an integer." in err
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_python_node_cli_parity_random() -> None:
+    cases = [
+        ["random", "--seed", "0"],
+        ["random", "--seed", "42"],
+        ["random", "--seed", "-7"],
+        ["random", "--seed", "12345678901234567890"],
+        ["random", "graphs", "--seed", "19"],
+        ["random", "dp", "--seed", "3"],
+        ["random", "bit", "--seed", "1"],
+    ]
+    for argv in cases:
+        py_res = _run_python_cli(*argv)
+        node_res = _run_node_cli(*argv)
+        assert py_res.returncode == node_res.returncode == 0
+        py_out = _normalize_cli_output(py_res.stdout)
+        node_out = _normalize_cli_output(node_res.stdout)
+        assert py_out == node_out, f"Mismatch for {argv}:\nPY:\n{py_out}\nNODE:\n{node_out}"
+
+    # Error parity: unknown topic and invalid --seed
+    for bad_argv in (
+        ["random", "no-such-topic-xyz"],
+        ["random", "utils"],
+        ["random", "--seed", "abc"],
+        ["random", "--seed", "1.5"],
+    ):
+        py_res = _run_python_cli(*bad_argv)
+        node_res = _run_node_cli(*bad_argv)
+        assert py_res.returncode == node_res.returncode == 1
+        assert _normalize_cli_output(py_res.stdout) == ""
+        assert _normalize_cli_output(node_res.stdout) == ""
+        assert _normalize_cli_output(py_res.stderr) == _normalize_cli_output(node_res.stderr)
+@pytest.mark.parametrize(
+    ("system", "available", "expected_cmds"),
+    [
+        ("Darwin", {"pbcopy"}, [["pbcopy"]]),
+        ("Windows", {"clip"}, [["clip"]]),
+        ("Linux", {"wl-copy"}, [["wl-copy"]]),
+        ("Linux", {"xclip"}, [["xclip", "-selection", "clipboard"]]),
+        ("Linux", {"xsel"}, [["xsel", "--clipboard", "--input"]]),
+    ],
+)
+def test_copy_to_clipboard_selects_os_utility(
+    monkeypatch: pytest.MonkeyPatch,
+    system: str,
+    available: set[str],
+    expected_cmds: list[list[str]],
+) -> None:
+    calls: list[tuple[list[str], str | bytes, bool, str | None]] = []
+
+    monkeypatch.setattr(cli_mod.platform, "system", lambda: system)
+    monkeypatch.setattr(
+        cli_mod.shutil,
+        "which",
+        lambda name: f"/usr/bin/{name}" if name in available else None,
+    )
+
+    def fake_run(cmd, *, input=None, text=False, encoding=None, capture_output=False):
+        calls.append((list(cmd), input, text, encoding))
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(cli_mod.subprocess, "run", fake_run)
+
+    assert copy_to_clipboard("class FenwickTree:\n    pass\n") is True
+    assert [c[0] for c in calls] == expected_cmds
+    if system == "Windows":
+        assert calls[0][1] == "class FenwickTree:\n    pass\n".encode("utf-16le")
+        assert calls[0][2:] == (False, None)
+    else:
+        assert calls[0][1] == "class FenwickTree:\n    pass\n"
+        assert calls[0][2:] == (True, "utf-8")
+
+
+def test_copy_to_clipboard_linux_falls_back_when_utility_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[list[str]] = []
+
+    monkeypatch.setattr(cli_mod.platform, "system", lambda: "Linux")
+    monkeypatch.setattr(
+        cli_mod.shutil,
+        "which",
+        lambda name: f"/usr/bin/{name}" if name in {"wl-copy", "xclip", "xsel"} else None,
+    )
+
+    def fake_run(cmd, **_kwargs):
+        calls.append(list(cmd))
+        if cmd[0] == "wl-copy":
+            return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="no display")
+        if cmd[0] == "xclip":
+            raise OSError("failed to exec")
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(cli_mod.subprocess, "run", fake_run)
+
+    assert copy_to_clipboard("hello") is True
+    assert calls == [
+        ["wl-copy"],
+        ["xclip", "-selection", "clipboard"],
+        ["xsel", "--clipboard", "--input"],
+    ]
+
+
+@pytest.mark.parametrize("flag", ["--copy", "-c"])
+def test_python_cli_get_copy_flags_succeed(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    flag: str,
+) -> None:
+    copied: list[str] = []
+
+    monkeypatch.setattr(cli_mod.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(
+        cli_mod.shutil, "which", lambda name: "/usr/bin/pbcopy" if name == "pbcopy" else None
+    )
+
+    def fake_run(cmd, *, input=None, **_kwargs):
+        copied.append(input)
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(cli_mod.subprocess, "run", fake_run)
+
+    assert cli_main(["get", "fenwick", "--lang", "py", flag]) == 0
+    captured = capsys.readouterr()
+    assert "Copied fenwick (py) to clipboard!" in captured.out
+    assert captured.err == ""
+    assert len(copied) == 1
+    assert "class FenwickTree" in copied[0]
+    assert 'if __name__ == "__main__":' not in copied[0]
+
+
+@pytest.mark.parametrize(
+    ("system", "expected_hint"),
+    [
+        ("Darwin", "tried: pbcopy"),
+        ("Windows", "tried: clip"),
+        ("Linux", "tried: wl-copy, xclip, xsel"),
+    ],
+)
+def test_python_cli_get_copy_missing_utility_errors(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    system: str,
+    expected_hint: str,
+) -> None:
+    monkeypatch.setattr(cli_mod.platform, "system", lambda: system)
+    monkeypatch.setattr(cli_mod.shutil, "which", lambda _name: None)
+
+    assert cli_main(["get", "fenwick", "--lang", "py", "--copy"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "No working clipboard utility found" in captured.err
+    assert expected_hint in captured.err
+    assert "omit --copy" in captured.err
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_node_cli_get_copy_missing_utility_errors() -> None:
+    node = shutil.which("node")
+    assert node is not None
+    # Empty PATH guarantees no clipboard utility binary can be found on any OS.
+    env = {**os.environ, "PATH": "", "PYTHONUTF8": "1"}
+    res = subprocess.run(
+        [node, str(ROOT / "bin" / "dsa.mjs"), "get", "fenwick", "--lang", "py", "-c"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=env,
+    )
+    assert res.returncode == 1
+    assert res.stdout == ""
+    assert "No working clipboard utility found" in res.stderr
+    assert "omit --copy" in res.stderr
+
+
+_TIMING_RE = re.compile(r"\b\d+\.\d+ ms\b")
+
+
+def _mask_timing(text: str) -> str:
+    return _TIMING_RE.sub("<MS> ms", _normalize_cli_output(text))
+
+
+def test_python_cli_run_all_numeric_sort_and_fallback(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sol = tmp_path / "A.py"
+    sol.write_text("import sys\nprint(sys.stdin.read().strip())\n", encoding="utf-8")
+
+    # Fallback: no numbered files -> uses input.txt / expected.txt
+    (tmp_path / "input.txt").write_text("fallback\n", encoding="utf-8")
+    (tmp_path / "expected.txt").write_text("fallback\n", encoding="utf-8")
+    assert cli_main(["run", str(sol), "--all"]) == 0
+    cap = capsys.readouterr()
+    assert cap.out.strip() == "fallback"
+    assert "[PASS] A.py < input.txt matched expected.txt" in cap.err
+    assert "[SUMMARY] 1/1 passed" in cap.err
+
+    # Numbered files take precedence over input.txt and sort numerically (2 < 9 < 10)
+    for idx in (10, 2, 9, 1):
+        (tmp_path / f"input{idx}.txt").write_text(f"{idx}\n", encoding="utf-8")
+        if idx != 9:  # leave sample 9 without expected9.txt to test [OK]
+            (tmp_path / f"expected{idx}.txt").write_text(f"{idx}\n", encoding="utf-8")
+
+    assert cli_main(["run", str(sol), "--all"]) == 0
+    cap = capsys.readouterr()
+    assert cap.out.strip().splitlines() == ["1", "2", "9", "10"]
+    assert "input.txt" not in cap.err
+    err_lines = cap.err.strip().splitlines()
+    pass_lines = [line for line in err_lines if line.startswith(("[PASS]", "[OK]"))]
+    assert len(pass_lines) == 4
+    assert "< input1.txt matched expected1.txt" in pass_lines[0]
+    assert "< input2.txt matched expected2.txt" in pass_lines[1]
+    assert pass_lines[2].startswith("[OK] A.py < input9.txt finished in")
+    assert "< input10.txt matched expected10.txt" in pass_lines[3]
+    assert err_lines[-1] == "[SUMMARY] 4/4 passed"
+
+    # Failing case returns nonzero and still runs remaining samples
+    (tmp_path / "expected2.txt").write_text("wrong\n", encoding="utf-8")
+    assert cli_main(["run", str(sol), "--all"]) == 1
+    cap = capsys.readouterr()
+    assert cap.out.strip().splitlines() == ["1", "2", "9", "10"]
+    assert "[FAIL] A.py < input2.txt differed from expected2.txt" in cap.err
+    assert "[PASS] A.py < input10.txt matched expected10.txt" in cap.err
+    assert "[SUMMARY] 3/4 passed, 1 failed" in cap.err
+
+
+def test_python_cli_run_all_handles_runtime_error_and_continues(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sol = tmp_path / "A.py"
+    sol.write_text(
+        "import sys\nval = sys.stdin.read().strip()\nif val == 'boom':\n    raise SystemExit(7)\nprint(val)\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "input1.txt").write_text("boom\n", encoding="utf-8")
+    (tmp_path / "expected1.txt").write_text("boom\n", encoding="utf-8")
+    (tmp_path / "input2.txt").write_text("ok\n", encoding="utf-8")
+    (tmp_path / "expected2.txt").write_text("ok\n", encoding="utf-8")
+
+    assert cli_main(["run", str(sol), "--all"]) == 1
+    cap = capsys.readouterr()
+    assert "[RUNTIME ERROR] A.py < input1.txt exited with code 7" in cap.err
+    assert "[PASS] A.py < input2.txt matched expected2.txt" in cap.err
+    assert "[SUMMARY] 1/2 passed, 1 failed" in cap.err
+
+
+@pytest.mark.parametrize(
+    ("filename", "compiler_tool", "expected_compiler_calls"),
+    [
+        ("A.cpp", "g++", 1),
+        ("Main.java", "javac", 1),
+    ],
+)
+def test_python_cli_run_all_compiles_once(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    filename: str,
+    compiler_tool: str,
+    expected_compiler_calls: int,
+) -> None:
+    sol = tmp_path / filename
+    sol.write_text("// stub\n", encoding="utf-8")
+    for idx in (1, 2, 10):
+        (tmp_path / f"input{idx}.txt").write_text(f"{idx}\n", encoding="utf-8")
+        (tmp_path / f"expected{idx}.txt").write_text(f"{idx}\n", encoding="utf-8")
+
+    monkeypatch.setattr(
+        runner.shutil,
+        "which",
+        lambda name, *a, **kw: f"/usr/bin/{name}" if name in {"g++", "javac", "java"} else None,
+    )
+
+    calls: list[tuple[list[str], str | None]] = []
+
+    def fake_run(cmd, *, input=None, **_kwargs):
+        calls.append((list(cmd), input))
+        if input is None:
+            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+        return subprocess.CompletedProcess(cmd, 0, stdout=input, stderr="")
+
+    monkeypatch.setattr(runner.subprocess, "run", fake_run)
+
+    assert cli_main(["run", str(sol), "--all"]) == 0
+    cap = capsys.readouterr()
+    assert cap.out.strip().splitlines() == ["1", "2", "10"]
+    assert "[SUMMARY] 3/3 passed" in cap.err
+
+    compile_calls = [cmd for cmd, inp in calls if inp is None and compiler_tool in cmd[0]]
+    exec_calls = [inp for _cmd, inp in calls if inp is not None]
+    assert len(compile_calls) == expected_compiler_calls
+    assert exec_calls == ["1\n", "2\n", "10\n"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_python_node_cli_parity_run_all(tmp_path: Path) -> None:
+    sol = tmp_path / "A.py"
+    sol.write_text("import sys\nprint(sys.stdin.read().strip())\n", encoding="utf-8")
+
+    for idx in (10, 2, 1, 9):
+        (tmp_path / f"input{idx}.txt").write_text(f"{idx}\n", encoding="utf-8")
+        if idx != 9:
+            (tmp_path / f"expected{idx}.txt").write_text(f"{idx}\n", encoding="utf-8")
+
+    # All pass parity
+    py_pass = _run_python_cli("run", str(sol), "--all")
+    node_pass = _run_node_cli("run", str(sol), "--all")
+    assert py_pass.returncode == node_pass.returncode == 0
+    assert _normalize_cli_output(py_pass.stdout) == _normalize_cli_output(node_pass.stdout)
+    assert _mask_timing(py_pass.stderr) == _mask_timing(node_pass.stderr)
+
+    # Mixed pass/fail parity
+    (tmp_path / "expected2.txt").write_text("999\n", encoding="utf-8")
+    py_fail = _run_python_cli("run", str(sol), "--all")
+    node_fail = _run_node_cli("run", str(sol), "--all")
+    assert py_fail.returncode == node_fail.returncode == 1
+    assert _normalize_cli_output(py_fail.stdout) == _normalize_cli_output(node_fail.stdout)
+    assert _mask_timing(py_fail.stderr) == _mask_timing(node_fail.stderr)
+
+    # Fallback to single input.txt / expected.txt parity
+    fb_dir = tmp_path / "fallback"
+    fb_dir.mkdir()
+    fb_sol = fb_dir / "A.py"
+    fb_sol.write_text("import sys\nprint(sys.stdin.read().strip())\n", encoding="utf-8")
+    (fb_dir / "input.txt").write_text("hello\n", encoding="utf-8")
+    (fb_dir / "expected.txt").write_text("hello\n", encoding="utf-8")
+
+    py_fb = _run_python_cli("run", str(fb_sol), "--all")
+    node_fb = _run_node_cli("run", str(fb_sol), "--all")
+    assert py_fb.returncode == node_fb.returncode == 0
+    assert _normalize_cli_output(py_fb.stdout) == _normalize_cli_output(node_fb.stdout)
+    assert _mask_timing(py_fb.stderr) == _mask_timing(node_fb.stderr)

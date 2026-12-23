@@ -11,6 +11,7 @@ Designed for beginners, First-Year Engineers (FEs), and competitive programmers:
 - `dsa get`         Print, copy (`--copy`), or write (`-o`) any template
 - `dsa info`        Show compact metadata and README link for a template
 - `dsa open`        Open (or `--print`) the live handbook page for a template
+- `dsa random`      Pick a random curated practice problem (optional topic & `--seed`)
 - `dsa snippets`    Install, uninstall, or inspect VS Code snippet paths
 - `dsa stress`      Run the bundled differential stress tester
 - `dsa doctor`      Check compilers, Python, editors, and snippet installation status
@@ -22,6 +23,8 @@ from __future__ import annotations
 import argparse
 import json
 import platform
+import random
+import re
 import shutil
 import subprocess
 import sys
@@ -49,6 +52,25 @@ from dsa_cli.snippets import (
 )
 
 DOCS_BASE_URL = "https://dash10107.github.io/dsa-cheatsheet"
+TOPIC_DIRS = ("algorithms", "data-structures", "utils")
+_PROBLEM_LINK_RE = re.compile(
+    r"\[([^\]]+)\]\((https?://(?:www\.)?(?:"
+    r"leetcode\.com/problems/"
+    r"|codeforces\.com/problemset/problem/"
+    r"|cses\.fi/problemset/task/"
+    r"|atcoder\.jp/contests/[^)\s]+/tasks/"
+    r"|spoj\.com/problems/"
+    r"|judge\.yosupo\.jp/problem/"
+    r")[^)\s]*)\)"
+)
+_PLATFORM_LABELS = (
+    ("leetcode.com", "LeetCode"),
+    ("codeforces.com", "Codeforces"),
+    ("cses.fi", "CSES"),
+    ("atcoder.jp", "AtCoder"),
+    ("spoj.com", "SPOJ"),
+    ("judge.yosupo.jp", "Library Checker"),
+)
 
 SUPPORTED_SHELLS = ("bash", "zsh", "fish")
 SUBCOMMANDS = (
@@ -62,6 +84,7 @@ SUBCOMMANDS = (
     "get",
     "info",
     "open",
+    "random",
     "snippets",
     "stress",
     "doctor",
@@ -87,22 +110,62 @@ Next step: run `dsa new round-1 A B C D --lang py` to scaffold your next contest
 """
 
 
+def _clipboard_candidates() -> list[list[str]]:
+    system = platform.system()
+    if system == "Darwin":
+        return [["pbcopy"]]
+    if system == "Windows":
+        return [["clip"]]
+    return [
+        ["wl-copy"],
+        ["xclip", "-selection", "clipboard"],
+        ["xsel", "--clipboard", "--input"],
+    ]
+
+
+def _clipboard_missing_message() -> str:
+    system = platform.system()
+    if system == "Darwin":
+        return (
+            "No working clipboard utility found (tried: pbcopy). "
+            "Ensure pbcopy is available, or omit --copy / use -o <file>."
+        )
+    if system == "Windows":
+        return (
+            "No working clipboard utility found (tried: clip). "
+            "Ensure clip.exe is available, or omit --copy / use -o <file>."
+        )
+    return (
+        "No working clipboard utility found (tried: wl-copy, xclip, xsel). "
+        "Install one (e.g., wl-clipboard, xclip, or xsel), or omit --copy / use -o <file>."
+    )
+
+
 def copy_to_clipboard(text: str) -> bool:
     """Copy text to system clipboard using OS-native utilities (zero dependencies)."""
-    system = platform.system()
-    candidates: list[list[str]] = []
-    if system == "Darwin":
-        candidates = [["pbcopy"]]
-    elif system == "Windows":
-        candidates = [["clip"]]
-    else:
-        candidates = [["wl-copy"], ["xclip", "-selection", "clipboard"], ["xsel", "--clipboard", "--input"]]
-
-    for cmd in candidates:
-        if shutil.which(cmd[0]):
-            proc = subprocess.run(cmd, input=text, text=True, capture_output=True)
-            if proc.returncode == 0:
-                return True
+    for cmd in _clipboard_candidates():
+        if not shutil.which(cmd[0]):
+            continue
+        try:
+            if platform.system() == "Windows":
+                # clip.exe accepts UTF-16LE on stdin; UTF-8 is misread on legacy code pages.
+                proc = subprocess.run(
+                    cmd,
+                    input=text.encode("utf-16le"),
+                    capture_output=True,
+                )
+            else:
+                proc = subprocess.run(
+                    cmd,
+                    input=text,
+                    text=True,
+                    encoding="utf-8",
+                    capture_output=True,
+                )
+        except OSError:
+            continue
+        if proc.returncode == 0:
+            return True
     return False
 
 
@@ -249,7 +312,8 @@ def cmd_get(args: argparse.Namespace) -> int:
         if copy_to_clipboard(code):
             print(f"Copied {item['id']} ({normalize_lang(args.lang)}) to clipboard!")
             return 0
-        print("Clipboard tool not found; printing to stdout instead.\n", file=sys.stderr)
+        print(_clipboard_missing_message(), file=sys.stderr)
+        return 1
 
     sys.stdout.write(code)
     return 0
@@ -292,6 +356,140 @@ def cmd_open(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 1
+    return 0
+
+
+def _detect_platform(url: str) -> str:
+    lower = url.lower()
+    for domain, label in _PLATFORM_LABELS:
+        if domain in lower:
+            return label
+    return "Practice"
+
+
+def _parse_problems_from_markdown(text: str, topic: str, readme: str) -> list[dict[str, str]]:
+    problems: list[dict[str, str]] = []
+    seen_urls: set[str] = set()
+    for match in _PROBLEM_LINK_RE.finditer(text):
+        title = match.group(1).strip()
+        url = match.group(2).strip()
+        if not title or url in seen_urls:
+            continue
+        seen_urls.add(url)
+        problems.append(
+            {
+                "topic": topic,
+                "title": title,
+                "platform": _detect_platform(url),
+                "url": url,
+                "readme": readme,
+            }
+        )
+    return problems
+
+
+def _collect_problems(root: Path | None = None) -> list[dict[str, str]]:
+    base = root if root is not None else get_asset_root()
+    readmes: list[tuple[str, Path]] = []
+    for top in TOPIC_DIRS:
+        top_dir = base / top
+        if not top_dir.is_dir():
+            continue
+        for readme_path in top_dir.rglob("README.md"):
+            rel = readme_path.relative_to(base).as_posix()
+            readmes.append((rel, readme_path))
+    readmes.sort(key=lambda pair: pair[0])
+
+    problems: list[dict[str, str]] = []
+    for rel, readme_path in readmes:
+        rel_path = Path(rel)
+        topic = rel_path.parent.name
+        text = readme_path.read_text(encoding="utf-8")
+        problems.extend(_parse_problems_from_markdown(text, topic=topic, readme=rel))
+    return problems
+
+
+def _filter_problems_by_topic(
+    problems: list[dict[str, str]], topic: str, root: Path
+) -> list[dict[str, str]]:
+    q = topic.strip().lower()
+    exact = [p for p in problems if p["topic"].lower() == q]
+    if exact:
+        return exact
+
+    by_dir = [p for p in problems if p["readme"].lower().startswith(f"{q}/")]
+    if by_dir:
+        return by_dir
+
+    item = find_template(q)
+    if item is not None:
+        readme_rel = _get_readme_rel_path(item, root).lower()
+        by_template = [p for p in problems if p["readme"].lower() == readme_rel]
+        if by_template:
+            return by_template
+
+    topic_names = sorted({p["topic"] for p in problems if q in p["topic"].lower()})
+    if len(topic_names) == 1:
+        target = topic_names[0]
+        return [p for p in problems if p["topic"] == target]
+
+    return []
+
+
+def _mulberry32_index(seed: int, count: int) -> int:
+    t = (seed & 0xFFFFFFFF)
+    t = (t + 0x6D2B79F5) & 0xFFFFFFFF
+    x = ((t ^ (t >> 15)) * (t | 1)) & 0xFFFFFFFF
+    x = (x ^ ((x + (((x ^ (x >> 7)) * (x | 61)) & 0xFFFFFFFF)) & 0xFFFFFFFF)) & 0xFFFFFFFF
+    val = (x ^ (x >> 14)) & 0xFFFFFFFF
+    return val % count
+
+
+def _parse_seed_value(raw_seed: str) -> int | None:
+    stripped = raw_seed.strip()
+    if not stripped or not re.fullmatch(r"[+-]?\d+", stripped):
+        return None
+    return int(stripped)
+
+
+def cmd_random(args: argparse.Namespace) -> int:
+    seed: int | None = None
+    if args.seed is not None:
+        seed = _parse_seed_value(args.seed)
+        if seed is None:
+            print(
+                f"Invalid --seed value '{args.seed}'. Must be an integer.",
+                file=sys.stderr,
+            )
+            return 1
+
+    root = get_asset_root()
+    problems = _collect_problems(root)
+    if not problems:
+        print("No curated practice problems found.", file=sys.stderr)
+        return 1
+
+    if args.topic:
+        matches = _filter_problems_by_topic(problems, args.topic, root)
+        if not matches:
+            available = ", ".join(sorted({p["topic"] for p in problems}))
+            print(
+                f"No curated problems found for topic '{args.topic}'.",
+                file=sys.stderr,
+            )
+            if available:
+                print(f"Available topics: {available}", file=sys.stderr)
+            return 1
+    else:
+        matches = problems
+
+    idx = _mulberry32_index(seed, len(matches)) if seed is not None else random.randrange(len(matches))
+    picked = matches[idx]
+    print(f"Topic:      {picked['topic']}")
+    print(f"Problem:    {picked['title']}")
+    print(f"Platform:   {picked['platform']}")
+    print(f"URL:        {picked['url']}")
+    print(f"README:     {picked['readme']}")
     return 0
 
 
@@ -366,6 +564,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         expected_file=Path(args.expected) if args.expected else None,
         use_pypy=args.pypy,
         timeout=args.timeout,
+        run_all=args.all,
     )
 
 
@@ -789,6 +988,23 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_open.set_defaults(func=cmd_open)
 
+    # random
+    p_random = sub.add_parser(
+        "random",
+        help="Pick a random curated practice problem from topic READMEs",
+    )
+    p_random.add_argument(
+        "topic",
+        nargs="?",
+        help="Optional topic filter (e.g. graphs, dp, fenwick-tree, bit)",
+    )
+    p_random.add_argument(
+        "--seed",
+        default=None,
+        help="Integer seed for deterministic problem selection",
+    )
+    p_random.set_defaults(func=cmd_random)
+
     # new
     p_new = sub.add_parser("new", help="Scaffold a contest folder (e.g. `dsa new round-999 A B C D`)")
     p_new.add_argument("folder", help="Contest directory name to create")
@@ -833,6 +1049,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("file", help="Solution file (.py, .cpp, .java)")
     p_run.add_argument("--in", dest="input_file", help="Input file (default: sibling input.txt if present)")
     p_run.add_argument("--expected", help="Expected output file for PASS/FAIL diff (default: sibling expected.txt)")
+    p_run.add_argument(
+        "--all",
+        action="store_true",
+        help="Run all numbered sibling samples (input1.txt, input2.txt, ...) with optional expectedN.txt",
+    )
     p_run.add_argument(
         "--pypy",
         action="store_true",

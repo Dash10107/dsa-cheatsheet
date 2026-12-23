@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import math
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
+
+_SAMPLE_INPUT_RE = re.compile(r"^input(\d+)\.txt$")
 
 PYPY_MISSING_HINT = (
     "[pypy] pypy3 not found on PATH; running with CPython instead (timings will be slower).\n"
@@ -22,16 +25,102 @@ def _normalize(text: str) -> str:
     return "\n".join(line.rstrip() for line in text.strip().splitlines())
 
 
+def discover_samples(solution_dir: Path) -> list[tuple[Path | None, Path | None]]:
+    """
+    Auto-detect numbered sibling sample files (`input1.txt`, `input2.txt`, ...)
+    sorted numerically by index and paired with optional `expectedN.txt`.
+    Falls back to `input.txt` / `expected.txt` when no numbered samples exist.
+    """
+    numbered: list[tuple[int, str, Path, Path | None]] = []
+    for entry in solution_dir.iterdir():
+        if not entry.is_file():
+            continue
+        match = _SAMPLE_INPUT_RE.match(entry.name)
+        if not match:
+            continue
+        num_str = match.group(1)
+        exp_candidate = solution_dir / f"expected{num_str}.txt"
+        exp_file = exp_candidate if exp_candidate.is_file() else None
+        numbered.append((int(num_str), entry.name, entry, exp_file))
+
+    if numbered:
+        numbered.sort(key=lambda item: (item[0], item[1]))
+        return [(inp, exp) for _, _, inp, exp in numbered]
+
+    auto_in = solution_dir / "input.txt"
+    auto_exp = solution_dir / "expected.txt"
+    in_file = auto_in if auto_in.is_file() else None
+    exp_file = auto_exp if auto_exp.is_file() else None
+    return [(in_file, exp_file)]
+
+
+def _execute_sample(
+    run_cmd: list[str],
+    file_name: str,
+    input_file: Path | None,
+    expected_file: Path | None,
+    timeout: float,
+    include_src_in_errors: bool = False,
+) -> int:
+    """Execute one compiled/interpreted solution command against a single sample pair."""
+    stdin_data = input_file.read_text(encoding="utf-8") if input_file and input_file.exists() else None
+    src_note = f" < {input_file.name}" if input_file else ""
+    err_src = src_note if include_src_in_errors else ""
+
+    start = time.perf_counter()
+    try:
+        proc = subprocess.run(
+            run_cmd,
+            input=stdin_data,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        print(f"[TLE] {file_name}{err_src} exceeded {timeout:.1f}s timeout.", file=sys.stderr)
+        return 124
+    elapsed_ms = (time.perf_counter() - start) * 1000.0
+
+    if proc.stderr:
+        sys.stderr.write(proc.stderr)
+    if proc.stdout:
+        sys.stdout.write(proc.stdout)
+        if not proc.stdout.endswith("\n"):
+            sys.stdout.write("\n")
+
+    if proc.returncode != 0:
+        print(
+            f"[RUNTIME ERROR] {file_name}{err_src} exited with code {proc.returncode} ({elapsed_ms:.1f} ms)",
+            file=sys.stderr,
+        )
+        return proc.returncode
+
+    if expected_file and expected_file.exists():
+        expected_txt = expected_file.read_text(encoding="utf-8")
+        if _normalize(proc.stdout) == _normalize(expected_txt):
+            print(f"[PASS] {file_name}{src_note} matched {expected_file.name} ({elapsed_ms:.1f} ms)", file=sys.stderr)
+            return 0
+        print(f"[FAIL] {file_name}{src_note} differed from {expected_file.name} ({elapsed_ms:.1f} ms)", file=sys.stderr)
+        print(f"--- expected ---\n{expected_txt.strip()}", file=sys.stderr)
+        print(f"--- actual ---\n{proc.stdout.strip()}", file=sys.stderr)
+        return 1
+
+    print(f"[OK] {file_name}{src_note} finished in {elapsed_ms:.1f} ms", file=sys.stderr)
+    return 0
+
+
 def run_solution(
     file_path: Path,
     input_file: Path | None = None,
     expected_file: Path | None = None,
     use_pypy: bool = False,
     timeout: float = 5.0,
+    run_all: bool = False,
 ) -> int:
     """
-    Compile (if C++/Java) and execute a contest solution against stdin or `input.txt`,
-    printing elapsed time in milliseconds and optional PASS/FAIL diff against `expected.txt`.
+    Compile (if C++/Java) and execute a contest solution against stdin, `input.txt`,
+    or all numbered sibling samples (`--all`), printing elapsed time in milliseconds
+    and optional PASS/FAIL diff against `expected.txt` / `expectedN.txt`.
     """
     if not math.isfinite(timeout) or timeout <= 0:
         print(f"Invalid --timeout value '{timeout}'. Must be a positive number of seconds.", file=sys.stderr)
@@ -46,16 +135,19 @@ def run_solution(
         print(f"Unsupported file extension '{ext}'. Use .py, .cpp, or .java.", file=sys.stderr)
         return 1
 
-    # Auto-detect sibling input.txt / expected.txt if not explicitly specified
-    auto_in = file_path.parent / "input.txt"
-    if input_file is None and auto_in.exists():
-        input_file = auto_in
+    if run_all:
+        samples = discover_samples(file_path.parent)
+    else:
+        # Auto-detect sibling input.txt / expected.txt if not explicitly specified
+        auto_in = file_path.parent / "input.txt"
+        if input_file is None and auto_in.exists():
+            input_file = auto_in
 
-    auto_exp = file_path.parent / "expected.txt"
-    if expected_file is None and auto_exp.exists():
-        expected_file = auto_exp
+        auto_exp = file_path.parent / "expected.txt"
+        if expected_file is None and auto_exp.exists():
+            expected_file = auto_exp
 
-    stdin_data = input_file.read_text(encoding="utf-8") if input_file and input_file.exists() else None
+        samples = [(input_file, expected_file)]
 
     with tempfile.TemporaryDirectory(prefix="dsa_run_") as tmpdir:
         tmp = Path(tmpdir)
@@ -99,41 +191,29 @@ def run_solution(
                 return comp.returncode
             run_cmd = ["java", "-cp", str(tmp), file_path.stem]
 
-        start = time.perf_counter()
-        try:
-            proc = subprocess.run(
+        if not run_all:
+            inp, exp = samples[0]
+            return _execute_sample(run_cmd, file_path.name, inp, exp, timeout)
+
+        passed = 0
+        failed = 0
+        for inp, exp in samples:
+            rc = _execute_sample(
                 run_cmd,
-                input=stdin_data,
-                capture_output=True,
-                text=True,
-                timeout=timeout,
+                file_path.name,
+                inp,
+                exp,
+                timeout,
+                include_src_in_errors=True,
             )
-        except subprocess.TimeoutExpired:
-            print(f"[TLE] {file_path.name} exceeded {timeout:.1f}s timeout.", file=sys.stderr)
-            return 124
-        elapsed_ms = (time.perf_counter() - start) * 1000.0
+            if rc == 0:
+                passed += 1
+            else:
+                failed += 1
 
-        if proc.stderr:
-            sys.stderr.write(proc.stderr)
-        if proc.stdout:
-            sys.stdout.write(proc.stdout)
-            if not proc.stdout.endswith("\n"):
-                sys.stdout.write("\n")
-
-        if proc.returncode != 0:
-            print(f"[RUNTIME ERROR] {file_path.name} exited with code {proc.returncode} ({elapsed_ms:.1f} ms)", file=sys.stderr)
-            return proc.returncode
-
-        src_note = f" < {input_file.name}" if input_file else ""
-        if expected_file and expected_file.exists():
-            expected_txt = expected_file.read_text(encoding="utf-8")
-            if _normalize(proc.stdout) == _normalize(expected_txt):
-                print(f"[PASS] {file_path.name}{src_note} matched {expected_file.name} ({elapsed_ms:.1f} ms)", file=sys.stderr)
-                return 0
-            print(f"[FAIL] {file_path.name}{src_note} differed from {expected_file.name} ({elapsed_ms:.1f} ms)", file=sys.stderr)
-            print(f"--- expected ---\n{expected_txt.strip()}", file=sys.stderr)
-            print(f"--- actual ---\n{proc.stdout.strip()}", file=sys.stderr)
-            return 1
-
-        print(f"[OK] {file_path.name}{src_note} finished in {elapsed_ms:.1f} ms", file=sys.stderr)
-        return 0
+        total = len(samples)
+        if failed == 0:
+            print(f"[SUMMARY] {passed}/{total} passed", file=sys.stderr)
+            return 0
+        print(f"[SUMMARY] {passed}/{total} passed, {failed} failed", file=sys.stderr)
+        return 1
