@@ -1,3 +1,5 @@
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.util.*;
 
 public class Template {
@@ -74,6 +76,7 @@ public class Template {
         
         // Check if graph is connected
         public boolean isConnected() {
+            if (vertices == 0) return false;
             boolean[] visited = new boolean[vertices];
             dfsRecursive(0, visited);
             
@@ -221,6 +224,8 @@ public class Template {
     
     // Common DFS/BFS problems
     public static boolean hasPath(int[][] graph, int start, int end) {
+        if (graph.length == 0 || start < 0 || start >= graph.length
+                || end < 0 || end >= graph.length) return false;
         boolean[] visited = new boolean[graph.length];
         return dfsPath(graph, start, end, visited);
     }
@@ -236,6 +241,7 @@ public class Template {
 
     public static List<List<Integer>> allPathsSourceTarget(int[][] graph) {
         List<List<Integer>> result = new ArrayList<>();
+        if (graph.length == 0) return result;
         List<Integer> path = new ArrayList<>();
         dfsAllPaths(graph, 0, graph.length - 1, path, result);
         return result;
@@ -255,6 +261,7 @@ public class Template {
 
     public static int shortestPathBinaryMatrix(int[][] grid) {
         int n = grid.length;
+        if (n == 0 || grid[0].length == 0) return -1;
         if (grid[0][0] != 0 || grid[n - 1][n - 1] != 0) return -1;
         int[][] dirs = {{0,1},{1,0},{0,-1},{-1,0},{1,1},{-1,-1},{1,-1},{-1,1}};
         Queue<int[]> queue = new LinkedList<>();
@@ -319,8 +326,32 @@ public class Template {
         }
         return idx == numCourses ? order : new int[0];
     }
+
+    private static void check(boolean cond, String msg) {
+        if (!cond) throw new AssertionError(msg);
+    }
+
+    private static String captureOutput(Runnable action) {
+        PrintStream originalOut = System.out;
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        try {
+            System.setOut(new PrintStream(output));
+            action.run();
+        } finally {
+            System.setOut(originalOut);
+        }
+        return output.toString().trim();
+    }
     
     public static void main(String[] args) {
+        Graph emptyGraph = new Graph(0);
+        check(!emptyGraph.isConnected(), "empty graph should not be connected");
+        check(emptyGraph.countConnectedComponents() == 0, "empty graph has no components");
+
+        Graph singleGraph = new Graph(1);
+        check(singleGraph.isConnected(), "single-vertex graph should be connected");
+        check(singleGraph.countConnectedComponents() == 1, "single-vertex graph has one component");
+
         // Test graph operations
         Graph g = new Graph(6);
         g.addEdge(0, 1);
@@ -328,6 +359,62 @@ public class Template {
         g.addEdge(1, 3);
         g.addEdge(2, 4);
         g.addEdge(3, 5);
+
+        boolean[] recursiveVisited = new boolean[6];
+        check(captureOutput(() -> g.dfsRecursive(0, recursiveVisited))
+                        .equals("0 1 3 5 2 4"),
+                "recursive DFS traversal order mismatch");
+        for (boolean wasVisited : recursiveVisited) {
+            check(wasVisited, "recursive DFS should visit every reachable vertex");
+        }
+        check(captureOutput(() -> g.dfsIterative(0)).equals("0 2 4 1 3 5"),
+                "iterative DFS traversal order mismatch");
+        check(captureOutput(() -> g.bfs(0)).equals("0 1 2 3 4 5"),
+                "BFS traversal order mismatch");
+        check(g.isConnected(), "sample graph should be connected");
+        check(g.countConnectedComponents() == 1, "sample graph should have one component");
+
+        Graph disconnectedGraph = new Graph(5);
+        disconnectedGraph.addEdge(0, 1);
+        disconnectedGraph.addEdge(0, 1);
+        disconnectedGraph.addEdge(3, 4);
+        check(!disconnectedGraph.isConnected(), "disconnected graph should not be connected");
+        check(disconnectedGraph.countConnectedComponents() == 3,
+                "duplicate edges should not affect component count");
+
+        int[][] pathsGraph = {{1, 1, 2}, {3}, {3}, {}};
+        check(hasPath(pathsGraph, 0, 3), "path should be found despite duplicate edges");
+        check(!hasPath(pathsGraph, 3, 0), "missing directed path should not be found");
+        check(!hasPath(new int[0][], 0, 0), "empty graph should have no path");
+        check(!hasPath(pathsGraph, -1, 3), "out-of-range start should not have a path");
+        check(allPathsSourceTarget(pathsGraph).equals(Arrays.asList(
+                Arrays.asList(0, 1, 3), Arrays.asList(0, 1, 3), Arrays.asList(0, 2, 3))),
+                "all paths should preserve duplicate edges");
+        check(allPathsSourceTarget(new int[0][]).isEmpty(), "empty graph should have no paths");
+        check(allPathsSourceTarget(new int[][]{{}}).equals(
+                Arrays.asList(Arrays.asList(0))), "single-node graph should have one path");
+
+        check(shortestPathBinaryMatrix(new int[][]{
+                {0, 1, 1}, {1, 1, 0}, {1, 0, 0}}) == -1,
+                "blocked binary matrix path should be unreachable");
+        check(shortestPathBinaryMatrix(new int[][]{{0, 0}, {1, 0}}) == 2,
+                "binary matrix should use a diagonal shortest path");
+        check(shortestPathBinaryMatrix(new int[][]{{0}}) == 1,
+                "single open cell should have path length one");
+        check(shortestPathBinaryMatrix(new int[][]{{1}}) == -1,
+                "single blocked cell should be unreachable");
+        check(shortestPathBinaryMatrix(new int[0][0]) == -1,
+                "empty binary matrix should be unreachable");
+
+        check(canFinish(2, new int[][]{{1, 0}}), "acyclic prerequisites should be finishable");
+        check(!canFinish(2, new int[][]{{1, 0}, {0, 1}}),
+                "cyclic prerequisites should not be finishable");
+        check(canFinish(0, new int[0][2]), "zero courses should be finishable");
+        check(Arrays.equals(findOrder(2, new int[][]{{1, 0}}), new int[]{0, 1}),
+                "course order should respect prerequisites");
+        check(findOrder(2, new int[][]{{1, 0}, {0, 1}}).length == 0,
+                "cyclic prerequisites should have no course order");
+        check(findOrder(0, new int[0][2]).length == 0, "zero courses should have an empty order");
         
         System.out.print("DFS (recursive): ");
         boolean[] visited = new boolean[6];
@@ -350,6 +437,31 @@ public class Template {
         root.children.add(new TreeNode(3));
         root.children.get(0).children.add(new TreeNode(4));
         root.children.get(0).children.add(new TreeNode(5));
+
+        check(TreeTraversal.preorderTraversal(root).equals(
+                Arrays.asList(1, 2, 4, 5, 3)), "preorder traversal mismatch");
+        check(TreeTraversal.inorderTraversal(root).equals(
+                Arrays.asList(4, 2, 5, 1, 3)), "inorder traversal mismatch");
+        check(TreeTraversal.postorderTraversal(root).equals(
+                Arrays.asList(4, 5, 2, 3, 1)), "postorder traversal mismatch");
+        check(TreeTraversal.levelOrder(root).equals(Arrays.asList(
+                Arrays.asList(1), Arrays.asList(2, 3), Arrays.asList(4, 5))),
+                "level-order traversal mismatch");
+        check(TreeTraversal.maxDepth(root) == 3, "tree depth mismatch");
+        check(TreeTraversal.isBalanced(root), "sample tree should be balanced");
+
+        TreeNode negativeDuplicateTree = new TreeNode(-1);
+        negativeDuplicateTree.children.add(new TreeNode(-1));
+        check(TreeTraversal.preorderTraversal(negativeDuplicateTree).equals(
+                Arrays.asList(-1, -1)), "traversal should preserve negative duplicate values");
+        check(TreeTraversal.maxDepth(negativeDuplicateTree) == 2,
+                "single-branch tree depth mismatch");
+        check(TreeTraversal.preorderTraversal(null).isEmpty(), "null tree preorder should be empty");
+        check(TreeTraversal.inorderTraversal(null).isEmpty(), "null tree inorder should be empty");
+        check(TreeTraversal.postorderTraversal(null).isEmpty(), "null tree postorder should be empty");
+        check(TreeTraversal.levelOrder(null).isEmpty(), "null tree level order should be empty");
+        check(TreeTraversal.maxDepth(null) == 0, "null tree depth should be zero");
+        check(TreeTraversal.isBalanced(null), "null tree should be balanced");
         
         System.out.println("Tree height: " + TreeTraversal.maxDepth(root));
         System.out.println("Is balanced: " + TreeTraversal.isBalanced(root));
