@@ -243,25 +243,34 @@ public class Template {
         List<List<Integer>> result = new ArrayList<>();
         if (graph.length == 0) return result;
         List<Integer> path = new ArrayList<>();
-        dfsAllPaths(graph, 0, graph.length - 1, path, result);
+        boolean[] onPath = new boolean[graph.length];
+        dfsAllPaths(graph, 0, graph.length - 1, path, onPath, result);
         return result;
     }
 
-    private static void dfsAllPaths(int[][] graph, int node, int target, List<Integer> path, List<List<Integer>> result) {
+    private static void dfsAllPaths(int[][] graph, int node, int target, List<Integer> path,
+                                    boolean[] onPath, List<List<Integer>> result) {
         path.add(node);
+        onPath[node] = true;
         if (node == target) {
             result.add(new ArrayList<>(path));
         } else {
             for (int neighbor : graph[node]) {
-                dfsAllPaths(graph, neighbor, target, path, result);
+                if (!onPath[neighbor]) {
+                    dfsAllPaths(graph, neighbor, target, path, onPath, result);
+                }
             }
         }
+        onPath[node] = false;
         path.remove(path.size() - 1);
     }
 
     public static int shortestPathBinaryMatrix(int[][] grid) {
         int n = grid.length;
-        if (n == 0 || grid[0].length == 0) return -1;
+        if (n == 0) return -1;
+        for (int[] row : grid) {
+            if (row == null || row.length != n) return -1;
+        }
         if (grid[0][0] != 0 || grid[n - 1][n - 1] != 0) return -1;
         int[][] dirs = {{0,1},{1,0},{0,-1},{-1,0},{1,1},{-1,-1},{1,-1},{-1,1}};
         Queue<int[]> queue = new LinkedList<>();
@@ -393,6 +402,9 @@ public class Template {
         check(allPathsSourceTarget(new int[0][]).isEmpty(), "empty graph should have no paths");
         check(allPathsSourceTarget(new int[][]{{}}).equals(
                 Arrays.asList(Arrays.asList(0))), "single-node graph should have one path");
+        check(allPathsSourceTarget(new int[][]{{1}, {0, 2}, {}}).equals(
+                Arrays.asList(Arrays.asList(0, 1, 2))),
+                "all paths should terminate on cyclic graphs without repeating vertices");
 
         check(shortestPathBinaryMatrix(new int[][]{
                 {0, 1, 1}, {1, 1, 0}, {1, 0, 0}}) == -1,
@@ -405,6 +417,10 @@ public class Template {
                 "single blocked cell should be unreachable");
         check(shortestPathBinaryMatrix(new int[0][0]) == -1,
                 "empty binary matrix should be unreachable");
+        check(shortestPathBinaryMatrix(new int[][]{{0, 0}, {0}}) == -1,
+                "non-square binary matrix should be rejected");
+        check(shortestPathBinaryMatrix(new int[][]{{0}, {0, 0}}) == -1,
+                "non-square binary matrix should be rejected in any row");
 
         check(canFinish(2, new int[][]{{1, 0}}), "acyclic prerequisites should be finishable");
         check(!canFinish(2, new int[][]{{1, 0}, {0, 1}}),

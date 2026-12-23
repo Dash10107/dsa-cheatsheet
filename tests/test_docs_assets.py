@@ -32,21 +32,48 @@ def test_docs_build_rewrites_roadmap_topic_links(tmp_path: Path) -> None:
     roadmap = tmp_path / "roadmaps"
     roadmap.mkdir()
     (roadmap / "plan.md").write_text(
-        "[README](../data-structures/arrays/README.md) | "
+        "[README](../data-structures/arrays/README.md#usage) | "
+        "[Directory](../data-structures/arrays/#examples) | "
         "[Python](../data-structures/arrays/template.py) | "
+        "[C++](../data-structures/arrays/template.cpp) | "
+        "[Java](../data-structures/arrays/Template.java) | "
         "[Repository](https://github.com/example/repo/blob/main/data-structures/arrays/README.md) | "
         "[Ladder](./interview-ladder.md)\n",
         encoding="utf-8",
     )
     (tmp_path / "data-structures" / "arrays").mkdir(parents=True)
+    (tmp_path / "docs" / "start-here.md").write_text(
+        "[Arrays](../data-structures/arrays/README.md#usage) · "
+        "[Java](../data-structures/arrays/Template.java)\n",
+        encoding="utf-8",
+    )
 
     subprocess.run([sys.executable, str(tmp_path / "scripts/prepare_docs.py")], check=True)
 
     generated = (tmp_path / "site_docs/docs/roadmaps/plan.md").read_text(encoding="utf-8")
-    assert "[README](../data-structures/arrays.md)" in generated
-    assert "[Python](../data-structures/arrays.md)" in generated
+    assert "[README](../data-structures/arrays.md#usage)" in generated
+    assert "[Directory](../data-structures/arrays.md#examples)" in generated
+    assert (
+        "[Python](https://github.com/Dash10107/dsa-cheatsheet/blob/main/"
+        "data-structures/arrays/template.py)"
+    ) in generated
+    assert (
+        "[C++](https://github.com/Dash10107/dsa-cheatsheet/blob/main/"
+        "data-structures/arrays/template.cpp)"
+    ) in generated
+    assert (
+        "[Java](https://github.com/Dash10107/dsa-cheatsheet/blob/main/"
+        "data-structures/arrays/Template.java)"
+    ) in generated
     assert (
         "[Repository](https://github.com/example/repo/blob/main/data-structures/arrays/README.md)"
         in generated
     )
     assert "[Ladder](./interview-ladder.md)" in generated
+
+    start_here = (tmp_path / "site_docs/docs/start-here.md").read_text(encoding="utf-8")
+    assert "[Arrays](data-structures/arrays.md#usage)" in start_here
+    assert (
+        "[Java](https://github.com/Dash10107/dsa-cheatsheet/blob/main/"
+        "data-structures/arrays/Template.java)"
+    ) in start_here
