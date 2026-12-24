@@ -146,7 +146,7 @@ public class Template {
         
         public double findMedian() {
             if (small.size() == large.size()) {
-                return (small.peek() + large.peek()) / 2.0;
+                return ((double) small.peek() + large.peek()) / 2.0;
             } else {
                 return large.peek();
             }
