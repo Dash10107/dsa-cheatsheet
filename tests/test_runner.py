@@ -164,6 +164,9 @@ def test_cpp_falls_back_to_clang(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 
     assert runner.run_solution(src) == 0
     assert commands[0][0] == "/usr/bin/clang++"
+    # The program that runs is the one clang++ was told to build.
+    assert len(commands) == 2
+    assert commands[1] == [commands[0][commands[0].index("-o") + 1]]
 
 
 @pytest.mark.parametrize("missing", ["javac", "java"])
