@@ -1,3 +1,4 @@
+import java.lang.reflect.Field;
 import java.util.*;
 
 public class DisjointSetTest {
@@ -5,7 +6,23 @@ public class DisjointSetTest {
         if (!value) throw new AssertionError();
     }
 
-    public static void main(String[] args) {
+    private static void checkFails(Runnable action) {
+        try {
+            action.run();
+        } catch (RuntimeException expected) {
+            return;
+        }
+        throw new AssertionError();
+    }
+
+    // The parent array shows the optimizations, which don't change any result.
+    private static int[] parents(Template.DisjointSet ds) throws ReflectiveOperationException {
+        Field parent = Template.DisjointSet.class.getDeclaredField("parent");
+        parent.setAccessible(true);
+        return (int[]) parent.get(ds);
+    }
+
+    public static void main(String[] args) throws ReflectiveOperationException {
         Template.DisjointSet empty = new Template.DisjointSet(0);
         check(empty.getComponents() == 0);
 
@@ -23,6 +40,28 @@ public class DisjointSetTest {
         ds.union(3, 0); // already connected
         ds.union(5, 5);
         check(ds.getComponents() == 3 && ds.getSize(0) == 4 && ds.getSize(5) == 1);
+
+        // Path compression: find(3) links 3 straight to the root instead of through 2.
+        Template.DisjointSet path = new Template.DisjointSet(4);
+        path.union(0, 1);
+        path.union(2, 3);
+        path.union(0, 2);
+        check(parents(path)[3] == 2);
+        check(path.find(3) == 0 && parents(path)[3] == 0);
+
+        // Union by rank: the lower tree goes below the higher one, in both argument orders.
+        for (int[] pair : new int[][]{{0, 2}, {2, 0}}) {
+            Template.DisjointSet rank = new Template.DisjointSet(3);
+            rank.union(0, 1);
+            rank.union(pair[0], pair[1]);
+            check(parents(rank)[0] == 0 && parents(rank)[2] == 0);
+        }
+
+        // Negative and out-of-range input fails instead of giving a wrong answer.
+        checkFails(() -> new Template.DisjointSet(-1));
+        checkFails(() -> ds.find(-1));
+        checkFails(() -> ds.find(6));
+        checkFails(() -> ds.union(0, 6));
 
         check(Template.countComponents(0, new int[][]{}) == 0);
         check(Template.countComponents(4, new int[][]{}) == 4);
