@@ -118,12 +118,24 @@ def emit_nav_yaml(nav: list[tuple[str, object]]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def rewrite_topic_link(match: re.Match[str], prefix: str) -> str:
+    section, topic, source_path, fragment = match.groups()
+    source_path = source_path or ""
+    if re.fullmatch(r"(?i)template\.(?:py|cpp|java)", source_path):
+        target = (
+            "https://github.com/Dash10107/dsa-cheatsheet/blob/main/"
+            f"{section}/{topic}/{source_path}"
+        )
+    else:
+        target = f"{prefix}{section}/{topic}.md"
+    return f"({target}{fragment or ''})"
+
+
 def rewrite_top_doc_links(text: str) -> str:
-    """Rewrite GitHub-relative `../...` links inside `docs/*.md` to MkDocs targets."""
-    # ../data-structures/arrays/ or ../data-structures/sorted-list/template.py -> data-structures/<topic>.md
+    """Rewrite topic links in top-level docs to generated pages or their source files."""
     text = re.sub(
-        r"\(\.\./(data-structures|algorithms)/([a-z0-9-]+)/(?:[^)]*)?\)",
-        r"(\1/\2.md)",
+        r"\(\.\./(data-structures|algorithms)/([a-z0-9-]+)(?:/([^)#]*))?(#[^)]*)?\)",
+        lambda match: rewrite_topic_link(match, ""),
         text,
     )
     # ../roadmaps/... and ../cp-kit/... -> roadmaps/... and cp-kit/...
@@ -132,10 +144,10 @@ def rewrite_top_doc_links(text: str) -> str:
 
 
 def rewrite_roadmap_topic_links(text: str) -> str:
-    """Rewrite repository topic-file links to their generated topic-page destinations."""
+    """Rewrite roadmap topic links while preserving anchors and source-file destinations."""
     return re.sub(
-        r"\(\.\./(data-structures|algorithms)/([a-z0-9-]+)/[^)]*\)",
-        r"(../\1/\2.md)",
+        r"\(\.\./(data-structures|algorithms)/([a-z0-9-]+)(?:/([^)#]*))?(#[^)]*)?\)",
+        lambda match: rewrite_topic_link(match, "../"),
         text,
     )
 
