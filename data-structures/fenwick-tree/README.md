@@ -59,7 +59,7 @@ Prefix query  prefix_sum(idx=6)  -> i = idx + 1 = 7, walk DOWN via i -= i & -i:
 
 - **Python:** [`template.py`](./template.py) (`FenwickTree`, `RangeFenwick`, `XorFenwick`)
 - **C++20:** [`template.cpp`](./template.cpp) (`FenwickTree`, `RangeFenwick`, `XorFenwick`)
-- **Java:** Tracked as a `good first issue` — contributions welcome!
+- **Java:** [`Template.java`](./Template.java) (`Fenwick`, `RangeFenwick`, `XorFenwick`)
 
 ## Curated Problem Ladder
 
