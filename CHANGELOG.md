@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Common Pitfalls & Edge Cases section in `data-structures/disjoint-set/README.md`.
+
 ### Fixed
 - `MedianFinder.findMedian` in `data-structures/heap/Template.java` returns the right median when the sum of the two middle values does not fit in an `int`.
 
