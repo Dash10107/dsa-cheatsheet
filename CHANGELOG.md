@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Java Fenwick Tree template (`data-structures/fenwick-tree/Template.java`) with `Fenwick`, `RangeFenwick`, and `XorFenwick` (#14).
+
 ### Fixed
+
 - `MedianFinder.findMedian` in `data-structures/heap/Template.java` returns the right median when the sum of the two middle values does not fit in an `int`.
 
 ## [0.2.0] - 2026-12-22
