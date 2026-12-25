@@ -23,7 +23,7 @@ Battle-tested iterative tree templates engineered to survive $N = 2 \cdot 10^5$ 
 
 - **Python:** [`template.py`](./template.py) (`BinaryLiftingLCA`, `euler_tour`, `tree_diameter`, `sum_of_distances_rerooting`, `distinct_colors_small_to_large`)
 - **C++20:** [`template.cpp`](./template.cpp) (full C++20 parity)
-- **Java:** Tracked as a `good first issue` — contributions welcome!
+- **Java:** [`Template.java`](./Template.java) (`BinaryLiftingLCA`, `EulerTour`, rerooting, small to large)
 
 ## Curated Problem Ladder
 
