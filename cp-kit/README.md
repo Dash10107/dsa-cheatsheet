@@ -16,6 +16,8 @@ Practical, copy-paste-ready contest templates, debugging harnesses, and language
 | [cheatsheets/constraints-to-complexity.md](./cheatsheets/constraints-to-complexity.md) | Map constraint sizes to target time complexity, with Python vs C++ guidance and memory notes |
 | [cheatsheets/modular-arithmetic.md](./cheatsheets/modular-arithmetic.md) | Safe modular add/subtract/multiply, binary exponentiation, modular inverses, and integer-overflow traps in Python, C++20, and Java |
 
+| [cheatsheets/string-hashing-guide.md](./cheatsheets/string-hashing-guide.md) | Polynomial rolling hashes, birthday-paradox collision math, double hashing, randomized bases, and Python/C++/Java anti-hash guides |
+
 ## Quick Usage
 
 ### Running the Stress Tester
