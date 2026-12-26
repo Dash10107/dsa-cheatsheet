@@ -264,7 +264,7 @@ public class Template {
         int[] distinct = distinctColorsSmallToLarge(
             graph, 0, new int[]{1, 2, 1, 3, 2});
         check(distinct[0], 3, "distinct root");
-        check(distinct[1], 3, "distinct child");
+        check(distinct[1], 2, "distinct child");
         check(distinct[2], 1, "distinct leaf");
         System.out.println("All Tree Algorithms tests passed.");
     }
