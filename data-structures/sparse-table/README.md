@@ -28,7 +28,7 @@ A Sparse Table precomputes answers over all power-of-two intervals $[i, i + 2^k 
 
 - **Python:** [`template.py`](./template.py) (`SparseTable` with $O(1)$ `query` and $O(\log N)$ `query_associative`)
 - **C++20:** [`template.cpp`](./template.cpp) (`SparseTable<T, Op>` using `std::bit_width`)
-- **Java:** Tracked as a `good first issue` — contributions welcome!
+- **Java:** [`Template.java`](./Template.java) (`SparseTable` with O(1) min, max, and gcd queries)
 
 ## Curated Problem Ladder
 

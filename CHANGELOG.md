@@ -8,10 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Java Segment Tree template (`data-structures/segment-tree/Template.java`) with iterative monoid and lazy range add support (#15).
+- Java FastScanner starter (`cp-kit/templates/StarterFastIO.java`) with buffered input and common helpers (#16).
+- Common Pitfalls & Edge Cases section in `data-structures/disjoint-set/README.md`.
 
 ### Fixed
-
 - `MedianFinder.findMedian` in `data-structures/heap/Template.java` returns the right median when the sum of the two middle values does not fit in an `int`.
 
 ## [0.2.0] - 2026-12-22
