@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Java FastScanner starter (`cp-kit/templates/StarterFastIO.java`) with buffered input and common helpers (#16).
 - Common Pitfalls & Edge Cases section in `data-structures/disjoint-set/README.md`.
 
 ### Fixed
