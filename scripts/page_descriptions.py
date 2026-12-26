@@ -20,7 +20,7 @@ PAGE_DESCRIPTIONS: dict[str, str] = {
     "data-structures/binary-tree.md": "Binary tree templates in Python, C++ and Java: DFS and BFS traversals, depth and path sums, with practice problems.",
     "data-structures/bst.md": "Binary search tree templates in Python, C++ and Java: search, insert, delete and validation, with practice problems.",
     "data-structures/disjoint-set.md": "Disjoint set union (union-find) in Python, C++ and Java, with path compression, component sizes, weighted DSU and rollback DSU.",
-    "data-structures/fenwick-tree.md": "Fenwick tree (binary indexed tree) in Python and C++: point update, range sum, range update and lower_bound on prefix sums.",
+    "data-structures/fenwick-tree.md": "Fenwick tree (binary indexed tree) in Python, C++ and Java: point update, range sum, range update and lower_bound on prefix sums.",
     "data-structures/hashmap.md": "Hash map patterns in Python, C++ and Java: counting, fast lookups, grouping and prefix-sum maps, with practice problems.",
     "data-structures/heap.md": "Heap and priority queue templates in Python, C++ and Java: top-K, running median, k-way merge and scheduling problems.",
     "data-structures/heavy-light-decomposition.md": "100% iterative Heavy-Light Decomposition (HLD) in Python and C++ for O(log^2 N) tree path and subtree queries, LCA, and edge-weighted trees.",
