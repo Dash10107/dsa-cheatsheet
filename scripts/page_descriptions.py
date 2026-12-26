@@ -27,7 +27,7 @@ PAGE_DESCRIPTIONS: dict[str, str] = {
     "data-structures/li-chao-tree.md": "Li Chao tree in Python and C++ for online minimum and maximum evaluation of linear functions y = mx + b without monotonic slope or query assumptions.",
     "data-structures/linked-list.md": "Linked list templates in Python, C++ and Java: dummy head, reversal, Floyd's cycle detection and LRU cache, with practice problems.",
     "data-structures/queue.md": "Queue and deque templates in Python, C++ and Java: level-order traversal, sliding window maximum and queue design problems.",
-    "data-structures/segment-tree.md": "Segment tree in Python and C++: an iterative segment tree for any monoid and a lazy propagation tree for range add and range assign.",
+    "data-structures/segment-tree.md": "Segment tree in Python, C++ and Java: an iterative segment tree for any monoid and a lazy propagation tree for range add and range assign.",
     "data-structures/sorted-list.md": "A pure-Python SortedList for Codeforces (no sortedcontainers needed) and a C++ ordered multiset using PBDS, with order statistics.",
     "data-structures/sparse-table.md": "Sparse table in Python, C++ and Java for O(1) static range minimum, maximum, GCD, AND and OR queries after O(N log N) preprocessing.",
     "data-structures/stack.md": "Stack templates in Python, C++ and Java: bracket matching, expression evaluation, min stack and next greater element.",

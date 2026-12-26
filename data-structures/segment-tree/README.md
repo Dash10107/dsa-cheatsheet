@@ -64,7 +64,7 @@ Bottom-up query(left=1, right=4) -> [l_idx, r_idx] = [9, 12]:
 
 - **Python:** [`template.py`](./template.py) (`IterativeSegmentTree` + `LazySegmentTree`)
 - **C++20:** [`template.cpp`](./template.cpp) (`IterativeSegmentTree<T, Merge>` + `LazySegmentTree`)
-- **Java:** Tracked as a `good first issue` — contributions welcome!
+- **Java:** [`Template.java`](./Template.java) (`SegTree` monoid and `LazySegTree` range add)
 
 ## Curated Problem Ladder
 
