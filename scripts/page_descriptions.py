@@ -29,7 +29,7 @@ PAGE_DESCRIPTIONS: dict[str, str] = {
     "data-structures/queue.md": "Queue and deque templates in Python, C++ and Java: level-order traversal, sliding window maximum and queue design problems.",
     "data-structures/segment-tree.md": "Segment tree in Python and C++: an iterative segment tree for any monoid and a lazy propagation tree for range add and range assign.",
     "data-structures/sorted-list.md": "A pure-Python SortedList for Codeforces (no sortedcontainers needed) and a C++ ordered multiset using PBDS, with order statistics.",
-    "data-structures/sparse-table.md": "Sparse table in Python and C++ for O(1) static range minimum, maximum, GCD, AND and OR queries after O(N log N) preprocessing.",
+    "data-structures/sparse-table.md": "Sparse table in Python, C++ and Java for O(1) static range minimum, maximum, GCD, AND and OR queries after O(N log N) preprocessing.",
     "data-structures/stack.md": "Stack templates in Python, C++ and Java: bracket matching, expression evaluation, min stack and next greater element.",
     "data-structures/strings.md": "String techniques in Python, C++ and Java: frequency counts, palindromes, anagrams and character windows, with practice problems.",
     "data-structures/trie.md": "Trie in Python, C++ and Java: prefix counting with deletion, and a binary XOR trie for maximum and minimum XOR queries.",
