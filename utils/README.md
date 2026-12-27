@@ -23,6 +23,11 @@ Contains functions for:
 Contains functions for:
 - **Bit Manipulation**: Count set bits, check/set/unset/toggle bits, lowest/highest set bit, bit length, power of two checks
 
+### `BitUtils.java`
+
+Contains functions for:
+- **Bit Manipulation (Java)**: Java port of `bit_utils.py` with submask iteration and Gosper's hack
+
 ### `combinatorics.py`
 Contains functions for:
 - **Combinatorics**: Factorial, nCr, nPr, modular nCr, binomial coefficients, Catalan numbers
