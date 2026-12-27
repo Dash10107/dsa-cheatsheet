@@ -61,6 +61,15 @@ Both traversals visit every vertex reachable from the source and examine each ad
 
 ---
 
+## Common Pitfalls & Edge Cases
+
+- **Queueing a cell twice in BFS.** Start at the top left of a 2 × 2 grid. Both the right and bottom neighbors can reach the bottom right before it leaves the queue. Mark each cell visited when you enqueue it, including the start, so only the first neighbor adds it.
+- **Missing disconnected components.** In an undirected graph with edges `(0, 1)` and `(2, 3)`, a search from `0` misses `2` and `3`. To count components, loop over all vertices and start a search at each unvisited one. Keep the same visited set across searches so each component counts once, including isolated vertices.
+- **Mixing vertex labels and array indices.** For labels `1..n`, index `n` falls outside an array of length `n`. Either subtract one from every label (including the source) or allocate `n + 1` entries for both the adjacency list and the visited array and skip index `0`.
+- **Overflowing Python's recursion limit.** A path of 200,000 vertices can trigger `RecursionError` in recursive DFS even though each vertex has at most two neighbors. Use an explicit stack with `append()` and `pop()` for deep graphs.
+
+---
+
 ## 🔥 LeetCode Problems
 
 ### BFS
