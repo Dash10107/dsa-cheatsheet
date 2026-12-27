@@ -192,7 +192,27 @@ function normalizeOutput(text) {
     .join("\n");
 }
 
-const DECIMAL_RE = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+const DECIMAL_RE = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(?:[eE]([+-]?\d+))?$/;
+
+function decimalRatio(token) {
+  const match = DECIMAL_RE.exec(token);
+  if (!match) return null;
+  const [, mantissa, exponent = "0"] = match;
+  // Only use Number to bound the exponent before expanding powers of ten.
+  const approximate = Number(token);
+  if (!Number.isFinite(approximate)) return null;
+  if (approximate === 0) return /[1-9]/.test(mantissa) ? null : { num: 0n, den: 1n };
+
+  const [whole, fraction = ""] = mantissa.split(".");
+  const num = BigInt(whole + fraction);
+  const places = fraction.length - Number(exponent);
+  if (places < 0) return { num: num * 10n ** BigInt(-places), den: 1n };
+  return { num, den: 10n ** BigInt(places) };
+}
+
+function absBigInt(value) {
+  return value < 0n ? -value : value;
+}
 
 function outputsMatch(actual, expected, eps) {
   if (eps === undefined) return normalizeOutput(actual) === normalizeOutput(expected);
@@ -203,14 +223,18 @@ function outputsMatch(actual, expected, eps) {
   return actualTokens.every((left, i) => {
     const right = expectedTokens[i];
     if (left === right) return true;
-    if (!DECIMAL_RE.test(left) || !DECIMAL_RE.test(right)) return false;
-    const a = Number(left);
-    const b = Number(right);
-    if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
-    const absErr = Math.abs(a - b);
-    const scale = Math.max(Math.abs(a), Math.abs(b));
-    const relErr = scale ? absErr / scale : 0;
-    return Math.max(absErr, relErr) <= eps;
+    const a = decimalRatio(left);
+    const b = decimalRatio(right);
+    if (!a || !b) return false;
+
+    // Put both values over a common denominator and test both limits without division.
+    const x = a.num * b.den;
+    const y = b.num * a.den;
+    const error = absBigInt(x - y) * eps.den;
+    const ax = absBigInt(x);
+    const ay = absBigInt(y);
+    const scale = ax > ay ? ax : ay;
+    return error <= eps.num * a.den * b.den && error <= eps.num * scale;
   });
 }
 
@@ -891,9 +915,9 @@ function cmdRun(positional, flags) {
     return 1;
   }
   const timeoutMs = Math.max(1, Math.round(timeoutSec * 1000));
-  const eps = flags.eps === undefined ? undefined : Number(flags.eps);
-  if (eps !== undefined && (!DECIMAL_RE.test(flags.eps) || !Number.isFinite(eps) || eps < 0)) {
-    console.error(`Invalid --eps value '${flags.eps}'. Must be a finite, non-negative number.`);
+  const eps = flags.eps === undefined ? undefined : decimalRatio(flags.eps);
+  if (eps !== undefined && (!eps || eps.num < 0n)) {
+    console.error(`Invalid --eps value '${flags.eps}'. Use a non-negative decimal within the floating-point range.`);
     return 1;
   }
   const options = { timeoutSec, timeoutMs, eps, includeSrcInErrors: runAll };

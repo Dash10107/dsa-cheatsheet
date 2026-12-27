@@ -102,6 +102,8 @@ dsa run cf-round-1000/A.py --pypy
 
 With `--eps 1e-6`, `pi 3.1415926` matches `pi 3.141593`. For each pair of finite numbers `a` and `b`, **both** the absolute error `abs(a - b)` and the relative error `abs(a - b) / max(abs(a), abs(b))` must be at most the tolerance. Two zeros match. The same rule applies to every sample with `--all`.
 
+The comparison uses the original decimal digits, so `10000000000000001` differs from `10000000000000000` by exactly one. Tokens that overflow or underflow the floating-point range are compared as text.
+
 If `pypy3` is not on your `PATH`, `dsa run --pypy` prints an install hint ([pypy.org/download](https://pypy.org/download.html), `brew install pypy3`, `sudo apt install pypy3` or `conda install -c conda-forge pypy`) and runs your file with CPython instead, so the exit code is still your program's own result. `dsa doctor` shows whether `pypy3` is found. The Python and Node.js CLIs behave the same way.
 
 ### Machine-Readable Output (`--json`)

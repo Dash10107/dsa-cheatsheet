@@ -1063,7 +1063,6 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--timeout", type=float, default=5.0, help="Execution timeout in seconds (default: 5.0)")
     p_run.add_argument(
         "--eps",
-        type=float,
         help="Maximum absolute and relative error allowed for numeric output tokens",
     )
     p_run.set_defaults(func=cmd_run)

@@ -9,10 +9,12 @@ import subprocess
 import sys
 import tempfile
 import time
+from decimal import Decimal
+from fractions import Fraction
 from pathlib import Path
 
 _SAMPLE_INPUT_RE = re.compile(r"^input(\d+)\.txt$")
-_DECIMAL_RE = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?", re.ASCII)
+_DECIMAL_RE = re.compile(r"([+-]?(?:\d+(?:\.\d*)?|\.\d+))(?:[eE][+-]?\d+)?", re.ASCII)
 
 PYPY_MISSING_HINT = (
     "[pypy] pypy3 not found on PATH; running with CPython instead (timings will be slower).\n"
@@ -26,7 +28,20 @@ def _normalize(text: str) -> str:
     return "\n".join(line.rstrip() for line in text.strip().splitlines())
 
 
-def _outputs_match(actual: str, expected: str, eps: float | None) -> bool:
+def _decimal_ratio(token: str) -> Fraction | None:
+    match = _DECIMAL_RE.fullmatch(token)
+    if not match:
+        return None
+    # Only use float to bound the exponent before expanding powers of ten.
+    approximate = float(token)
+    if not math.isfinite(approximate):
+        return None
+    if approximate == 0:
+        return None if re.search("[1-9]", match[1]) else Fraction(0)
+    return Fraction(Decimal(token))
+
+
+def _outputs_match(actual: str, expected: str, eps: Fraction | None) -> bool:
     if eps is None:
         return _normalize(actual) == _normalize(expected)
 
@@ -36,15 +51,11 @@ def _outputs_match(actual: str, expected: str, eps: float | None) -> bool:
     for left, right in zip(actual_tokens, expected_tokens, strict=True):
         if left == right:
             continue
-        if not (_DECIMAL_RE.fullmatch(left) and _DECIMAL_RE.fullmatch(right)):
-            return False
-        a, b = float(left), float(right)
-        if not (math.isfinite(a) and math.isfinite(b)):
+        a, b = _decimal_ratio(left), _decimal_ratio(right)
+        if a is None or b is None:
             return False
         abs_err = abs(a - b)
-        scale = max(abs(a), abs(b))
-        rel_err = abs_err / scale if scale else 0.0
-        if max(abs_err, rel_err) > eps:
+        if abs_err > eps or abs_err > eps * max(abs(a), abs(b)):
             return False
     return True
 
@@ -85,7 +96,7 @@ def _execute_sample(
     expected_file: Path | None,
     timeout: float,
     include_src_in_errors: bool = False,
-    eps: float | None = None,
+    eps: Fraction | None = None,
 ) -> int:
     """Execute one compiled/interpreted solution command against a single sample pair."""
     stdin_data = input_file.read_text(encoding="utf-8") if input_file and input_file.exists() else None
@@ -141,7 +152,7 @@ def run_solution(
     use_pypy: bool = False,
     timeout: float = 5.0,
     run_all: bool = False,
-    eps: float | None = None,
+    eps: str | float | None = None,
 ) -> int:
     """
     Compile (if C++/Java) and execute a contest solution against stdin, `input.txt`,
@@ -152,8 +163,9 @@ def run_solution(
         print(f"Invalid --timeout value '{timeout}'. Must be a positive number of seconds.", file=sys.stderr)
         return 1
 
-    if eps is not None and (not math.isfinite(eps) or eps < 0):
-        print(f"Invalid --eps value '{eps}'. Must be a finite, non-negative number.", file=sys.stderr)
+    tolerance = _decimal_ratio(str(eps)) if eps is not None else None
+    if eps is not None and (tolerance is None or tolerance < 0):
+        print(f"Invalid --eps value '{eps}'. Use a non-negative decimal within the floating-point range.", file=sys.stderr)
         return 1
 
     if not file_path.exists():
@@ -223,7 +235,7 @@ def run_solution(
 
         if not run_all:
             inp, exp = samples[0]
-            return _execute_sample(run_cmd, file_path.name, inp, exp, timeout, eps=eps)
+            return _execute_sample(run_cmd, file_path.name, inp, exp, timeout, eps=tolerance)
 
         passed = 0
         failed = 0
@@ -235,7 +247,7 @@ def run_solution(
                 exp,
                 timeout,
                 include_src_in_errors=True,
-                eps=eps,
+                eps=tolerance,
             )
             if rc == 0:
                 passed += 1

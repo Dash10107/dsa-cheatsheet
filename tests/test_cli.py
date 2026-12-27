@@ -1051,6 +1051,17 @@ def test_cli_run_eps(tmp_path: Path, run_cli) -> None:
     (tmp_path / "expected.txt").write_text("pi 3.14159260\n", encoding="utf-8")
     assert run_cli(*args, "--eps", "0").returncode == 0
 
+    (tmp_path / "input.txt").write_text("10000000000000001\n", encoding="utf-8")
+    (tmp_path / "expected.txt").write_text("10000000000000000\n", encoding="utf-8")
+    rounded = run_cli(*args, "--eps", "1e-6")
+    assert rounded.returncode == 1 and "[FAIL]" in rounded.stderr
+    assert run_cli(*args, "--eps", "1").returncode == 0
+    assert run_cli(*args, "--eps", "0.99999999999999999").returncode == 1
+
+    (tmp_path / "input.txt").write_text("1 -.5 10000000000000001 1e2 0e999999999\n", encoding="utf-8")
+    (tmp_path / "expected.txt").write_text("1.0 -5e-1 1.0000000000000001e16 100 0\n", encoding="utf-8")
+    assert run_cli(*args, "--eps", "0").returncode == 0
+
     samples = [
         ("x -1.125 0", "x -1e0 0.0"),  # exactly at the absolute limit
         ("x 0.25", "x 0.15"),  # relative error too large
@@ -1060,6 +1071,7 @@ def test_cli_run_eps(tmp_path: Path, run_cli) -> None:
         ("1.0x", "1"),  # numeric prefix only
         ("NaN", "0"),
         ("1e999", "2e999"),  # both overflow to infinity
+        ("1e-999999999", "0"),  # underflow must not silently match zero
     ]
     for i, (actual, expected) in enumerate(samples, 1):
         (tmp_path / f"input{i}.txt").write_text(actual, encoding="utf-8")
@@ -1070,7 +1082,7 @@ def test_cli_run_eps(tmp_path: Path, run_cli) -> None:
     for i in range(2, len(samples) + 1):
         assert f"[FAIL] A.py < input{i}.txt" in result.stderr
 
-    for bad in ("-1", "nan", "inf"):
+    for bad in ("-1", "nan", "inf", "1e999999999", "1e-999999999"):
         invalid = run_cli(*args, "--eps", bad)
         assert invalid.returncode == 1 and "Invalid --eps value" in invalid.stderr
 
