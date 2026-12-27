@@ -194,7 +194,12 @@ function normalizeOutput(text) {
 
 const DECIMAL_RE = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(?:[eE]([+-]?\d+))?$/;
 
+// Match Python str.split(), including its four extra ASCII separators (but not BOM).
+const TOKEN_RE = /[^\p{White_Space}\u001c-\u001f]+/gu;
+
 function decimalRatio(token) {
+  // Bound exact arithmetic even when an exponent offsets a very long mantissa.
+  if (token.length > 1024) return null;
   const match = DECIMAL_RE.exec(token);
   if (!match) return null;
   const [, mantissa, exponent = "0"] = match;
@@ -217,8 +222,8 @@ function absBigInt(value) {
 function outputsMatch(actual, expected, eps) {
   if (eps === undefined) return normalizeOutput(actual) === normalizeOutput(expected);
 
-  const actualTokens = actual.match(/\S+/g) || [];
-  const expectedTokens = expected.match(/\S+/g) || [];
+  const actualTokens = actual.match(TOKEN_RE) || [];
+  const expectedTokens = expected.match(TOKEN_RE) || [];
   if (actualTokens.length !== expectedTokens.length) return false;
   return actualTokens.every((left, i) => {
     const right = expectedTokens[i];

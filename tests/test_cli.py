@@ -1062,12 +1062,23 @@ def test_cli_run_eps(tmp_path: Path, run_cli) -> None:
     (tmp_path / "expected.txt").write_text("1.0 -5e-1 1.0000000000000001e16 100 0\n", encoding="utf-8")
     assert run_cli(*args, "--eps", "0").returncode == 0
 
+    for separator in ("\x1c", "\x85", "\u2003", "\t"):
+        (tmp_path / "input.txt").write_text(f"1{separator}2", encoding="utf-8")
+        (tmp_path / "expected.txt").write_text("1 2", encoding="utf-8")
+        assert run_cli(*args, "--eps", "0").returncode == 0
+    long_token = "1" + "0" * 2000 + "e-2000"
+    (tmp_path / "input.txt").write_text(long_token, encoding="utf-8")
+    (tmp_path / "expected.txt").write_text(long_token, encoding="utf-8")
+    assert run_cli(*args, "--eps", "0").returncode == 0
+
     samples = [
         ("x -1.125 0", "x -1e0 0.0"),  # exactly at the absolute limit
         ("x 0.25", "x 0.15"),  # relative error too large
         ("x 1000", "x 1001"),  # absolute error too large
         ("x 1", "y 1"),  # text must match
         ("x 1", "x 1 2"),  # missing token
+        (long_token, "1"),
+        ("1\ufeff2", "1 2"),
         ("1.0x", "1"),  # numeric prefix only
         ("NaN", "0"),
         ("1e999", "2e999"),  # both overflow to infinity
@@ -1082,7 +1093,7 @@ def test_cli_run_eps(tmp_path: Path, run_cli) -> None:
     for i in range(2, len(samples) + 1):
         assert f"[FAIL] A.py < input{i}.txt" in result.stderr
 
-    for bad in ("-1", "nan", "inf", "1e999999999", "1e-999999999"):
+    for bad in (long_token, "-1", "nan", "inf", "1e999999999", "1e-999999999"):
         invalid = run_cli(*args, "--eps", bad)
         assert invalid.returncode == 1 and "Invalid --eps value" in invalid.stderr
 

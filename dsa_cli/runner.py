@@ -29,6 +29,9 @@ def _normalize(text: str) -> str:
 
 
 def _decimal_ratio(token: str) -> Fraction | None:
+    # Bound exact arithmetic even when the exponent offsets a long mantissa.
+    if len(token) > 1024:
+        return None
     match = _DECIMAL_RE.fullmatch(token)
     if not match:
         return None
