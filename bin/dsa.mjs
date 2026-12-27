@@ -192,6 +192,28 @@ function normalizeOutput(text) {
     .join("\n");
 }
 
+const DECIMAL_RE = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+
+function outputsMatch(actual, expected, eps) {
+  if (eps === undefined) return normalizeOutput(actual) === normalizeOutput(expected);
+
+  const actualTokens = actual.match(/\S+/g) || [];
+  const expectedTokens = expected.match(/\S+/g) || [];
+  if (actualTokens.length !== expectedTokens.length) return false;
+  return actualTokens.every((left, i) => {
+    const right = expectedTokens[i];
+    if (left === right) return true;
+    if (!DECIMAL_RE.test(left) || !DECIMAL_RE.test(right)) return false;
+    const a = Number(left);
+    const b = Number(right);
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
+    const absErr = Math.abs(a - b);
+    const scale = Math.max(Math.abs(a), Math.abs(b));
+    const relErr = scale ? absErr / scale : 0;
+    return Math.max(absErr, relErr) <= eps;
+  });
+}
+
 const PYPY_MISSING_HINT =
   "[pypy] pypy3 not found on PATH; running with CPython instead (timings will be slower).\n" +
   "Install PyPy 3 from https://pypy.org/download.html " +
@@ -359,7 +381,7 @@ Usage:
   dsa setup [--editor auto|vscode|cursor|windsurf|local] [--lang all|py|cpp|java] [--prefix-only]
   dsa new <folder> [A B C D ...] [--lang py|cpp|java] [--fast] [--stress] [--expected] [--force]
   dsa listen [--lang py|cpp|java] [--port 10043] [--dir PATH] [--fast] [--force]
-  dsa run <file> [--in input.txt] [--expected expected.txt] [--all] [--pypy] [--timeout 5]
+  dsa run <file> [--in input.txt] [--expected expected.txt] [--all] [--pypy] [--timeout 5] [--eps <tol>]
   dsa list [starter|data-structure|algorithm|math] [--json]
   dsa search <keyword...> [--json]
   dsa get <name> [--lang py|cpp|java] [--copy] [-o FILE] [--full]
@@ -800,7 +822,8 @@ function discoverSamples(solutionDir) {
   return [[inFile, expFile]];
 }
 
-function executeSample(bin, runArgs, fileName, inFile, expFile, timeoutSec, timeoutMs, includeSrcInErrors = false) {
+function executeSample(bin, runArgs, fileName, inFile, expFile, options) {
+  const { timeoutSec, timeoutMs, eps, includeSrcInErrors } = options;
   const stdinData = inFile && fs.existsSync(inFile) ? fs.readFileSync(inFile, "utf8") : undefined;
   const srcNote = inFile ? ` < ${path.basename(inFile)}` : "";
   const errSrc = includeSrcInErrors ? srcNote : "";
@@ -824,7 +847,7 @@ function executeSample(bin, runArgs, fileName, inFile, expFile, timeoutSec, time
   }
   if (expFile && fs.existsSync(expFile)) {
     const expected = fs.readFileSync(expFile, "utf8");
-    if (normalizeOutput(res.stdout) === normalizeOutput(expected)) {
+    if (outputsMatch(res.stdout, expected, eps)) {
       console.error(`[PASS] ${fileName}${srcNote} matched ${path.basename(expFile)} (${ms} ms)`);
       return 0;
     }
@@ -840,7 +863,7 @@ function executeSample(bin, runArgs, fileName, inFile, expFile, timeoutSec, time
 function cmdRun(positional, flags) {
   const target = positional[0];
   if (!target) {
-    console.error("Usage: dsa run <file> [--in input.txt] [--expected expected.txt]");
+    console.error("Usage: dsa run <file> [--in input.txt] [--expected expected.txt] [--eps <tol>]");
     return 1;
   }
   const filePath = path.resolve(target);
@@ -868,6 +891,12 @@ function cmdRun(positional, flags) {
     return 1;
   }
   const timeoutMs = Math.max(1, Math.round(timeoutSec * 1000));
+  const eps = flags.eps === undefined ? undefined : Number(flags.eps);
+  if (eps !== undefined && (!DECIMAL_RE.test(flags.eps) || !Number.isFinite(eps) || eps < 0)) {
+    console.error(`Invalid --eps value '${flags.eps}'. Must be a finite, non-negative number.`);
+    return 1;
+  }
+  const options = { timeoutSec, timeoutMs, eps, includeSrcInErrors: runAll };
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "dsa_run_"));
   try {
@@ -914,13 +943,13 @@ function cmdRun(positional, flags) {
     const fileName = path.basename(filePath);
     if (!runAll) {
       const [inFile, expFile] = samples[0];
-      return executeSample(bin, runArgs, fileName, inFile, expFile, timeoutSec, timeoutMs);
+      return executeSample(bin, runArgs, fileName, inFile, expFile, options);
     }
 
     let passed = 0;
     let failed = 0;
     for (const [inFile, expFile] of samples) {
-      const rc = executeSample(bin, runArgs, fileName, inFile, expFile, timeoutSec, timeoutMs, true);
+      const rc = executeSample(bin, runArgs, fileName, inFile, expFile, options);
       if (rc === 0) passed++;
       else failed++;
     }

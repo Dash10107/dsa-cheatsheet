@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 _SAMPLE_INPUT_RE = re.compile(r"^input(\d+)\.txt$")
+_DECIMAL_RE = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?", re.ASCII)
 
 PYPY_MISSING_HINT = (
     "[pypy] pypy3 not found on PATH; running with CPython instead (timings will be slower).\n"
@@ -23,6 +24,29 @@ PYPY_MISSING_HINT = (
 
 def _normalize(text: str) -> str:
     return "\n".join(line.rstrip() for line in text.strip().splitlines())
+
+
+def _outputs_match(actual: str, expected: str, eps: float | None) -> bool:
+    if eps is None:
+        return _normalize(actual) == _normalize(expected)
+
+    actual_tokens, expected_tokens = actual.split(), expected.split()
+    if len(actual_tokens) != len(expected_tokens):
+        return False
+    for left, right in zip(actual_tokens, expected_tokens, strict=True):
+        if left == right:
+            continue
+        if not (_DECIMAL_RE.fullmatch(left) and _DECIMAL_RE.fullmatch(right)):
+            return False
+        a, b = float(left), float(right)
+        if not (math.isfinite(a) and math.isfinite(b)):
+            return False
+        abs_err = abs(a - b)
+        scale = max(abs(a), abs(b))
+        rel_err = abs_err / scale if scale else 0.0
+        if max(abs_err, rel_err) > eps:
+            return False
+    return True
 
 
 def discover_samples(solution_dir: Path) -> list[tuple[Path | None, Path | None]]:
@@ -61,6 +85,7 @@ def _execute_sample(
     expected_file: Path | None,
     timeout: float,
     include_src_in_errors: bool = False,
+    eps: float | None = None,
 ) -> int:
     """Execute one compiled/interpreted solution command against a single sample pair."""
     stdin_data = input_file.read_text(encoding="utf-8") if input_file and input_file.exists() else None
@@ -97,7 +122,7 @@ def _execute_sample(
 
     if expected_file and expected_file.exists():
         expected_txt = expected_file.read_text(encoding="utf-8")
-        if _normalize(proc.stdout) == _normalize(expected_txt):
+        if _outputs_match(proc.stdout, expected_txt, eps):
             print(f"[PASS] {file_name}{src_note} matched {expected_file.name} ({elapsed_ms:.1f} ms)", file=sys.stderr)
             return 0
         print(f"[FAIL] {file_name}{src_note} differed from {expected_file.name} ({elapsed_ms:.1f} ms)", file=sys.stderr)
@@ -116,6 +141,7 @@ def run_solution(
     use_pypy: bool = False,
     timeout: float = 5.0,
     run_all: bool = False,
+    eps: float | None = None,
 ) -> int:
     """
     Compile (if C++/Java) and execute a contest solution against stdin, `input.txt`,
@@ -124,6 +150,10 @@ def run_solution(
     """
     if not math.isfinite(timeout) or timeout <= 0:
         print(f"Invalid --timeout value '{timeout}'. Must be a positive number of seconds.", file=sys.stderr)
+        return 1
+
+    if eps is not None and (not math.isfinite(eps) or eps < 0):
+        print(f"Invalid --eps value '{eps}'. Must be a finite, non-negative number.", file=sys.stderr)
         return 1
 
     if not file_path.exists():
@@ -193,7 +223,7 @@ def run_solution(
 
         if not run_all:
             inp, exp = samples[0]
-            return _execute_sample(run_cmd, file_path.name, inp, exp, timeout)
+            return _execute_sample(run_cmd, file_path.name, inp, exp, timeout, eps=eps)
 
         passed = 0
         failed = 0
@@ -205,6 +235,7 @@ def run_solution(
                 exp,
                 timeout,
                 include_src_in_errors=True,
+                eps=eps,
             )
             if rc == 0:
                 passed += 1

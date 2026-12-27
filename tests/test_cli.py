@@ -1026,6 +1026,55 @@ def test_python_node_cli_parity_open() -> None:
         assert f"Template '{bad_query}' not found." in py_err
 
 
+@pytest.mark.parametrize(
+    "run_cli",
+    [
+        _run_python_cli,
+        pytest.param(
+            _run_node_cli,
+            marks=pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed"),
+        ),
+    ],
+)
+def test_cli_run_eps(tmp_path: Path, run_cli) -> None:
+    sol = tmp_path / "A.py"
+    sol.write_text("print(input())\n", encoding="utf-8")
+    args = ("run", str(sol))
+    (tmp_path / "input.txt").write_text("pi 3.1415926\n", encoding="utf-8")
+    (tmp_path / "expected.txt").write_text("pi 3.141593\n", encoding="utf-8")
+
+    exact = run_cli(*args)
+    assert exact.returncode == 1 and "[FAIL]" in exact.stderr
+    close = run_cli(*args, "--eps", "1e-6")
+    assert close.returncode == 0 and "[PASS]" in close.stderr
+
+    (tmp_path / "expected.txt").write_text("pi 3.14159260\n", encoding="utf-8")
+    assert run_cli(*args, "--eps", "0").returncode == 0
+
+    samples = [
+        ("x -1.125 0", "x -1e0 0.0"),  # exactly at the absolute limit
+        ("x 0.25", "x 0.15"),  # relative error too large
+        ("x 1000", "x 1001"),  # absolute error too large
+        ("x 1", "y 1"),  # text must match
+        ("x 1", "x 1 2"),  # missing token
+        ("1.0x", "1"),  # numeric prefix only
+        ("NaN", "0"),
+        ("1e999", "2e999"),  # both overflow to infinity
+    ]
+    for i, (actual, expected) in enumerate(samples, 1):
+        (tmp_path / f"input{i}.txt").write_text(actual, encoding="utf-8")
+        (tmp_path / f"expected{i}.txt").write_text(expected, encoding="utf-8")
+    result = run_cli(*args, "--all", "--eps", "0.125")
+    assert result.returncode == 1
+    assert "[PASS] A.py < input1.txt" in result.stderr
+    for i in range(2, len(samples) + 1):
+        assert f"[FAIL] A.py < input{i}.txt" in result.stderr
+
+    for bad in ("-1", "nan", "inf"):
+        invalid = run_cli(*args, "--eps", bad)
+        assert invalid.returncode == 1 and "Invalid --eps value" in invalid.stderr
+
+
 def test_python_cli_run_timeout(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

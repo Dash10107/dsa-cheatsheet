@@ -89,14 +89,18 @@ If your answer differs from `expected.txt`, `dsa run` prints a clear side-by-sid
 - `--in sample2.txt` — feed a custom input file instead of auto-detected `input.txt`
 - `--expected out2.txt` — compare stdout against a custom expected output file
 - `--all` — auto-detect and run all numbered sibling sample files (`input1.txt`, `input2.txt`, …, `input10.txt` sorted numerically) paired with optional `expected1.txt`, `expected2.txt`, …; compiles C++/Java **once** before running every sample, prints per-case status plus a `[SUMMARY]` line, and exits non-zero if any sample fails (falls back to `input.txt` / `expected.txt` when no numbered samples exist)
+- `--eps <tol>` — compare whitespace-separated tokens using a finite, non-negative tolerance. The token count and all non-numeric tokens must match exactly. Without this flag, `dsa run` keeps its usual text comparison.
 - `--timeout <seconds>` — change the time limit in seconds (default `5.0`), e.g. `dsa run A.py --timeout 2.0`
 - `--pypy` — run `.py` files with `pypy3` instead of CPython, to check timing the way Codeforces PyPy3 submissions run (other languages ignore it)
 
 ```bash
 dsa run a-two-sum/solution.py --all
 dsa run A.py --timeout 2.0
+dsa run A.py --eps 1e-6
 dsa run cf-round-1000/A.py --pypy
 ```
+
+With `--eps 1e-6`, `pi 3.1415926` matches `pi 3.141593`. For each pair of finite numbers `a` and `b`, **both** the absolute error `abs(a - b)` and the relative error `abs(a - b) / max(abs(a), abs(b))` must be at most the tolerance. Two zeros match. The same rule applies to every sample with `--all`.
 
 If `pypy3` is not on your `PATH`, `dsa run --pypy` prints an install hint ([pypy.org/download](https://pypy.org/download.html), `brew install pypy3`, `sudo apt install pypy3` or `conda install -c conda-forge pypy`) and runs your file with CPython instead, so the exit code is still your program's own result. `dsa doctor` shows whether `pypy3` is found. The Python and Node.js CLIs behave the same way.
 
