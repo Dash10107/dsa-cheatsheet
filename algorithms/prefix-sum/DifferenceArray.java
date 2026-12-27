@@ -15,8 +15,10 @@ public class DifferenceArray {
         private final int n;
 
         Difference1D(int n) {
-            if (n < 0) {
-                throw new IllegalArgumentException("size must be non-negative");
+            if (n < 0 || n == Integer.MAX_VALUE) {
+                // MAX_VALUE would overflow the n + 1 sentinel allocation.
+                throw new IllegalArgumentException(
+                        "size must be non-negative and less than Integer.MAX_VALUE");
             }
             this.n = n;
             this.diff = new long[n + 1];
@@ -51,8 +53,11 @@ public class DifferenceArray {
         private final int cols;
 
         Difference2D(int rows, int cols) {
-            if (rows < 0 || cols < 0) {
-                throw new IllegalArgumentException("dimensions must be non-negative");
+            if (rows < 0 || cols < 0
+                    || rows == Integer.MAX_VALUE || cols == Integer.MAX_VALUE) {
+                // MAX_VALUE would overflow the +1 sentinel allocation.
+                throw new IllegalArgumentException(
+                        "dimensions must be non-negative and less than Integer.MAX_VALUE");
             }
             this.rows = rows;
             this.cols = cols;
@@ -117,13 +122,38 @@ public class DifferenceArray {
         // 1D: empty array builds to empty
         check(new Difference1D(0).build().length == 0, "1D empty build");
 
-        // 1D: invalid ranges are rejected
+        // 1D: invalid ranges are rejected by the explicit guard (checked
+        // via its message, so an array-access failure cannot pass instead)
         for (int[] range : new int[][] {{-1, 0}, {0, 5}, {3, 2}}) {
             try {
                 new Difference1D(5).add(range[0], range[1], 1);
                 throw new AssertionError("expected IndexOutOfBoundsException for 1D range");
             } catch (IndexOutOfBoundsException expected) {
-                // Out-of-bounds ranges must fail loudly, not corrupt the array.
+                check(expected.getMessage() != null
+                        && expected.getMessage().contains("out of bounds for size 5"),
+                        "1D guard message for range " + Arrays.toString(range));
+            }
+        }
+
+        // Constructors: negative and Integer.MAX_VALUE sizes are rejected
+        for (int size : new int[] {-1, Integer.MAX_VALUE}) {
+            try {
+                new Difference1D(size);
+                throw new AssertionError("expected IllegalArgumentException for 1D size");
+            } catch (IllegalArgumentException expected) {
+                // Unsupported sizes must fail clearly, not wrap the allocation.
+            }
+            try {
+                new Difference2D(size, 2);
+                throw new AssertionError("expected IllegalArgumentException for 2D rows");
+            } catch (IllegalArgumentException expected) {
+                // Same guard on the row dimension.
+            }
+            try {
+                new Difference2D(2, size);
+                throw new AssertionError("expected IllegalArgumentException for 2D cols");
+            } catch (IllegalArgumentException expected) {
+                // Same guard on the column dimension.
             }
         }
 
@@ -145,12 +175,25 @@ public class DifferenceArray {
         check(Arrays.deepEquals(cell.build(), new long[][] {{3, 3}, {3, 7}}),
                 "2D full-matrix plus single cell");
 
-        // 2D: invalid rectangles are rejected
-        try {
-            new Difference2D(2, 2).add(0, 0, 2, 1, 1);
-            throw new AssertionError("expected IndexOutOfBoundsException for 2D rectangle");
-        } catch (IndexOutOfBoundsException expectedError) {
-            // Out-of-bounds rectangles must fail loudly.
+        // 2D: empty matrices build to empty
+        check(new Difference2D(0, 3).build().length == 0, "2D zero rows build");
+        check(new Difference2D(3, 0).build()[0].length == 0, "2D zero cols build");
+
+        // 2D: invalid rectangles are rejected by the explicit guard,
+        // including row1 > row2 and col1 > col2 (message checked so an
+        // array-access failure cannot pass instead)
+        for (int[] rect : new int[][] {
+                {-1, 0, 0, 0}, {0, -1, 0, 0}, {0, 0, 3, 1}, {0, 0, 1, 4},
+                {2, 0, 0, 0}, {0, 2, 0, 0}}) {
+            try {
+                new Difference2D(3, 4).add(rect[0], rect[1], rect[2], rect[3], 1);
+                throw new AssertionError(
+                        "expected IndexOutOfBoundsException for 2D rectangle");
+            } catch (IndexOutOfBoundsException expected) {
+                check(expected.getMessage() != null
+                        && expected.getMessage().contains("out of bounds for 3x4"),
+                        "2D guard message for rectangle " + Arrays.toString(rect));
+            }
         }
 
         System.out.println("DifferenceArray: all checks passed");
