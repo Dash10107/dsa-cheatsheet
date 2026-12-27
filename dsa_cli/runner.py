@@ -54,6 +54,8 @@ def _outputs_match(actual: str, expected: str, eps: Fraction | None) -> bool:
     for left, right in zip(actual_tokens, expected_tokens, strict=True):
         if left == right:
             continue
+        if any(len(token) > 1024 and _DECIMAL_RE.fullmatch(token) for token in (left, right)):
+            raise OverflowError("decimal token exceeds the 1024-character comparison limit")
         a, b = _decimal_ratio(left), _decimal_ratio(right)
         if a is None or b is None:
             return False
@@ -136,7 +138,12 @@ def _execute_sample(
 
     if expected_file and expected_file.exists():
         expected_txt = expected_file.read_text(encoding="utf-8")
-        if _outputs_match(proc.stdout, expected_txt, eps):
+        try:
+            matches = _outputs_match(proc.stdout, expected_txt, eps)
+        except OverflowError as error:
+            print(f"[ERROR] {file_name}{src_note}: {error}", file=sys.stderr)
+            return 1
+        if matches:
             print(f"[PASS] {file_name}{src_note} matched {expected_file.name} ({elapsed_ms:.1f} ms)", file=sys.stderr)
             return 0
         print(f"[FAIL] {file_name}{src_note} differed from {expected_file.name} ({elapsed_ms:.1f} ms)", file=sys.stderr)

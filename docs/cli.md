@@ -100,7 +100,7 @@ dsa run A.py --eps 1e-6
 dsa run cf-round-1000/A.py --pypy
 ```
 
-With `--eps 1e-6`, `pi 3.1415926` matches `pi 3.141593`. For each pair of finite numbers `a` and `b`, **both** the absolute error `abs(a - b)` and the relative error `abs(a - b) / max(abs(a), abs(b))` must be at most the tolerance. Two zeros match. Decimal tokens longer than 1,024 characters are compared as exact text. The same length limit applies to the tolerance. The same rule applies to every sample with `--all`.
+With `--eps 1e-6`, `pi 3.1415926` matches `pi 3.141593`. For each pair of finite numbers `a` and `b`, **both** the absolute error `abs(a - b)` and the relative error `abs(a - b) / max(abs(a), abs(b))` must be at most the tolerance. Two zeros match. Identical tokens match as text. If different tokens require comparison and a decimal token exceeds 1,024 characters, the CLI reports a comparison limit error and exits with status 1. The same length limit applies to the tolerance. The same rule applies to every sample with `--all`.
 
 The comparison uses the original decimal digits, so `10000000000000001` differs from `10000000000000000` by exactly one. Tokens that overflow or underflow the floating-point range are compared as text.
 

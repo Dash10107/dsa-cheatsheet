@@ -1071,13 +1071,19 @@ def test_cli_run_eps(tmp_path: Path, run_cli) -> None:
     (tmp_path / "expected.txt").write_text(long_token, encoding="utf-8")
     assert run_cli(*args, "--eps", "0").returncode == 0
 
+    for token in (long_token, "1." + "0" * 1100):
+        (tmp_path / "input.txt").write_text(token, encoding="utf-8")
+        (tmp_path / "expected.txt").write_text("1", encoding="utf-8")
+        limited = run_cli(*args, "--eps", "0")
+        assert limited.returncode == 1 and "1024-character comparison limit" in limited.stderr
+        assert "[FAIL]" not in limited.stderr
+
     samples = [
         ("x -1.125 0", "x -1e0 0.0"),  # exactly at the absolute limit
         ("x 0.25", "x 0.15"),  # relative error too large
         ("x 1000", "x 1001"),  # absolute error too large
         ("x 1", "y 1"),  # text must match
         ("x 1", "x 1 2"),  # missing token
-        (long_token, "1"),
         ("1\ufeff2", "1 2"),
         ("1.0x", "1"),  # numeric prefix only
         ("NaN", "0"),

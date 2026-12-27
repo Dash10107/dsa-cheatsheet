@@ -228,6 +228,9 @@ function outputsMatch(actual, expected, eps) {
   return actualTokens.every((left, i) => {
     const right = expectedTokens[i];
     if (left === right) return true;
+    if ([left, right].some((token) => token.length > 1024 && DECIMAL_RE.test(token))) {
+      throw new RangeError("decimal token exceeds the 1024-character comparison limit");
+    }
     const a = decimalRatio(left);
     const b = decimalRatio(right);
     if (!a || !b) return false;
@@ -876,7 +879,15 @@ function executeSample(bin, runArgs, fileName, inFile, expFile, options) {
   }
   if (expFile && fs.existsSync(expFile)) {
     const expected = fs.readFileSync(expFile, "utf8");
-    if (outputsMatch(res.stdout, expected, eps)) {
+    let matches;
+    try {
+      matches = outputsMatch(res.stdout, expected, eps);
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      console.error(`[ERROR] ${fileName}${srcNote}: ${error.message}`);
+      return 1;
+    }
+    if (matches) {
       console.error(`[PASS] ${fileName}${srcNote} matched ${path.basename(expFile)} (${ms} ms)`);
       return 0;
     }
