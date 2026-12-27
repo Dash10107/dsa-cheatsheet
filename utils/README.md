@@ -26,7 +26,7 @@ Contains functions for:
 ### `BitUtils.java`
 
 Contains functions for:
-- **Bit Manipulation (Java)**: Java port of `bit_utils.py` with submask iteration and Gosper's hack
+- **Bit Manipulation (Java)**: Java port of `bit_utils.py` with submask iteration and Gosper's hack. Negative inputs use 64-bit two's-complement semantics (unlike the Python module's magnitude-based results), and submask enumeration is in decreasing unsigned order
 
 ### `combinatorics.py`
 Contains functions for:
