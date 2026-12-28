@@ -5,6 +5,33 @@
 
 A Linked List chains dynamically allocated nodes via `next` (and optionally `prev`) pointers, enabling $O(1)$ splice/delete once a node pointer is known—most famously paired with a HashMap in **LRU / LFU Cache** designs.
 
+## Visual Diagram (Pointer Rewiring)
+
+```text
+Singly linked list: delete the node after prev
+
+  before:  dummy -> [1] -> [2] -> [3] -> None
+                   prev   node
+  step  :  prev.next = node.next
+  after :  dummy -> [1] ---------> [3] -> None
+
+Singly linked list: reverse in place (save nxt first!)
+
+  prev = None, curr = [1]
+  None <- [1]    [2] -> [3] -> None      nxt = curr.next; curr.next = prev
+          prev   curr
+  None <- [1] <- [2]    [3] -> None      prev = curr; curr = nxt
+                 prev   curr
+  None <- [1] <- [2] <- [3]              curr = None -> new head = prev
+
+Doubly linked list: O(1) delete of a known node (LRU cache)
+
+  before:  head <-> [A] <-> [B] <-> [C] <-> tail
+  step 1:  B.prev.next = B.next          [A].next -> [C]
+  step 2:  B.next.prev = B.prev          [C].prev -> [A]
+  after :  head <-> [A] <-----------> [C] <-> tail
+```
+
 ## Core Patterns & Recognition Signals
 
 | Pattern | When to Use | Time / Space |
