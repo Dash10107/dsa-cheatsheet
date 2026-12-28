@@ -9,11 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Common traversal pitfalls in `algorithms/dfs-bfs/README.md` (#91).
+- `dsa run --eps <tol>` compares numeric output tokens with an absolute and relative tolerance in both the Python and Node.js CLIs (#355).
 - Java FastScanner starter (`cp-kit/templates/StarterFastIO.java`) with buffered input and common helpers (#16).
 - Common Pitfalls & Edge Cases section in `data-structures/disjoint-set/README.md`.
 
 ### Fixed
 - `MedianFinder.findMedian` in `data-structures/heap/Template.java` returns the right median when the sum of the two middle values does not fit in an `int`.
+- Fix incorrect results in the Java prefix-sum template's `productExceptSelf` method and add automated regression tests (#341).
 
 ## [0.2.0] - 2026-12-22
 
