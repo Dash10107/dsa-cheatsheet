@@ -72,9 +72,11 @@ struct DoubleHash {
         return {x1, x2};
     }
 };
+```
 
-#Python (Randomized Base Rolling Hash)
+### Python (Randomized Base Rolling Hash)
 
+```python
 import random
 
 MOD = 1_000_000_007
@@ -91,10 +93,11 @@ def build_hash(s: str):
 
 def substr_hash(pref, pw, l: int, r: int) -> int:
     return (pref[r] - pref[l] * pw[r - l]) % MOD
+```
 
+### Java (Randomized Base Rolling Hash)
 
-#Java (Randomized Base Rolling Hash)
-
+```java
 import java.util.concurrent.ThreadLocalRandom;
 
 final class RollingHash {
@@ -119,3 +122,8 @@ final class RollingHash {
         return res < 0 ? res + MOD : res;
     }
 }
+```
+
+## Related Templates
+
+- [String Algorithms (KMP, Z-Algorithm, Rabin-Karp, Rolling Hash)](../../algorithms/string-algorithms/README.md)
