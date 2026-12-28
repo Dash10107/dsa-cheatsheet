@@ -33,7 +33,7 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 
 ---
 
-## 2. All 15 Commands at a Glance
+## 2. All 16 Commands at a Glance
 
 | Command | Example | What it does |
 | :--- | :--- | :--- |
@@ -52,6 +52,7 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 | **`dsa stress`** | `dsa stress --gen "python3 gen.py" --sol "python3 sol.py" --brute "python3 brute.py" --runs 300` | Runs the bundled differential stress tester to find minimal counterexamples against a brute-force solution. |
 | **`dsa doctor`** | `dsa doctor` | Checks compilers (`python3`, `g++`, `javac`), clipboard utilities, and snippet installation health. |
 | **`dsa completion`** | `dsa completion bash` | Prints a shell completion script (`bash`, `zsh`, or `fish`) for all subcommands and template IDs from `registry.json`. |
+| **`dsa stats`** | `dsa stats --json` | Shows template counts by category and language (`--json` supported). |
 
 ---
 

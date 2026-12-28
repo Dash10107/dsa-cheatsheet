@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.2.0] - 2026-12-22
 
 ### Added
+- Add dsa stats command with --json support.
+
+### Added
 - **New Data Structures & Algorithms:**
   - Heavy-Light Decomposition (HLD) in Python & C++20 (#239, @YJuDeAd).
   - Li Chao Tree (Convex Hull Trick) in Python & C++20 (#233, @YJuDeAd).
