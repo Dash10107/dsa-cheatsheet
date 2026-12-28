@@ -113,7 +113,8 @@ public class Template {
         public static int[] productExceptSelf(int[] nums) {
             int n = nums.length;
             int[] result = new int[n];
-            
+            if (n == 0) return result;
+            result[0] = 1;
             // Left pass
             for (int i = 1; i < n; i++) {
                 result[i] = result[i - 1] * nums[i - 1];
