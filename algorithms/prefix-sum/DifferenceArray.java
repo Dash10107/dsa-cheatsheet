@@ -189,9 +189,9 @@ public class DifferenceArray {
                 new Difference2D(3, 4).add(rect[0], rect[1], rect[2], rect[3], 1);
                 throw new AssertionError(
                         "expected IndexOutOfBoundsException for 2D rectangle");
-            } catch (IndexOutOfBoundsException expected) {
-                check(expected.getMessage() != null
-                        && expected.getMessage().contains("out of bounds for 3x4"),
+            } catch (IndexOutOfBoundsException ex) {
+                check(ex.getMessage() != null
+                        && ex.getMessage().contains("out of bounds for 3x4"),
                         "2D guard message for rectangle " + Arrays.toString(rect));
             }
         }
