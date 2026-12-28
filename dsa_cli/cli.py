@@ -565,6 +565,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         use_pypy=args.pypy,
         timeout=args.timeout,
         run_all=args.all,
+        eps=args.eps,
     )
 
 
@@ -1060,6 +1061,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="Run .py files with pypy3 (falls back to CPython with an install hint if pypy3 is missing)",
     )
     p_run.add_argument("--timeout", type=float, default=5.0, help="Execution timeout in seconds (default: 5.0)")
+    p_run.add_argument(
+        "--eps",
+        help="Maximum absolute and relative error allowed for numeric output tokens",
+    )
     p_run.set_defaults(func=cmd_run)
 
     # doctor

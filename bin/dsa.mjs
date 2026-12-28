@@ -192,6 +192,60 @@ function normalizeOutput(text) {
     .join("\n");
 }
 
+const DECIMAL_RE = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(?:[eE]([+-]?\d+))?$/;
+
+// Match Python str.split(), including its four extra ASCII separators (but not BOM).
+const TOKEN_RE = /[^\p{White_Space}\u001c-\u001f]+/gu;
+
+function decimalRatio(token) {
+  // Bound exact arithmetic even when an exponent offsets a very long mantissa.
+  if (token.length > 1024) return null;
+  const match = DECIMAL_RE.exec(token);
+  if (!match) return null;
+  const [, mantissa, exponent = "0"] = match;
+  // Only use Number to bound the exponent before expanding powers of ten.
+  const approximate = Number(token);
+  if (!Number.isFinite(approximate)) return null;
+  if (approximate === 0) return /[1-9]/.test(mantissa) ? null : { num: 0n, den: 1n };
+
+  const [whole, fraction = ""] = mantissa.split(".");
+  const num = BigInt(whole + fraction);
+  const places = fraction.length - Number(exponent);
+  if (places < 0) return { num: num * 10n ** BigInt(-places), den: 1n };
+  return { num, den: 10n ** BigInt(places) };
+}
+
+function absBigInt(value) {
+  return value < 0n ? -value : value;
+}
+
+function outputsMatch(actual, expected, eps) {
+  if (eps === undefined) return normalizeOutput(actual) === normalizeOutput(expected);
+
+  const actualTokens = actual.match(TOKEN_RE) || [];
+  const expectedTokens = expected.match(TOKEN_RE) || [];
+  if (actualTokens.length !== expectedTokens.length) return false;
+  return actualTokens.every((left, i) => {
+    const right = expectedTokens[i];
+    if (left === right) return true;
+    if ([left, right].some((token) => token.length > 1024 && DECIMAL_RE.test(token))) {
+      throw new RangeError("decimal token exceeds the 1024-character comparison limit");
+    }
+    const a = decimalRatio(left);
+    const b = decimalRatio(right);
+    if (!a || !b) return false;
+
+    // Put both values over a common denominator and test both limits without division.
+    const x = a.num * b.den;
+    const y = b.num * a.den;
+    const error = absBigInt(x - y) * eps.den;
+    const ax = absBigInt(x);
+    const ay = absBigInt(y);
+    const scale = ax > ay ? ax : ay;
+    return error <= eps.num * a.den * b.den && error <= eps.num * scale;
+  });
+}
+
 const PYPY_MISSING_HINT =
   "[pypy] pypy3 not found on PATH; running with CPython instead (timings will be slower).\n" +
   "Install PyPy 3 from https://pypy.org/download.html " +
@@ -359,7 +413,7 @@ Usage:
   dsa setup [--editor auto|vscode|cursor|windsurf|local] [--lang all|py|cpp|java] [--prefix-only]
   dsa new <folder> [A B C D ...] [--lang py|cpp|java] [--fast] [--stress] [--expected] [--force]
   dsa listen [--lang py|cpp|java] [--port 10043] [--dir PATH] [--fast] [--force]
-  dsa run <file> [--in input.txt] [--expected expected.txt] [--all] [--pypy] [--timeout 5]
+  dsa run <file> [--in input.txt] [--expected expected.txt] [--all] [--pypy] [--timeout 5] [--eps <tol>]
   dsa list [starter|data-structure|algorithm|math] [--json]
   dsa search <keyword...> [--json]
   dsa get <name> [--lang py|cpp|java] [--copy] [-o FILE] [--full]
@@ -800,7 +854,8 @@ function discoverSamples(solutionDir) {
   return [[inFile, expFile]];
 }
 
-function executeSample(bin, runArgs, fileName, inFile, expFile, timeoutSec, timeoutMs, includeSrcInErrors = false) {
+function executeSample(bin, runArgs, fileName, inFile, expFile, options) {
+  const { timeoutSec, timeoutMs, eps, includeSrcInErrors } = options;
   const stdinData = inFile && fs.existsSync(inFile) ? fs.readFileSync(inFile, "utf8") : undefined;
   const srcNote = inFile ? ` < ${path.basename(inFile)}` : "";
   const errSrc = includeSrcInErrors ? srcNote : "";
@@ -824,7 +879,15 @@ function executeSample(bin, runArgs, fileName, inFile, expFile, timeoutSec, time
   }
   if (expFile && fs.existsSync(expFile)) {
     const expected = fs.readFileSync(expFile, "utf8");
-    if (normalizeOutput(res.stdout) === normalizeOutput(expected)) {
+    let matches;
+    try {
+      matches = outputsMatch(res.stdout, expected, eps);
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      console.error(`[ERROR] ${fileName}${srcNote}: ${error.message}`);
+      return 1;
+    }
+    if (matches) {
       console.error(`[PASS] ${fileName}${srcNote} matched ${path.basename(expFile)} (${ms} ms)`);
       return 0;
     }
@@ -840,7 +903,7 @@ function executeSample(bin, runArgs, fileName, inFile, expFile, timeoutSec, time
 function cmdRun(positional, flags) {
   const target = positional[0];
   if (!target) {
-    console.error("Usage: dsa run <file> [--in input.txt] [--expected expected.txt]");
+    console.error("Usage: dsa run <file> [--in input.txt] [--expected expected.txt] [--eps <tol>]");
     return 1;
   }
   const filePath = path.resolve(target);
@@ -868,6 +931,12 @@ function cmdRun(positional, flags) {
     return 1;
   }
   const timeoutMs = Math.max(1, Math.round(timeoutSec * 1000));
+  const eps = flags.eps === undefined ? undefined : decimalRatio(flags.eps);
+  if (eps !== undefined && (!eps || eps.num < 0n)) {
+    console.error(`Invalid --eps value '${flags.eps}'. Use a non-negative decimal within the floating-point range.`);
+    return 1;
+  }
+  const options = { timeoutSec, timeoutMs, eps, includeSrcInErrors: runAll };
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "dsa_run_"));
   try {
@@ -914,13 +983,13 @@ function cmdRun(positional, flags) {
     const fileName = path.basename(filePath);
     if (!runAll) {
       const [inFile, expFile] = samples[0];
-      return executeSample(bin, runArgs, fileName, inFile, expFile, timeoutSec, timeoutMs);
+      return executeSample(bin, runArgs, fileName, inFile, expFile, options);
     }
 
     let passed = 0;
     let failed = 0;
     for (const [inFile, expFile] of samples) {
-      const rc = executeSample(bin, runArgs, fileName, inFile, expFile, timeoutSec, timeoutMs, true);
+      const rc = executeSample(bin, runArgs, fileName, inFile, expFile, options);
       if (rc === 0) passed++;
       else failed++;
     }

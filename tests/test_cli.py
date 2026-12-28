@@ -1026,6 +1026,84 @@ def test_python_node_cli_parity_open() -> None:
         assert f"Template '{bad_query}' not found." in py_err
 
 
+@pytest.mark.parametrize(
+    "run_cli",
+    [
+        _run_python_cli,
+        pytest.param(
+            _run_node_cli,
+            marks=pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed"),
+        ),
+    ],
+)
+def test_cli_run_eps(tmp_path: Path, run_cli) -> None:
+    sol = tmp_path / "A.py"
+    sol.write_text("print(input())\n", encoding="utf-8")
+    args = ("run", str(sol))
+    (tmp_path / "input.txt").write_text("pi 3.1415926\n", encoding="utf-8")
+    (tmp_path / "expected.txt").write_text("pi 3.141593\n", encoding="utf-8")
+
+    exact = run_cli(*args)
+    assert exact.returncode == 1 and "[FAIL]" in exact.stderr
+    close = run_cli(*args, "--eps", "1e-6")
+    assert close.returncode == 0 and "[PASS]" in close.stderr
+
+    (tmp_path / "expected.txt").write_text("pi 3.14159260\n", encoding="utf-8")
+    assert run_cli(*args, "--eps", "0").returncode == 0
+
+    (tmp_path / "input.txt").write_text("10000000000000001\n", encoding="utf-8")
+    (tmp_path / "expected.txt").write_text("10000000000000000\n", encoding="utf-8")
+    rounded = run_cli(*args, "--eps", "1e-6")
+    assert rounded.returncode == 1 and "[FAIL]" in rounded.stderr
+    assert run_cli(*args, "--eps", "1").returncode == 0
+    assert run_cli(*args, "--eps", "0.99999999999999999").returncode == 1
+
+    (tmp_path / "input.txt").write_text("1 -.5 10000000000000001 1e2 0e999999999\n", encoding="utf-8")
+    (tmp_path / "expected.txt").write_text("1.0 -5e-1 1.0000000000000001e16 100 0\n", encoding="utf-8")
+    assert run_cli(*args, "--eps", "0").returncode == 0
+
+    for separator in ("\x1c", "\x85", "\u2003", "\t"):
+        (tmp_path / "input.txt").write_text(f"1{separator}2", encoding="utf-8")
+        (tmp_path / "expected.txt").write_text("1 2", encoding="utf-8")
+        assert run_cli(*args, "--eps", "0").returncode == 0
+    long_token = "1" + "0" * 2000 + "e-2000"
+    (tmp_path / "input.txt").write_text(long_token, encoding="utf-8")
+    (tmp_path / "expected.txt").write_text(long_token, encoding="utf-8")
+    assert run_cli(*args, "--eps", "0").returncode == 0
+
+    for token in (long_token, "1." + "0" * 1100):
+        (tmp_path / "input.txt").write_text(token, encoding="utf-8")
+        (tmp_path / "expected.txt").write_text("1", encoding="utf-8")
+        limited = run_cli(*args, "--eps", "0")
+        assert limited.returncode == 1 and "1024-character comparison limit" in limited.stderr
+        assert "[FAIL]" not in limited.stderr
+
+    samples = [
+        ("x -1.125 0", "x -1e0 0.0"),  # exactly at the absolute limit
+        ("x 0.25", "x 0.15"),  # relative error too large
+        ("x 1000", "x 1001"),  # absolute error too large
+        ("x 1", "y 1"),  # text must match
+        ("x 1", "x 1 2"),  # missing token
+        ("1\ufeff2", "1 2"),
+        ("1.0x", "1"),  # numeric prefix only
+        ("NaN", "0"),
+        ("1e999", "2e999"),  # both overflow to infinity
+        ("1e-999999999", "0"),  # underflow must not silently match zero
+    ]
+    for i, (actual, expected) in enumerate(samples, 1):
+        (tmp_path / f"input{i}.txt").write_text(actual, encoding="utf-8")
+        (tmp_path / f"expected{i}.txt").write_text(expected, encoding="utf-8")
+    result = run_cli(*args, "--all", "--eps", "0.125")
+    assert result.returncode == 1
+    assert "[PASS] A.py < input1.txt" in result.stderr
+    for i in range(2, len(samples) + 1):
+        assert f"[FAIL] A.py < input{i}.txt" in result.stderr
+
+    for bad in (long_token, "-1", "nan", "inf", "1e999999999", "1e-999999999"):
+        invalid = run_cli(*args, "--eps", bad)
+        assert invalid.returncode == 1 and "Invalid --eps value" in invalid.stderr
+
+
 def test_python_cli_run_timeout(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
