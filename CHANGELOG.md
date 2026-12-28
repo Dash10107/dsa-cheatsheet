@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `dsa run --eps <tol>` compares numeric output tokens with an absolute and relative tolerance in both the Python and Node.js CLIs (#355).
 - Java FastScanner starter (`cp-kit/templates/StarterFastIO.java`) with buffered input and common helpers (#16).
 - Common Pitfalls & Edge Cases section in `data-structures/disjoint-set/README.md`.
+- Add `dsa stats` command with `--json` support.
 
 ### Fixed
 - `MedianFinder.findMedian` in `data-structures/heap/Template.java` returns the right median when the sum of the two middle values does not fit in an `int`.
@@ -19,8 +20,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.0] - 2026-12-22
 
-### Added
-- Add dsa stats command with --json support.
 
 ### Added
 - **New Data Structures & Algorithms:**
