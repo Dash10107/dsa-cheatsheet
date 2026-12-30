@@ -55,6 +55,7 @@ PAGE_DESCRIPTIONS: dict[str, str] = {
     "cp-kit/cheatsheets/bitmask-tricks.md": "Bitmask tricks for competitive programming: subset enumeration, lowest set bit, popcount and common bit manipulation identities.",
     "cp-kit/cheatsheets/constraints-to-complexity.md": "Map competitive programming constraint sizes to target time complexity, with worked examples, Python vs C++ guidance, and memory notes.",
     "cp-kit/cheatsheets/cpp-pitfalls-and-memory.md": "Common C++ mistakes in competitive programming (overflow, undefined behaviour, slow I/O) and how to estimate memory usage against limits.",
+    "cp-kit/cheatsheets/cpp-stl-comparators-and-pbds.md": "C++ custom comparators and priority queues, plus GNU PBDS ordered sets, duplicate keys, rank queries and multiset alternatives.",
     "cp-kit/cheatsheets/debugging-and-stress-testing.md": "How to debug WA, TLE, RTE and MLE in Python, C++ and Java, run dsa stress against a brute-force solution, and use sanitizers and stderr printing.",
     "cp-kit/cheatsheets/python-cp-speed-guide.md": "How to make Python fast enough for competitive programming: fast input, PyPy, avoiding recursion limits and anti-hash tests.",
     "cp-kit/cheatsheets/string-hashing-guide.md": "String hashing and anti-hash collision avoidance in Python, C++ and Java: rolling hash formulas, double hashing, and randomized bases.",
