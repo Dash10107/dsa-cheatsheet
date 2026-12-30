@@ -33,7 +33,7 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 
 ---
 
-## 2. All 16 Commands at a Glance
+## 2. Commands at a Glance
 
 | Command | Example | What it does |
 | :--- | :--- | :--- |
@@ -45,6 +45,7 @@ Both CLIs share the exact same verified `registry.json`, `snippets/`, and code t
 | **`dsa list`** | `dsa list data-structure` | Lists all 30 curated templates with their IDs, VS Code triggers, and supported languages (`--json` supported). |
 | **`dsa search`** | `dsa search xor` | Fuzzy-searches templates by algorithm name, tag, complexity keyword, or problem type (`--json` supported). |
 | **`dsa get`** | `dsa get bit --lang cpp --copy` | Prints, copies to clipboard (`--copy` / `-c`), or writes (`-o file`) a clean, `main()`-free template ready to paste into a submission. |
+| **`dsa diff`** | `dsa diff seg A.cpp` | Shows a unified diff between a clean template and a local file. |
 | **`dsa info`** | `dsa info bit` | Displays a compact metadata summary for a template (ID, name, category, supported languages, VS Code prefix, and README link) without dumping source code. |
 | **`dsa open`** | `dsa open segtree --print` | Opens the live handbook page for a template in your browser (or prints its URL with `--print`). |
 | **`dsa random`** | `dsa random graphs --seed 42` | Picks a random curated practice problem (LeetCode, Codeforces, CSES, AtCoder, SPOJ, Library Checker) from topic `README.md` files; supports an optional topic filter and deterministic `--seed <int>`. |
@@ -169,6 +170,21 @@ Supported OS-native clipboard utilities (zero extra dependencies):
 
 If no supported clipboard utility is installed or working, both the Python and Node.js CLIs print a clear error message to `stderr` listing the utilities tried (with an install hint on Linux) and exit with status `1` instead of writing the template to `stdout`. Omit `--copy` to print to `stdout`, or use `-o <file>` to save directly to a file.
 
+### Comparing a local file (`dsa diff`)
+
+Start with the same clean template that `dsa get` prints. After editing your copy, compare it without compiling, running or changing the file.
+
+```bash
+dsa get seg --lang cpp -o A.cpp
+# Edit A.cpp, then compare your version with the template.
+dsa diff seg A.cpp
+dsa diff bit notes.txt --lang py
+```
+
+The command infers the language from `.py`, `.cpp` or `.java`. Use `-l` or `--lang` to override the extension. In the unified diff, `-` marks lines from the template and `+` marks lines from your file. Line ending style and a single final newline do not affect the comparison.
+
+The exit status is `0` for identical lines (no output), `1` for differences, or `2` for an error such as a missing file or an unavailable language.
+
 ### Template Metadata (`dsa info`)
 
 Use `dsa info <template>` to inspect a template's metadata without printing its source code:
@@ -245,7 +261,7 @@ dsa run a-two-sum/solution.py --in a-two-sum/input1.txt --expected a-two-sum/exp
 
 ### Shell Completions (`dsa completion`)
 
-Generate tab-completion scripts for all subcommands, categories, snippet actions, `completion` shells, and template IDs (for `dsa get`, `dsa info`, and `dsa open`) from `registry.json`:
+Generate tab-completion scripts for all subcommands, categories, snippet actions, `completion` shells, and template IDs (for `dsa get`, `dsa diff`, `dsa info`, and `dsa open`) from `registry.json`:
 
 === "bash"
 
