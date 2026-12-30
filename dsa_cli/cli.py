@@ -9,6 +9,7 @@ Designed for beginners, First-Year Engineers (FEs), and competitive programmers:
 - `dsa list`        Browse all available templates and VS Code prefixes
 - `dsa search`      Search templates by keyword or tag (e.g., `dsa search xor`)
 - `dsa get`         Print, copy (`--copy`), or write (`-o`) any template
+- `dsa diff`        Compare a clean template with a local file
 - `dsa info`        Show compact metadata and README link for a template
 - `dsa open`        Open (or `--print`) the live handbook page for a template
 - `dsa random`      Pick a random curated practice problem (optional topic & `--seed`)
@@ -29,6 +30,7 @@ import shutil
 import subprocess
 import sys
 import webbrowser
+from difflib import unified_diff
 from pathlib import Path
 
 from dsa_cli import __version__
@@ -82,6 +84,7 @@ SUBCOMMANDS = (
     "list",
     "search",
     "get",
+    "diff",
     "info",
     "open",
     "random",
@@ -334,6 +337,41 @@ def cmd_get(args: argparse.Namespace) -> int:
 
     sys.stdout.write(code)
     return 0
+
+
+def cmd_diff(args: argparse.Namespace) -> int:
+    item = _resolve_template_or_error(args.name)
+    if item is None:
+        return 2
+
+    path = Path(args.file)
+    language = args.lang or {".py": "py", ".cpp": "cpp", ".java": "java"}.get(path.suffix.lower())
+    if not language:
+        print("Cannot infer language. Pass --lang py, cpp, or java.", file=sys.stderr)
+        return 2
+
+    try:
+        lang = normalize_lang(language)
+        template = read_template_code(item, lang)
+        local = path.read_text(encoding="utf-8")
+    except KeyError as exc:
+        print(exc.args[0], file=sys.stderr)
+        return 2
+    except (OSError, ValueError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+
+    changed = False
+    for line in unified_diff(
+        template.splitlines(),
+        local.splitlines(),
+        fromfile=item["files"][lang],
+        tofile=args.file,
+        lineterm="",
+    ):
+        print(line)
+        changed = True
+    return int(changed)
 
 
 def cmd_info(args: argparse.Namespace) -> int:
@@ -757,10 +795,10 @@ def _generate_completion(shell: str, template_ids: list[str]) -> str:
             "    fi\n"
             "\n"
             '    case "${COMP_WORDS[1]}" in\n'
-            "        get|info|open)\n"
+            "        get|diff|info|open)\n"
             "            for ((i = 2; i < COMP_CWORD; i++)); do\n"
             '                case "${COMP_WORDS[i]}" in\n'
-            "                    --lang)\n"
+            "                    --lang|-l)\n"
             "                        if (( i + 1 == COMP_CWORD )); then\n"
             "                            positional_count=1\n"
             "                            break\n"
@@ -822,13 +860,12 @@ def _generate_completion(shell: str, template_ids: list[str]) -> str:
             "    fi\n"
             "\n"
             '    case "${words[2]}" in\n'
-            "        get|info|open)\n"
+            "        get|diff|info|open)\n"
             "            for (( i=3; i<CURRENT; i++ )); do\n"
             '                case "${words[i]}" in\n'
-            "                    --lang)\n"
+            "                    --lang|-l)\n"
             "                        if (( i + 1 == CURRENT )); then\n"
-            "                            positional_count=1\n"
-            "                            break\n"
+            "                            return\n"
             "                        fi\n"
             "                        (( i += 1 ))\n"
             "                        ;;\n"
@@ -836,7 +873,11 @@ def _generate_completion(shell: str, template_ids: list[str]) -> str:
             "                    *) (( positional_count += 1 )) ;;\n"
             "                esac\n"
             "            done\n"
-            '            (( positional_count == 0 )) && compadd -- "${templates[@]}"\n'
+            "            if (( positional_count == 0 )); then\n"
+            '                compadd -- "${templates[@]}"\n'
+            '            elif [[ "${words[2]}" == diff ]] && (( positional_count == 1 )); then\n'
+            "                _files\n"
+            "            fi\n"
             "            ;;\n"
             "        list)\n"
             '            (( CURRENT == 3 )) && compadd -- "${categories[@]}"\n'
@@ -857,8 +898,17 @@ def _generate_completion(shell: str, template_ids: list[str]) -> str:
         f"set -l __dsa_commands {cmds}\n"
         f"set -l __dsa_templates {' '.join(_quote_completion_word(template_id, shell) for template_id in template_ids)}\n"
         "\n"
+        "function __dsa_diff_needs_template\n"
+        "    set -l args (commandline -opc)\n"
+        '    test "$args[2]" = diff; or return 1\n'
+        "    set -e args[1..2]\n"
+        "    argparse l/lang= -- $args 2>/dev/null; or return 1\n"
+        "    test (count $argv) -eq 0\n"
+        "end\n"
+        "\n"
         'complete -c dsa -f -n "not __fish_seen_subcommand_from $__dsa_commands" -a "$__dsa_commands"\n'
         'complete -c dsa -f -n "__fish_seen_subcommand_from get info open" -a "$__dsa_templates"\n'
+        'complete -c dsa -f -n __dsa_diff_needs_template -a "$__dsa_templates"\n'
         f'complete -c dsa -f -n "__fish_seen_subcommand_from list" -a "{categories}"\n'
         f'complete -c dsa -f -n "__fish_seen_subcommand_from snippets" -a "{snip_actions}"\n'
         f'complete -c dsa -f -n "__fish_seen_subcommand_from completion" -a "{shells}"\n'
@@ -994,6 +1044,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_get.add_argument("-o", "--output", help="Write template to a file path")
     p_get.add_argument("--full", action="store_true", help="Include smoke-test main() block")
     p_get.set_defaults(func=cmd_get)
+
+    # diff
+    p_diff = sub.add_parser("diff", help="Compare a clean template with a local file")
+    p_diff.add_argument("name", help="Template ID, prefix, or short alias")
+    p_diff.add_argument("file", help="Local file to compare")
+    p_diff.add_argument("-l", "--lang", help="Override the file extension: py, cpp, java")
+    p_diff.set_defaults(func=cmd_diff)
 
     # info
     p_info = sub.add_parser("info", help="Show compact metadata and README link for a template")
