@@ -849,6 +849,81 @@ def test_python_node_cli_parity_info() -> None:
     assert _normalize_cli_output(py_miss.stderr) == _normalize_cli_output(node_miss.stderr)
 
 
+@pytest.mark.parametrize(("name", "ext"), [("bit", "py"), ("seg", "cpp"), ("graphs", "java")])
+def test_diff_clean_get_output(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], name: str, ext: str
+) -> None:
+    file = tmp_path / f"my solution.{ext}"
+    assert cli_main(["get", name, "--lang", ext]) == 0
+    source = capsys.readouterr().out
+    file.write_bytes(source.replace("\n", "\r\n").encode())
+    assert cli_main(["diff", name, str(file)]) == 0
+    assert capsys.readouterr().out == ""
+    if shutil.which("node"):
+        result = _run_node_cli("diff", name, str(file))
+        assert result.returncode == 0, result.stderr
+        assert result.stdout == ""
+
+
+def test_diff_shows_separate_changes_without_running_or_editing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    file = tmp_path / "solution.cpp"
+    assert cli_main(["get", "bit"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    original = lines[0]
+    lines[0] = "raise RuntimeError('do not execute')"
+    lines.append("# local addition")
+    source = "\n".join(lines).encode()
+    file.write_bytes(source)
+    args = ["diff", "bit", str(file), "--lang", "py"]
+    assert cli_main(args) == 1
+    diff = capsys.readouterr().out
+    assert diff.startswith(f"--- data-structures/fenwick-tree/template.py\n+++ {file}\n")
+    assert diff.count("\n@@ ") == 2
+    assert f"-{original}\n+{lines[0]}\n" in diff
+    assert diff.endswith("+# local addition\n")
+    if shutil.which("node"):
+        result = _run_node_cli(*args)
+        assert result.returncode == 1, result.stderr
+        assert result.stdout == diff
+    assert file.read_bytes() == source
+
+
+def test_diff_empty_local_file(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    file = tmp_path / "empty.py"
+    file.write_bytes(b"")
+    assert cli_main(["get", "bit"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    args = ["diff", "bit", str(file)]
+    assert cli_main(args) == 1
+    diff = capsys.readouterr().out
+    assert diff.splitlines()[2:] == [f"@@ -1,{len(lines)} +0,0 @@", *("-" + line for line in lines)]
+    if shutil.which("node"):
+        result = _run_node_cli(*args)
+        assert result.returncode == 1
+        assert result.stdout == diff
+
+
+@pytest.mark.parametrize("suffix", [".txt", ".py", ".java"])
+def test_diff_reports_input_errors(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], suffix: str
+) -> None:
+    # Unknown extension, missing file, and unavailable language respectively.
+    file = tmp_path / ("solution" + suffix)
+    if suffix != ".py":
+        file.write_bytes(b"")
+    args = ["diff", "bit", str(file)]
+    assert cli_main(args) == 2
+    captured = capsys.readouterr()
+    assert not captured.out
+    assert captured.err and "Traceback" not in captured.err
+    if shutil.which("node"):
+        result = _run_node_cli(*args)
+        assert result.returncode == 2
+        assert result.stderr and not result.stdout
+
+
 def test_python_cli_new_expected_flag(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

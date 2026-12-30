@@ -12,6 +12,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import readline from "node:readline/promises";
+import { unifiedDiff } from "./unified-diff.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -41,6 +42,7 @@ const SUBCOMMANDS = [
   "list",
   "search",
   "get",
+  "diff",
   "info",
   "open",
   "random",
@@ -305,6 +307,8 @@ function stripSmokeMain(code, lang) {
   } else if (lang === "cpp") {
     const m = text.match(/\nint\s+main\s*\([^)]*\)\s*\{/);
     if (m && m.index !== undefined) text = text.slice(0, m.index).trimEnd();
+  } else if (lang === "java") {
+    text = text.replace(/\n    \/\/ BEGIN TEMPLATE SMOKE TESTS[\s\S]*?\n    \/\/ END TEMPLATE SMOKE TESTS/, "").trimEnd();
   }
   return text + "\n";
 }
@@ -417,6 +421,7 @@ Usage:
   dsa list [starter|data-structure|algorithm|math] [--json]
   dsa search <keyword...> [--json]
   dsa get <name> [--lang py|cpp|java] [--copy] [-o FILE] [--full]
+  dsa diff <name> <file> [--lang py|cpp|java]
   dsa info <template>
   dsa open <id-or-prefix> [--print]
   dsa random [topic] [--seed <int>]
@@ -558,6 +563,16 @@ function openInBrowser(url) {
   return !res.error && res.status === 0;
 }
 
+function readTemplateCode(item, lang, full = false) {
+  if (!item.files[lang]) {
+    throw new Error(
+      `Template '${item.id}' does not have a '${lang}' version yet (available: ${Object.keys(item.files).join(", ")}).`
+    );
+  }
+  const raw = fs.readFileSync(path.join(ROOT, item.files[lang]), "utf8");
+  return full || item.category === "starter" ? raw : stripSmokeMain(raw, lang);
+}
+
 function cmdGet(positional, flags) {
   const query = positional[0];
   if (!query) {
@@ -567,14 +582,7 @@ function cmdGet(positional, flags) {
   const item = resolveTemplateOrError(query);
   if (!item) return 1;
   const lang = normalizeLang(flags.lang || "py");
-  if (!item.files[lang]) {
-    console.error(
-      `Template '${item.id}' does not have a '${lang}' version yet (available: ${Object.keys(item.files).join(", ")}).`
-    );
-    return 1;
-  }
-  const raw = fs.readFileSync(path.join(ROOT, item.files[lang]), "utf8");
-  const code = flags.full || item.category === "starter" ? raw : stripSmokeMain(raw, lang);
+  const code = readTemplateCode(item, lang, flags.full);
 
   if (flags.output) {
     const outPath = path.resolve(flags.output);
@@ -593,6 +601,29 @@ function cmdGet(positional, flags) {
   }
   process.stdout.write(code);
   return 0;
+}
+
+async function cmdDiff(positional, flags) {
+  if (positional.length !== 2 || flags.lang === true) {
+    console.error("Usage: dsa diff <name> <file> [--lang py|cpp|java]");
+    return 2;
+  }
+  const [name, file] = positional;
+  const item = resolveTemplateOrError(name);
+  if (!item) return 2;
+  const extensions = { ".py": "py", ".cpp": "cpp", ".java": "java" };
+  const language = flags.lang || extensions[path.extname(file).toLowerCase()];
+  if (!language) {
+    console.error("Cannot infer language. Pass --lang py, cpp, or java.");
+    return 2;
+  }
+  const lang = normalizeLang(language);
+  const template = readTemplateCode(item, lang);
+  const local = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(fs.readFileSync(file));
+  const diff = unifiedDiff(template, local, item.files[lang], file);
+  if (!diff) return 0;
+  await new Promise((resolve) => process.stdout.write(diff, resolve));
+  return 1;
 }
 
 function cmdInfo(positional) {
@@ -1202,7 +1233,7 @@ function generateCompletion(shell, templateIds) {
       "    fi\n" +
       "\n" +
       '    case "${COMP_WORDS[1]}" in\n' +
-      "        get|info|open)\n" +
+      "        get|diff|info|open)\n" +
       "            for ((i = 2; i < COMP_CWORD; i++)); do\n" +
       '                case "${COMP_WORDS[i]}" in\n' +
       "                    --lang)\n" +
@@ -1268,7 +1299,7 @@ function generateCompletion(shell, templateIds) {
       "    fi\n" +
       "\n" +
       '    case "${words[2]}" in\n' +
-      "        get|info|open)\n" +
+      "        get|diff|info|open)\n" +
       "            for (( i=3; i<CURRENT; i++ )); do\n" +
       '                case "${words[i]}" in\n' +
       "                    --lang)\n" +
@@ -1305,7 +1336,7 @@ function generateCompletion(shell, templateIds) {
     `set -l __dsa_templates ${fishTemplates}\n` +
     "\n" +
     'complete -c dsa -f -n "not __fish_seen_subcommand_from $__dsa_commands" -a "$__dsa_commands"\n' +
-    'complete -c dsa -f -n "__fish_seen_subcommand_from get info open" -a "$__dsa_templates"\n' +
+    'complete -c dsa -f -n "__fish_seen_subcommand_from get diff info open" -a "$__dsa_templates"\n' +
     `complete -c dsa -f -n "__fish_seen_subcommand_from list" -a "${categories}"\n` +
     `complete -c dsa -f -n "__fish_seen_subcommand_from snippets" -a "${snipActions}"\n` +
     `complete -c dsa -f -n "__fish_seen_subcommand_from completion" -a "${shells}"\n`
@@ -1561,6 +1592,7 @@ async function main() {
       return 0;
     }
     if (cmd === "get") return cmdGet(positional, flags);
+    if (cmd === "diff") return await cmdDiff(positional, flags);
     if (cmd === "info") return cmdInfo(positional);
     if (cmd === "open") return cmdOpen(positional, flags);
     if (cmd === "random") return cmdRandom(positional, flags);
@@ -1600,7 +1632,7 @@ async function main() {
     return 1;
   } catch (err) {
     console.error(err.message || String(err));
-    return 1;
+    return cmd === "diff" ? 2 : 1;
   }
 }
 

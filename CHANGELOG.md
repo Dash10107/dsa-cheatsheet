@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `dsa diff <template> <file>` compares a clean template to local code in the Python and Node.js CLIs (#353).
 - Common traversal pitfalls in `algorithms/dfs-bfs/README.md` (#91).
 - `dsa run --eps <tol>` compares numeric output tokens with an absolute and relative tolerance in both the Python and Node.js CLIs (#355).
 - Java FastScanner starter (`cp-kit/templates/StarterFastIO.java`) with buffered input and common helpers (#16).
