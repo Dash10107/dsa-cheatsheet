@@ -781,7 +781,7 @@ def _generate_completion(shell: str, template_ids: list[str]) -> str:
             "        get|diff|info|open)\n"
             "            for ((i = 2; i < COMP_CWORD; i++)); do\n"
             '                case "${COMP_WORDS[i]}" in\n'
-            "                    --lang)\n"
+            "                    --lang|-l)\n"
             "                        if (( i + 1 == COMP_CWORD )); then\n"
             "                            positional_count=1\n"
             "                            break\n"
@@ -846,10 +846,9 @@ def _generate_completion(shell: str, template_ids: list[str]) -> str:
             "        get|diff|info|open)\n"
             "            for (( i=3; i<CURRENT; i++ )); do\n"
             '                case "${words[i]}" in\n'
-            "                    --lang)\n"
+            "                    --lang|-l)\n"
             "                        if (( i + 1 == CURRENT )); then\n"
-            "                            positional_count=1\n"
-            "                            break\n"
+            "                            return\n"
             "                        fi\n"
             "                        (( i += 1 ))\n"
             "                        ;;\n"
@@ -857,7 +856,11 @@ def _generate_completion(shell: str, template_ids: list[str]) -> str:
             "                    *) (( positional_count += 1 )) ;;\n"
             "                esac\n"
             "            done\n"
-            '            (( positional_count == 0 )) && compadd -- "${templates[@]}"\n'
+            "            if (( positional_count == 0 )); then\n"
+            '                compadd -- "${templates[@]}"\n'
+            '            elif [[ "${words[2]}" == diff ]] && (( positional_count == 1 )); then\n'
+            "                _files\n"
+            "            fi\n"
             "            ;;\n"
             "        list)\n"
             '            (( CURRENT == 3 )) && compadd -- "${categories[@]}"\n'
@@ -878,8 +881,17 @@ def _generate_completion(shell: str, template_ids: list[str]) -> str:
         f"set -l __dsa_commands {cmds}\n"
         f"set -l __dsa_templates {' '.join(_quote_completion_word(template_id, shell) for template_id in template_ids)}\n"
         "\n"
+        "function __dsa_diff_needs_template\n"
+        "    set -l args (commandline -opc)\n"
+        '    test "$args[2]" = diff; or return 1\n'
+        "    set -e args[1..2]\n"
+        "    argparse l/lang= -- $args 2>/dev/null; or return 1\n"
+        "    test (count $argv) -eq 0\n"
+        "end\n"
+        "\n"
         'complete -c dsa -f -n "not __fish_seen_subcommand_from $__dsa_commands" -a "$__dsa_commands"\n'
-        'complete -c dsa -f -n "__fish_seen_subcommand_from get diff info open" -a "$__dsa_templates"\n'
+        'complete -c dsa -f -n "__fish_seen_subcommand_from get info open" -a "$__dsa_templates"\n'
+        'complete -c dsa -f -n __dsa_diff_needs_template -a "$__dsa_templates"\n'
         f'complete -c dsa -f -n "__fish_seen_subcommand_from list" -a "{categories}"\n'
         f'complete -c dsa -f -n "__fish_seen_subcommand_from snippets" -a "{snip_actions}"\n'
         f'complete -c dsa -f -n "__fish_seen_subcommand_from completion" -a "{shells}"\n'

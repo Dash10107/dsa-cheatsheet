@@ -890,6 +890,21 @@ def test_diff_shows_separate_changes_without_running_or_editing(
     assert file.read_bytes() == source
 
 
+@pytest.mark.parametrize("option", ["-l", "--lang"])
+def test_diff_rejects_missing_language_value(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], option: str
+) -> None:
+    assert cli_main(["get", "bit"]) == 0
+    file = tmp_path / "solution.py"
+    file.write_text(capsys.readouterr().out, encoding="utf-8")
+    args = ["diff", "bit", str(file), option]
+    python = _run_python_cli(*args)
+    assert python.returncode == 2 and python.stderr and not python.stdout
+    if shutil.which("node"):
+        node = _run_node_cli(*args)
+        assert node.returncode == 2 and node.stderr and not node.stdout
+
+
 def test_diff_empty_local_file(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     file = tmp_path / "empty.py"
     file.write_bytes(b"")
@@ -1251,6 +1266,7 @@ def test_python_cli_completion(capsys: pytest.CaptureFixture[str]) -> None:
         "list",
         "search",
         "get",
+        "diff",
         "info",
         "open",
         "snippets",
@@ -1321,6 +1337,8 @@ def test_bash_completion_handles_lang_option_and_keeps_filename_fallback() -> No
     for words, current, expected in (
         ("dsa get --lang cpp graph", 4, ["graphs"]),
         ("dsa get --lang cpp", 3, []),
+        ("dsa diff -l py graph", 4, ["graphs"]),
+        ("dsa diff graphs solution", 3, []),
     ):
         result = subprocess.run(
             [
@@ -1335,6 +1353,43 @@ def test_bash_completion_handles_lang_option_and_keeps_filename_fallback() -> No
             check=True,
         )
         assert result.stdout.splitlines() == expected
+
+
+@pytest.mark.skipif(shutil.which("zsh") is None, reason="Zsh not installed")
+def test_zsh_diff_completes_templates_then_files() -> None:
+    script = (
+        "compdef() { :; }\n"
+        'compadd() { print -r -- "$2"; }\n'
+        "_files() { print -r -- files; }\n"
+        + _generate_completion("zsh", ["graphs"])
+        + '\nwords=(dsa diff ""); CURRENT=3; _dsa\n'
+        + 'words=(dsa diff graphs ""); CURRENT=4; _dsa\n'
+        + 'words=(dsa diff -l py graphs ""); CURRENT=6; _dsa\n'
+        + 'words=(dsa diff --lang ""); CURRENT=4; _dsa\n'
+    )
+    result = subprocess.run(["zsh", "-f", "-c", script], capture_output=True, text=True, check=True)
+    assert result.stdout.splitlines() == ["graphs", "files", "files"]
+
+
+@pytest.mark.skipif(shutil.which("fish") is None, reason="Fish not installed")
+def test_fish_diff_completes_templates_then_files(tmp_path: Path) -> None:
+    (tmp_path / "solution.py").touch()
+    script = _generate_completion("fish", ["graphs"])
+    for command, expected in (
+        ("dsa diff ", "graphs"),
+        ("dsa diff --lang py ", "graphs"),
+        ("dsa diff graphs ", "solution.py"),
+        ("dsa diff -l py graphs ", "solution.py"),
+        ("dsa diff graphs --lang=py ", "solution.py"),
+    ):
+        result = subprocess.run(
+            ["fish", "--no-config", "-c", script + f"\ncomplete -C '{command}'"],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        assert [line.split("\t")[0] for line in result.stdout.splitlines()] == [expected]
 
 
 def test_completion_treats_template_ids_as_shell_data() -> None:
