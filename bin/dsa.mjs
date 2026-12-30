@@ -50,6 +50,7 @@ const SUBCOMMANDS = [
   "stress",
   "doctor",
   "completion",
+  "stats",
 ];
 const CATEGORIES = ["starter", "data-structure", "algorithm", "math"];
 const SNIPPET_ACTIONS = ["install", "uninstall", "path"];
@@ -422,6 +423,7 @@ Usage:
   dsa run <file> [--in input.txt] [--expected expected.txt] [--all] [--pypy] [--timeout 5] [--eps <tol>]
   dsa list [starter|data-structure|algorithm|math] [--json]
   dsa search <keyword...> [--json]
+  dsa stats [--json]
   dsa get <name> [--lang py|cpp|java] [--copy] [-o FILE] [--full]
   dsa diff <name> <file> [--lang py|cpp|java]
   dsa info <template>
@@ -439,6 +441,28 @@ Quick start for beginners:
   dsa run round-1/A.py               Compile (if C++/Java), run with input.txt, time in ms
   dsa get bit --lang cpp --copy      Copy clean Fenwick Tree straight to clipboard
 `);
+}
+
+function cmdStats(flags) {
+  const templates = REGISTRY.templates;
+  const count = (fn) => templates.filter(fn).length;
+  const stats = {
+    total: templates.length,
+    categories: Object.fromEntries(CATEGORIES.map((c) => [c, count((t) => t.category === c)])),
+    languages: Object.fromEntries(["py", "cpp", "java"].map((l) => [l, count((t) => l in t.files)])),
+  };
+  if (flags.json) {
+    console.log(JSON.stringify(stats, null, 2));
+    return 0;
+  }
+  console.log(`Total templates: ${stats.total}`);
+  for (const [title, key] of [["By category", "categories"], ["By language", "languages"]]) {
+    console.log(`\n${title}:`);
+    for (const [name, n] of Object.entries(stats[key])) {
+      console.log(`  ${name.padEnd(16)} ${n}`);
+    }
+  }
+  return 0;
 }
 
 function cmdSetup(flags) {
@@ -1596,6 +1620,8 @@ async function main() {
       console.log(formatTable(items));
       return 0;
     }
+    if (cmd === "stats") return cmdStats(flags);
+
     if (cmd === "search") {
       const items = searchTemplates(positional.join(" "));
       if (flags.json) {

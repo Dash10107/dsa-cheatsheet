@@ -1,5 +1,34 @@
 # Disjoint Set (Union-Find)
 
+## Visual Diagram (Union by Size & Path Compression)
+
+```text
+Union by size: hang the smaller tree under the root of the larger one.
+
+  union(3, 6):  find(3) = 1 (size 4),  find(6) = 5 (size 2)
+
+        1                5                      1
+      / | \              |       ->           / | \ \
+     2  3  4             6                   2  3  4  5
+                                                      |
+                                                      6
+
+  parent[5] = 1,  size[1] = 4 + 2 = 6
+
+Path compression: find(4) points every node on its path straight at the root.
+
+  before find(4)              after find(4)
+    0                           0
+    |                         / | \
+    1                        1  2  4
+    |
+    2
+    |
+    4
+
+  parent[4] = parent[2] = 0, so the next find(4) takes one step.
+```
+
 ### 📖 When to Use
 For connectivity problems and dynamic graph operations.
 

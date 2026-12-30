@@ -92,6 +92,7 @@ SUBCOMMANDS = (
     "stress",
     "doctor",
     "completion",
+    "stats",
 )
 CATEGORIES = ("starter", "data-structure", "algorithm", "math")
 SNIPPET_ACTIONS = ("install", "uninstall", "path")
@@ -230,6 +231,22 @@ def cmd_list(args: argparse.Namespace) -> int:
     print(f"\nTotal: {len(items)} templates. Run `dsa get <id> --lang py --copy` to grab any template.")
     return 0
 
+def cmd_stats(args: argparse.Namespace) -> int:
+    templates = load_registry().get("templates", [])
+    stats = {
+        "total": len(templates),
+        "categories": {c: sum(t["category"] == c for t in templates) for c in CATEGORIES},
+        "languages": {lang: sum(lang in t["files"] for t in templates) for lang in ("py", "cpp", "java")},
+    }
+    if args.json:
+        print(json.dumps(stats, indent=2))
+        return 0
+    print(f"Total templates: {stats['total']}")
+    for title, key in (("By category", "categories"), ("By language", "languages")):
+        print(f"\n{title}:")
+        for name, count in stats[key].items():
+            print(f"  {name:<16} {count}")
+    return 0
 
 def cmd_search(args: argparse.Namespace) -> int:
     query = " ".join(args.query)
@@ -1003,6 +1020,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output matching templates as a JSON array",
     )
     p_list.set_defaults(func=cmd_list)
+
+    # stats
+    p_stats = sub.add_parser("stats", help="Show template counts by category and language")
+    p_stats.add_argument("--json", action="store_true", help="Output counts as JSON")
+    p_stats.set_defaults(func=cmd_stats)
 
     # search
     p_search = sub.add_parser("search", help="Search templates by keyword or tag")

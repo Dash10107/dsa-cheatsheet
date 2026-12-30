@@ -1818,3 +1818,21 @@ def test_python_node_cli_parity_run_all(tmp_path: Path) -> None:
     assert py_fb.returncode == node_fb.returncode == 0
     assert _normalize_cli_output(py_fb.stdout) == _normalize_cli_output(node_fb.stdout)
     assert _mask_timing(py_fb.stderr) == _mask_timing(node_fb.stderr)
+
+
+def test_python_cli_stats_json(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli_main(["stats", "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    templates = json.loads((ROOT / "registry.json").read_text(encoding="utf-8"))["templates"]
+    assert data["total"] == len(templates)
+    assert sum(data["categories"].values()) == len(templates)
+    assert data["languages"]["java"] == sum("java" in t["files"] for t in templates)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_python_node_cli_parity_stats() -> None:
+    for argv in (["stats"], ["stats", "--json"]):
+        py_res = _run_python_cli(*argv)
+        node_res = _run_node_cli(*argv)
+        assert py_res.returncode == node_res.returncode == 0
+        assert py_res.stdout.splitlines() == node_res.stdout.splitlines()

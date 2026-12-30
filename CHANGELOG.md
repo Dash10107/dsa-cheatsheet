@@ -9,10 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `dsa diff <template> <file>` compares a clean template to local code in the Python and Node.js CLIs (#353).
+- ASCII diagrams in the disjoint-set, sparse-table and linked-list READMEs: union by size and path compression, overlapping power-of-two query intervals, and pointer rewiring (#359).
 - Common traversal pitfalls in `algorithms/dfs-bfs/README.md` (#91).
 - `dsa run --eps <tol>` compares numeric output tokens with an absolute and relative tolerance in both the Python and Node.js CLIs (#355).
 - Java FastScanner starter (`cp-kit/templates/StarterFastIO.java`) with buffered input and common helpers (#16).
 - Common Pitfalls & Edge Cases section in `data-structures/disjoint-set/README.md`.
+- Add `dsa stats` command with `--json` support.
 
 ### Fixed
 - `MedianFinder.findMedian` in `data-structures/heap/Template.java` returns the right median when the sum of the two middle values does not fit in an `int`.
