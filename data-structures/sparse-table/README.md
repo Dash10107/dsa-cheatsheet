@@ -2,6 +2,27 @@
 
 A Sparse Table precomputes answers over all power-of-two intervals $[i, i + 2^k - 1]$ in $O(N \log N)$ time, enabling **$O(1)$** range queries on immutable arrays for any **idempotent** associative operation (`min`, `max`, `gcd`, `lcm`, bitwise `&`, bitwise `|`).
 
+## Visual Diagram (Overlapping Power-of-Two Intervals)
+
+```text
+st[k][i] = min over [i, i + 2^k - 1]        arr = [5, 2, 4, 7, 1, 3, 6, 8]
+
+i         :   0   1   2   3   4   5   6   7
+k=0 len 1 :   5   2   4   7   1   3   6   8
+k=1 len 2 :   2   2   4   1   1   3   6
+k=2 len 4 :   2   1   1   1   1
+k=3 len 8 :   1
+
+Query min(l = 1, r = 6):  len = 6,  k = floor(log2(6)) = 2,  2^k = 4
+
+i         :   0   1   2   3   4   5   6   7
+[l, l+3]  :       |===========|
+[r-3, r]  :               |===========|
+
+  min(st[2][1], st[2][3]) = min(1, 1) = 1
+  i = 3..4 is counted twice: fine for min/max/gcd, wrong for sum/xor.
+```
+
 ## When to Use (Recognition Signals)
 
 - **Static (immutable) array** — no point or range updates after build.
