@@ -323,7 +323,7 @@ int main() {
 
     auto it = values.find_by_order(2);
     if (it != values.end()) {
-        std::cout << "second-smallest=" << it->first << '\n';
+        std::cout << "index-2=" << it->first << '\n';
     }
 }
 ```
@@ -333,7 +333,7 @@ Expected output:
 ```text
 count=2
 first-rank=1
-second-smallest=20
+index-2=20
 ```
 
 The first pair rank in this example is 1 because value `10` comes first. `order_of_key`
