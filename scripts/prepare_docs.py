@@ -121,7 +121,7 @@ def emit_nav_yaml(nav: list[tuple[str, object]]) -> str:
 def rewrite_topic_link(match: re.Match[str], prefix: str) -> str:
     section, topic, source_path, fragment = match.groups()
     source_path = source_path or ""
-    if re.fullmatch(r"(?i)template\.(?:py|cpp|java)", source_path):
+    if re.fullmatch(r"(?i)[a-z0-9_]+\.(?:py|cpp|java)", source_path):
         target = (
             "https://github.com/Dash10107/dsa-cheatsheet/blob/main/"
             f"{section}/{topic}/{source_path}"
@@ -145,9 +145,16 @@ def rewrite_top_doc_links(text: str) -> str:
 
 def rewrite_roadmap_topic_links(text: str) -> str:
     """Rewrite roadmap topic links while preserving anchors and source-file destinations."""
-    return re.sub(
+    text = re.sub(
         r"\(\.\./(data-structures|algorithms)/([a-z0-9-]+)(?:/([^)#]*))?(#[^)]*)?\)",
         lambda match: rewrite_topic_link(match, "../"),
+        text,
+    )
+    # The site has one page for utils/, so links to its source files go to GitHub.
+    text = text.replace("(../utils/)", "(../utils.md)")
+    return re.sub(
+        r"\(\.\./(utils/[A-Za-z0-9_]+\.(?:py|cpp|java))\)",
+        r"(https://github.com/Dash10107/dsa-cheatsheet/blob/main/\1)",
         text,
     )
 
@@ -225,6 +232,9 @@ def main() -> int:
                 content = rewrite_roadmap_topic_links(content)
             content = content.replace(
                 "(../docs/start-here.md)", "(../start-here.md)"
+            )
+            content = content.replace(
+                "(../docs/snippets-reference.md)", "(../snippets-reference.md)"
             )
             write_page(out_rel, content)
             label = "Overview" if md.name == "README.md" else title_from_slug(md.stem)
