@@ -5,6 +5,31 @@
 
 A Binary Heap is a complete binary tree maintaining the min-heap or max-heap invariant, providing $O(1)$ access to the extremum and $O(\log N)$ insertion and extraction.
 
+## Visual Diagram (Array Index Mapping & Sift-Up)
+
+```text
+A min-heap stored in an array: children of i are 2i+1 and 2i+2, parent is (i-1)//2.
+
+  index:  0  1  2  3  4  5  6
+  value: [1, 3, 2, 7, 4, 5, 6]
+
+                 1 (0)
+              /        \
+          3 (1)          2 (2)
+          /   \          /   \
+      7 (3)   4 (4)  5 (5)   6 (6)
+
+  children of index 1: 2*1+1 = 3 and 2*1+2 = 4  ->  7 and 4
+  parent of index 5:   (5-1)//2 = 2              ->  2
+
+push(0): append at index 7, then swap with the parent while it is smaller.
+
+  [1, 3, 2, 7, 4, 5, 6, 0]   0 < parent 7 (index 3): swap
+  [1, 3, 2, 0, 4, 5, 6, 7]   0 < parent 3 (index 1): swap
+  [1, 0, 2, 3, 4, 5, 6, 7]   0 < parent 1 (index 0): swap
+  [0, 1, 2, 3, 4, 5, 6, 7]   at the root: stop after log2(8) = 3 swaps
+```
+
 ## When to Use (Recognition Signals)
 
 | Problem Signal | Pattern | Time Complexity |

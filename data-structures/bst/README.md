@@ -1,5 +1,39 @@
 # Binary Search Tree (BST)
 
+## Visual Diagram (Insert & Delete)
+
+```text
+Insert 5: go left when smaller, right when larger, and attach at the empty spot.
+
+          8                          8
+        /   \                      /   \
+       3     10                   3     10
+      / \      \       ->        / \      \
+     1   6      14              1   6      14
+        / \                        / \
+       4   7                      4   7
+                                   \
+                                    5
+
+  5 < 8: left,  5 > 3: right,  5 < 6: left,  5 > 4: right child of 4
+
+Delete 3 (two children): copy in its inorder successor 4 (smallest key
+in the right subtree), then remove 4 from its old spot (its child 5 moves up).
+
+          8                          8
+        /   \                      /   \
+       3     10                   4     10
+      / \      \       ->        / \      \
+     1   6      14              1   6      14
+        / \                        / \
+       4   7                      5   7
+        \
+         5
+
+  Inorder stays sorted: 1 4 5 6 7 8 10 14
+  A leaf is removed directly; a node with one child is replaced by that child.
+```
+
 ### 📖 When to Use
 For maintaining sorted data with efficient search, insert, and delete operations.
 

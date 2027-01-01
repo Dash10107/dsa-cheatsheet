@@ -1,5 +1,20 @@
 # Binary Tree
 
+## Visual Diagram (Traversal Orders)
+
+```text
+          1
+         / \
+        2   3
+       / \   \
+      4   5   6
+
+  Preorder    (node, left, right):  1 2 4 5 3 6
+  Inorder     (left, node, right):  4 2 5 1 3 6
+  Postorder   (left, right, node):  4 5 2 6 3 1
+  Level order (row by row, BFS):    1 | 2 3 | 4 5 6
+```
+
 ### 📖 When to Use
 For hierarchical data representation and tree traversal problems.
 
