@@ -41,13 +41,16 @@ A structured training roadmap combining **Codeforces EDU**, **CP-31**, and **CSE
 
 Stuck on a CSES category? Start from the matching template folder below, then come back to the stage that covers it above.
 
-| CSES category | Start with | Typical first problems |
-| --- | --- | --- |
-| Introductory Problems | [`cp-kit/`](../cp-kit/), [`algorithms/math/`](../algorithms/math/) | Weird Algorithm, Missing Number, Number Spiral |
-| Sorting and Searching | [`algorithms/sorting/`](../algorithms/sorting/), [`algorithms/binary-search/`](../algorithms/binary-search/), [`algorithms/two-pointers/`](../algorithms/two-pointers/), [`algorithms/prefix-sum/`](../algorithms/prefix-sum/) | Distinct Numbers, Apartments, Ferris Wheel, Movie Festival |
-| Dynamic Programming | [`algorithms/dp/`](../algorithms/dp/) | Dice Combinations, Minimizing Coins, Grid Paths, Book Shop |
-| Graph Algorithms | [`algorithms/graph/`](../algorithms/graph/), [`data-structures/dsu/`](../data-structures/dsu/) | Building Roads, Message Route, Monsters, Course Schedule |
-| Range Queries | [`data-structures/segment-tree/`](../data-structures/segment-tree/), [`data-structures/fenwick-tree/`](../data-structures/fenwick-tree/), [`data-structures/sparse-table/`](../data-structures/sparse-table/) | Static Range Minimum Queries, Dynamic Range Sum Queries |
-| Tree Algorithms | [`algorithms/graph/`](../algorithms/graph/) | Tree Diameter, Tree Distances I, Company Queries I |
-| Mathematics | [`algorithms/math/`](../algorithms/math/) | Exponentiation, Counting Divisors, Common Divisors |
-| Advanced Techniques | [`cp-kit/debugging/stress_test.py`](../cp-kit/debugging/stress_test.py) | Meet in the Middle, Hamming Distance |
+| CSES category | Start with | Snippet prefixes | Typical first problems |
+| --- | --- | --- | --- |
+| Introductory Problems | [`cp-kit/`](../cp-kit/), [`utils/`](../utils/) | `cp` | Weird Algorithm, Missing Number, Number Spiral |
+| Sorting and Searching | [`algorithms/binary-search/`](../algorithms/binary-search/), [`algorithms/two-pointers/`](../algorithms/two-pointers/), [`algorithms/prefix-sum/`](../algorithms/prefix-sum/) | `bs`, `tp`, `pref` | Distinct Numbers, Apartments, Ferris Wheel, Movie Festival |
+| Dynamic Programming | [`algorithms/dp/`](../algorithms/dp/) | `dp` | Dice Combinations, Minimizing Coins, Grid Paths, Book Shop |
+| Graph Algorithms | [`algorithms/graphs/`](../algorithms/graphs/), [`data-structures/disjoint-set/`](../data-structures/disjoint-set/) | `dijkstra`, `dfsbfs`, `dsu` | Building Roads, Message Route, Monsters, Course Schedule |
+| Range Queries | [`data-structures/segment-tree/`](../data-structures/segment-tree/), [`data-structures/fenwick-tree/`](../data-structures/fenwick-tree/), [`data-structures/sparse-table/`](../data-structures/sparse-table/) | `seg`, `bit`, `sparse` | Static Range Minimum Queries, Dynamic Range Sum Queries |
+| Tree Algorithms | [`algorithms/trees/`](../algorithms/trees/) | `lca`, `hld` | Tree Diameter, Tree Distances I, Company Queries I |
+| Mathematics | [`utils/`](../utils/) | `nt`, `fact` | Exponentiation, Counting Divisors, Common Divisors |
+| String Algorithms | [`algorithms/string-algorithms/`](../algorithms/string-algorithms/) | `kmp` | Finding Borders, Finding Periods, String Matching, Word Combinations |
+| Advanced Techniques | [`algorithms/sqrt-decomposition/`](../algorithms/sqrt-decomposition/), [`cp-kit/debugging/stress_test.py`](../cp-kit/debugging/stress_test.py) | `mo` | Meet in the Middle, Hamming Distance |
+
+> Note: Advanced Techniques has no single template folder in this repo — it mixes meet-in-the-middle, Mo's algorithm, and similar tricks. Start from the sqrt-decomposition templates where they fit, and keep the stress tester handy to validate a brute-force version first.istance |
