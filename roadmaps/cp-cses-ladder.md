@@ -35,3 +35,19 @@ A structured training roadmap combining **Codeforces EDU**, **CP-31**, and **CSE
   - **Graph Decomposition:** Tarjan SCC (*CSES Planets and Kingdoms*), Bridges & Articulation Points, Functional Graph Cycles (*CSES Planets Cycles*).
   - **Sqrt Techniques:** Step-Size Bucketing (CF 103D, LC 3655), Mo's Algorithm with serpentine sort (CF 86D, CF 617E).
   - **Contest Habit:** Always keep a brute-force stress tester (`cp-kit/debugging/stress_test.py`) ready to catch subtle WA edge cases in under 2 minutes!
+
+
+## CSES Topic-to-Template Quick Mapping
+
+Stuck on a CSES category? Start from the matching template folder below, then come back to the stage that covers it above.
+
+| CSES category | Start with | Typical first problems |
+| --- | --- | --- |
+| Introductory Problems | [`cp-kit/`](../cp-kit/), [`algorithms/math/`](../algorithms/math/) | Weird Algorithm, Missing Number, Number Spiral |
+| Sorting and Searching | [`algorithms/sorting/`](../algorithms/sorting/), [`algorithms/binary-search/`](../algorithms/binary-search/), [`algorithms/two-pointers/`](../algorithms/two-pointers/), [`algorithms/prefix-sum/`](../algorithms/prefix-sum/) | Distinct Numbers, Apartments, Ferris Wheel, Movie Festival |
+| Dynamic Programming | [`algorithms/dp/`](../algorithms/dp/) | Dice Combinations, Minimizing Coins, Grid Paths, Book Shop |
+| Graph Algorithms | [`algorithms/graph/`](../algorithms/graph/), [`data-structures/dsu/`](../data-structures/dsu/) | Building Roads, Message Route, Monsters, Course Schedule |
+| Range Queries | [`data-structures/segment-tree/`](../data-structures/segment-tree/), [`data-structures/fenwick-tree/`](../data-structures/fenwick-tree/), [`data-structures/sparse-table/`](../data-structures/sparse-table/) | Static Range Minimum Queries, Dynamic Range Sum Queries |
+| Tree Algorithms | [`algorithms/graph/`](../algorithms/graph/) | Tree Diameter, Tree Distances I, Company Queries I |
+| Mathematics | [`algorithms/math/`](../algorithms/math/) | Exponentiation, Counting Divisors, Common Divisors |
+| Advanced Techniques | [`cp-kit/debugging/stress_test.py`](../cp-kit/debugging/stress_test.py) | Meet in the Middle, Hamming Distance |
