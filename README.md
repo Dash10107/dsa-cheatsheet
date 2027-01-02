@@ -127,7 +127,7 @@ These come up from roughly Codeforces 1500 onwards. Most are available in Python
 
 | Topic | Covers | Templates |
 | :--- | :--- | :--- |
-| [Sorted list / ordered multiset](./data-structures/sorted-list/) | A pure-Python `SortedList` for judges without `sortedcontainers`, and a C++ PBDS ordered multiset | [Py](./data-structures/sorted-list/template.py) · [C++](./data-structures/sorted-list/template.cpp) |
+| [Sorted list / ordered multiset](./data-structures/sorted-list/) | A pure-Python `SortedList` for judges without `sortedcontainers`, C++ PBDS and Java TreeMap ordered multisets | [Py](./data-structures/sorted-list/template.py) · [C++](./data-structures/sorted-list/template.cpp) · [Java](./data-structures/sorted-list/Template.java) |
 | [Trie and binary XOR trie](./data-structures/trie/) | Prefix counting, maximum XOR queries, deletion | [Py](./data-structures/trie/template.py) · [C++](./data-structures/trie/template.cpp) · [Java](./data-structures/trie/Template.java) |
 | [Sparse table](./data-structures/sparse-table/) | $O(1)$ static range min/max/GCD/AND/OR queries | [Py](./data-structures/sparse-table/template.py) · [C++](./data-structures/sparse-table/template.cpp) · [Java: help wanted](https://github.com/Dash10107/dsa-cheatsheet/issues/13) |
 | [Fenwick tree (BIT)](./data-structures/fenwick-tree/) | Point update and range sum, range update, `lower_bound` on prefix sums | [Py](./data-structures/fenwick-tree/template.py) · [C++](./data-structures/fenwick-tree/template.cpp) · [Java: help wanted](https://github.com/Dash10107/dsa-cheatsheet/issues/14) |
