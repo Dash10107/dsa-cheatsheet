@@ -37,6 +37,10 @@ def test_docs_build_rewrites_roadmap_topic_links(tmp_path: Path) -> None:
         "[Python](../data-structures/arrays/template.py) | "
         "[C++](../data-structures/arrays/template.cpp) | "
         "[Java](../data-structures/arrays/Template.java) | "
+        "[Advanced](../data-structures/arrays/advanced_arrays.py) | "
+        "[Utility](../utils/matrix_expo.py) | "
+        "[Utilities](../utils/) | "
+        "[Snippets](../docs/snippets-reference.md) | "
         "[Repository](https://github.com/example/repo/blob/main/data-structures/arrays/README.md) | "
         "[Ladder](./interview-ladder.md)\n",
         encoding="utf-8",
@@ -70,6 +74,15 @@ def test_docs_build_rewrites_roadmap_topic_links(tmp_path: Path) -> None:
         in generated
     )
     assert "[Ladder](./interview-ladder.md)" in generated
+    assert (
+        "[Advanced](https://github.com/Dash10107/dsa-cheatsheet/blob/main/"
+        "data-structures/arrays/advanced_arrays.py)"
+    ) in generated
+    assert (
+        "[Utility](https://github.com/Dash10107/dsa-cheatsheet/blob/main/utils/matrix_expo.py)"
+    ) in generated
+    assert "[Utilities](../utils.md)" in generated
+    assert "[Snippets](../snippets-reference.md)" in generated
 
     start_here = (tmp_path / "site_docs/docs/start-here.md").read_text(encoding="utf-8")
     assert "[Arrays](data-structures/arrays.md#usage)" in start_here
