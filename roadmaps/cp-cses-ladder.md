@@ -35,3 +35,23 @@ A structured training roadmap combining **Codeforces EDU**, **CP-31**, and **CSE
   - **Graph Decomposition:** Tarjan SCC (*CSES Planets and Kingdoms*), Bridges & Articulation Points, Functional Graph Cycles (*CSES Planets Cycles*).
   - **Sqrt Techniques:** Step-Size Bucketing (CF 103D, LC 3655), Mo's Algorithm with serpentine sort (CF 86D, CF 617E).
   - **Contest Habit:** Always keep a brute-force stress tester (`cp-kit/debugging/stress_test.py`) ready to catch subtle WA edge cases in under 2 minutes!
+
+
+## CSES Topic-to-Template Quick Mapping
+
+Stuck on a CSES category? Start from the matching template folder below, then come back to the stage that covers it above.
+
+| CSES category | Start with | Snippet prefixes | Typical first problems |
+| --- | --- | --- | --- |
+| Introductory Problems | [`cp-kit/`](../cp-kit/), [`utils/`](../utils/) | `cp` | Weird Algorithm, Missing Number, Number Spiral |
+| Sorting and Searching | [`algorithms/binary-search/`](../algorithms/binary-search/), [`algorithms/two-pointers/`](../algorithms/two-pointers/), [`algorithms/prefix-sum/`](../algorithms/prefix-sum/) | `bs`, `tp`, `pref` | Distinct Numbers, Apartments, Ferris Wheel, Movie Festival |
+| Dynamic Programming | [`algorithms/dp/`](../algorithms/dp/) | `dp` | Dice Combinations, Minimizing Coins, Grid Paths, Book Shop |
+| Graph Algorithms | [`algorithms/graphs/`](../algorithms/graphs/), [`data-structures/disjoint-set/`](../data-structures/disjoint-set/) | `dijkstra`, `dfsbfs`, `dsu` | Building Roads, Message Route, Monsters, Course Schedule |
+| Range Queries | [`data-structures/segment-tree/`](../data-structures/segment-tree/), [`data-structures/fenwick-tree/`](../data-structures/fenwick-tree/), [`data-structures/sparse-table/`](../data-structures/sparse-table/) | `seg`, `bit`, `sparse` | Static Range Minimum Queries, Dynamic Range Sum Queries |
+| Tree Algorithms | [`algorithms/trees/`](../algorithms/trees/) | `lca`, `hld` | Tree Diameter, Tree Distances I, Company Queries I |
+| Mathematics | [`utils/`](../utils/) | `nt`, `matpow` | Exponentiation, Counting Divisors, Common Divisors |
+| String Algorithms | [`algorithms/string-algorithms/`](../algorithms/string-algorithms/) | `kmp` | Finding Borders, Finding Periods, String Matching, Word Combinations |
+| Advanced Techniques | [`algorithms/sqrt-decomposition/`](../algorithms/sqrt-decomposition/), [`cp-kit/debugging/stress_test.py`](../cp-kit/debugging/stress_test.py) | `mo` | Meet in the Middle, Hamming Distance |
+
+> Note: Advanced Techniques has no single template folder in this repo — it mixes meet-in-the-middle, Mo's algorithm, and similar tricks. Start from the sqrt-decomposition templates where they fit, and keep the stress tester handy to validate a brute-force version first.
+
