@@ -21,7 +21,7 @@ Use any **Template ID** with `dsa get <id> --lang <py|cpp|java> --copy`, or type
 | Template ID | VS Code Triggers | Languages | Category | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | `cp-starter` | `dsa-cp` / `cp` | `cpp, py` | `starter` | Contest fast I/O starter (Python anti-hack + @bootstrap / C++20 splitmix64 + PBDS) |
-| `sorted-list` | `dsa-sl` / `sl` | `cpp, java, py` | `data-structure` | Pure-Python sqrt-bucketed SortedList, C++20 OrderedMultiset & Java TreeMap multiset |
+| `sorted-list` | `dsa-sl` / `sl` | `cpp, java, py` | `data-structure` | Pure-Python sqrt-bucketed SortedList (for Codeforces), C++20 OrderedMultiset & Java TreeMap multiset |
 | `coord-compress` | `dsa-compress` / `compress` | `cpp, py` | `math` | Map arbitrary values (+/-10^18) into dense 0..U-1 ranks for BIT/SegTree |
 | `dsu` | `dsa-dsu` / `dsu` | `cpp, java, py` | `data-structure` | Union-Find with path compression & O(1) component size |
 | `dsu-advanced` | `dsa-dsu-adv` / `wdsu` | `cpp, py` | `data-structure` | Weighted (Potential) DSU for difference/parity checks + undoable RollbackDSU |
