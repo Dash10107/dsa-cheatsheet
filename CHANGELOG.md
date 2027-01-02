@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Java TreeMap-backed `OrderedMultiset` for duplicate-aware add/remove/count and nearest-key queries, with randomized differential tests (#100).
 - ASCII diagrams in the heap, binary-tree and BST READMEs: array index mapping with sift-up, the four traversal orders, and BST insert and delete (#358).
 - Quick-reference table of 25 interview patterns with template links, snippet prefixes and time complexities in `roadmaps/pattern-recognition.md` (#223).
 - C++ STL custom comparator and GNU PBDS ordered-set cheatsheet (`cp-kit/cheatsheets/cpp-stl-comparators-and-pbds.md`, #300).

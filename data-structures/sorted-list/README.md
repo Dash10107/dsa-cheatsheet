@@ -1,6 +1,6 @@
 # SortedList (Order-Statistic Multiset)
 
-A self-contained, zero-dependency Python **`SortedList`** (sqrt-bucketed list with maintained block-max index) built specifically for **Codeforces / CSES / AtCoder**, where `sortedcontainers` is not installed, paired with a C++20 GNU PBDS `ordered_set` / order-statistic wrapper.
+A self-contained, zero-dependency Python **`SortedList`** (sqrt-bucketed list with maintained block-max index) built specifically for **Codeforces / CSES / AtCoder**, where `sortedcontainers` is not installed, paired with a C++20 GNU PBDS `ordered_set` / order-statistic wrapper and a Java `TreeMap<Long, Integer>` ordered multiset.
 
 ## When to Use (Recognition Signals)
 
@@ -17,15 +17,30 @@ A self-contained, zero-dependency Python **`SortedList`** (sqrt-bucketed list wi
 | `sl[k]` / `pop(k)` ($k$-th smallest) | $O(\sqrt{N})$ | $O(\log N)$ (`find_by_order`) |
 | `x in sl` / `count(x)` | $O(\sqrt{N})$ | $O(\log N)$ |
 
+The Java version stores one key per distinct value, with its frequency. With $D$ distinct keys and $N$ total elements (including duplicates):
+
+| Java `OrderedMultiset` operation | Complexity |
+| :--- | :--- |
+| `add(x)`, `removeOne(x)`, `count(x)` | $O(\log D)$ |
+| `first()`, `last()`, `ceiling(x)`, `floor(x)`, `higher(x)`, `lower(x)` | $O(\log D)$ |
+| `size()` (total elements) | $O(1)$ |
+| Space | $O(D)$ |
+
+Use Java's TreeMap version for frequency and nearest-key queries, not rank or $k$-th queries: it does not support order statistics.
+
 ## Common Pitfalls & Edge Cases
 
 - **Never rebuild `[b[-1] for b in blocks]` on every `add()`:** Maintain a parallel `_maxes` array so locating the target bucket is a single C-speed `bisect_left(self._maxes, val)`.
 - **C++ PBDS duplicates:** `tree<T, null_type, less<T>, ...>` stores **unique** keys. For a **multiset**, store `pair<T, int>` with a monotonic unique ID (`{val, timer++}`), and query `order_of_key({val, -1})` for `lower_bound`!
 
+- **Java duplicates:** `removeOne(x)` returns `false` for absent keys and removes the map entry only when its frequency reaches zero. `size()` counts all occurrences rather than distinct keys.
+- **Java neighbors:** `ceiling`/`floor` are inclusive; `higher`/`lower` are strict, even when duplicates exist. Empty `first`/`last` or missing neighbors return boxed `Long` values of `null` rather than a numeric sentinel, so every `long` value (including the minimum and maximum) is valid. Check for `null` before unboxing.
+
 ## Templates
 
 - **Python:** [`template.py`](./template.py) (zero-dependency `SortedList`)
 - **C++20:** [`template.cpp`](./template.cpp) (`OrderedMultiset` using GNU PBDS on GCC with portable fallback)
+- **Java:** [`Template.java`](https://github.com/Dash10107/dsa-cheatsheet/blob/main/data-structures/sorted-list/Template.java) (`OrderedMultiset` using TreeMap frequencies and nearest-key operations)
 
 ## Curated Problem Ladder
 

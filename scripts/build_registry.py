@@ -42,10 +42,11 @@ CATALOG: list[dict[str, Any]] = [
         "prefix": "dsa-sl",
         "short_prefix": "sl",
         "tags": ["sortedlist", "multiset", "pbds", "order-statistic", "bisect", "kth"],
-        "description": "Pure-Python sqrt-bucketed SortedList (for Codeforces) & C++20 OrderedMultiset",
+        "description": "Pure-Python sqrt-bucketed SortedList (for Codeforces), C++20 OrderedMultiset & Java TreeMap multiset",
         "files": {
             "py": "data-structures/sorted-list/template.py",
             "cpp": "data-structures/sorted-list/template.cpp",
+            "java": "data-structures/sorted-list/Template.java",
         },
     },
     {

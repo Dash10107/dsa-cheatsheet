@@ -21,7 +21,7 @@
 
 | Topic | Key Operations & Use Cases | Templates |
 | :--- | :--- | :--- |
-| [SortedList / OrderedMultiset](./sorted-list/) | Pure-Python sqrt-bucketed `SortedList` (works on Codeforces) + C++20 PBDS `OrderedMultiset` | [Py](./sorted-list/template.py) · [C++](./sorted-list/template.cpp) |
+| [SortedList / OrderedMultiset](./sorted-list/) | Pure-Python sqrt-bucketed `SortedList` (works on Codeforces), C++20 PBDS and Java TreeMap `OrderedMultiset` | [Py](./sorted-list/template.py) · [C++](./sorted-list/template.cpp) · [Java](./sorted-list/Template.java) |
 | [Trie & Binary XOR Trie](./trie/) | Multiplicity prefix trie + flat-array Binary XOR Trie with deletion | [Py](./trie/template.py) · [C++](./trie/template.cpp) |
 | [Sparse Table](./sparse-table/) | $O(1)$ static RMQ / GCD / bitwise AND-OR, $O(\log N)$ associative | [Py](./sparse-table/template.py) · [C++](./sparse-table/template.cpp) |
 | [Fenwick Tree (BIT)](./fenwick-tree/) | Point BIT + `lower_bound`, Dual-BIT `RangeFenwick`, `XorFenwick` | [Py](./fenwick-tree/template.py) · [C++](./fenwick-tree/template.cpp) |

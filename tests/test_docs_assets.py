@@ -90,3 +90,19 @@ def test_docs_build_rewrites_roadmap_topic_links(tmp_path: Path) -> None:
         "[Java](https://github.com/Dash10107/dsa-cheatsheet/blob/main/"
         "data-structures/arrays/Template.java)"
     ) in start_here
+
+
+def test_docs_sorted_list_java_link_and_code_tab(tmp_path: Path) -> None:
+    for directory in ("scripts", "docs", "data-structures/sorted-list"):
+        shutil.copytree(ROOT / directory, tmp_path / directory)
+    for file in ("mkdocs.yml", "registry.json"):
+        shutil.copy2(ROOT / file, tmp_path / file)
+    subprocess.run([sys.executable, str(tmp_path / "scripts/prepare_docs.py")], check=True)
+    page = (tmp_path / "site_docs/docs/data-structures/sorted-list.md").read_text(encoding="utf-8")
+    url = (
+        "https://github.com/Dash10107/dsa-cheatsheet/blob/main/"
+        "data-structures/sorted-list/Template.java"
+    )
+    assert f"[`Template.java`]({url})" in page
+    assert '=== "Java"' in page
+    assert "static class OrderedMultiset" in page

@@ -295,7 +295,7 @@
       "            yield from blk",
       "$0"
     ],
-    "description": "Pure-Python sqrt-bucketed SortedList (for Codeforces) & C++20 OrderedMultiset"
+    "description": "Pure-Python sqrt-bucketed SortedList (for Codeforces), C++20 OrderedMultiset & Java TreeMap multiset"
   },
   "Coordinate Compression": {
     "scope": "python",
