@@ -720,6 +720,18 @@ def test_python_node_cli_parity_search_segment() -> None:
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_python_node_cli_search_codeforces_keeps_sorted_list() -> None:
+    py_res = _run_python_cli("search", "codeforces", "--json")
+    node_res = _run_node_cli("search", "codeforces", "--json")
+    assert py_res.returncode == node_res.returncode == 0
+    rows = json.loads(py_res.stdout)
+    assert rows == json.loads(node_res.stdout)
+    sorted_list = next((row for row in rows if row["id"] == "sorted-list"), None)
+    assert sorted_list is not None, "Codeforces search must retain SortedList"
+    assert sorted_list["languages"] == ["cpp", "java", "py"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
 def test_python_node_cli_parity_get_fenwick_py() -> None:
     py_res = _run_python_cli("get", "fenwick", "--lang", "py")
     node_res = _run_node_cli("get", "fenwick", "--lang", "py")
