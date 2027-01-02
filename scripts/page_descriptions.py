@@ -59,6 +59,7 @@ PAGE_DESCRIPTIONS: dict[str, str] = {
     "cp-kit/cheatsheets/debugging-and-stress-testing.md": "How to debug WA, TLE, RTE and MLE in Python, C++ and Java, run dsa stress against a brute-force solution, and use sanitizers and stderr printing.",
     "cp-kit/cheatsheets/python-cp-speed-guide.md": "How to make Python fast enough for competitive programming: fast input, PyPy, avoiding recursion limits and anti-hash tests.",
     "cp-kit/cheatsheets/string-hashing-guide.md": "String hashing and anti-hash collision avoidance in Python, C++ and Java: rolling hash formulas, double hashing, and randomized bases.",
+    "cp-kit/cheatsheets/interactive-problems-guide.md": "Guide to avoiding Idleness Limit Exceeded (IDLE) verdicts in interactive Codeforces/AtCoder problems: stdout flushing, query budgets, and local FIFO/pipe testing.",
     "roadmaps/README.md": "Study roadmaps for DSA and competitive programming: a beginner plan, 30-day interview checklist, pattern guide, interview ladder and CSES ladder.",
     "roadmaps/30-day-interview-plan.md": "A day-by-day 30-day coding interview plan covering arrays, hash maps, pointers, windows, trees, graphs, DP, heaps, and mock revision with direct templates.",
     "roadmaps/cp-cses-ladder.md": "A Codeforces and CSES practice ladder from 800 to 2000+ rating, grouped by topic, with the techniques each stage needs.",
