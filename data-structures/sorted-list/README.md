@@ -40,7 +40,7 @@ Use Java's TreeMap version for frequency and nearest-key queries, not rank or $k
 
 - **Python:** [`template.py`](./template.py) (zero-dependency `SortedList`)
 - **C++20:** [`template.cpp`](./template.cpp) (`OrderedMultiset` using GNU PBDS on GCC with portable fallback)
-- **Java:** [`Template.java`](./Template.java) (`OrderedMultiset` using TreeMap frequencies and nearest-key operations)
+- **Java:** [`Template.java`](https://github.com/Dash10107/dsa-cheatsheet/blob/main/data-structures/sorted-list/Template.java) (`OrderedMultiset` using TreeMap frequencies and nearest-key operations)
 
 ## Curated Problem Ladder
 
