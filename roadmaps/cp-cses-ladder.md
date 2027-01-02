@@ -49,8 +49,9 @@ Stuck on a CSES category? Start from the matching template folder below, then co
 | Graph Algorithms | [`algorithms/graphs/`](../algorithms/graphs/), [`data-structures/disjoint-set/`](../data-structures/disjoint-set/) | `dijkstra`, `dfsbfs`, `dsu` | Building Roads, Message Route, Monsters, Course Schedule |
 | Range Queries | [`data-structures/segment-tree/`](../data-structures/segment-tree/), [`data-structures/fenwick-tree/`](../data-structures/fenwick-tree/), [`data-structures/sparse-table/`](../data-structures/sparse-table/) | `seg`, `bit`, `sparse` | Static Range Minimum Queries, Dynamic Range Sum Queries |
 | Tree Algorithms | [`algorithms/trees/`](../algorithms/trees/) | `lca`, `hld` | Tree Diameter, Tree Distances I, Company Queries I |
-| Mathematics | [`utils/`](../utils/) | `nt`, `fact` | Exponentiation, Counting Divisors, Common Divisors |
+| Mathematics | [`utils/`](../utils/) | `nt`, `matpow` | Exponentiation, Counting Divisors, Common Divisors |
 | String Algorithms | [`algorithms/string-algorithms/`](../algorithms/string-algorithms/) | `kmp` | Finding Borders, Finding Periods, String Matching, Word Combinations |
 | Advanced Techniques | [`algorithms/sqrt-decomposition/`](../algorithms/sqrt-decomposition/), [`cp-kit/debugging/stress_test.py`](../cp-kit/debugging/stress_test.py) | `mo` | Meet in the Middle, Hamming Distance |
 
-> Note: Advanced Techniques has no single template folder in this repo — it mixes meet-in-the-middle, Mo's algorithm, and similar tricks. Start from the sqrt-decomposition templates where they fit, and keep the stress tester handy to validate a brute-force version first.istance |
+> Note: Advanced Techniques has no single template folder in this repo — it mixes meet-in-the-middle, Mo's algorithm, and similar tricks. Start from the sqrt-decomposition templates where they fit, and keep the stress tester handy to validate a brute-force version first.
+
